@@ -145,6 +145,15 @@ class ClientsPage {
         }
     }
     
+    toggleStatusPicker(clientId) {
+        if (this.statusPickerClientId === clientId) {
+            this.statusPickerClientId = null;
+        } else {
+            this.statusPickerClientId = clientId;
+        }
+        this.render();
+    }
+    
     // ========================================
     // UI STATE METHODS
     // ========================================
@@ -458,26 +467,28 @@ class ClientsPage {
     }
     
     renderStatusPickerForClient(client) {
+        const statusOptions = [
+            { value: 'new_lead', label: 'New Lead' },
+            { value: 'inspection_requested', label: 'Inspection Requested' },
+            { value: 'inspection_booked', label: 'Inspection Booked' },
+            { value: 'quote_sent', label: 'Quote Sent' },
+            { value: 'quote_accepted', label: 'Quote Accepted' },
+            { value: 'job_completed', label: 'Job Completed' },
+            { value: 'no_reply', label: 'No Reply' },
+            { value: 'not_interested', label: 'Not Interested' }
+        ];
+        
         return `
             <div class="client-status-picker">
                 <div class="status-picker-container">
+                    <div class="status-picker-header" style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-dark);">
+                        <span style="font-size: 0.8rem; color: var(--text-gray); font-weight: 600;">Change Status</span>
+                    </div>
                     <div class="status-picker-grid">
-                        <div class="status-badge status-new-lead ${client.status === 'new_lead' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'new_lead')">New Lead</div>
-                        <div class="status-badge status-inspection-requested ${client.status === 'inspection_requested' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'inspection_requested')">Inspection Requested</div>
-                        <div class="status-badge status-inspection-booked ${client.status === 'inspection_booked' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'inspection_booked')">Inspection Booked</div>
-                        <div class="status-badge status-quote-sent ${client.status === 'quote_sent' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'quote_sent')">Quote Sent</div>
-                        <div class="status-badge status-quote-accepted ${client.status === 'quote_accepted' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'quote_accepted')">Quote Accepted</div>
-                        <div class="status-badge status-job-completed ${client.status === 'job_completed' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'job_completed')">Job Completed</div>
-                        <div class="status-badge status-no-reply ${client.status === 'no_reply' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'no_reply')">No Reply</div>
-                        <div class="status-badge status-not-interested ${client.status === 'not_interested' ? 'active' : ''}" 
-                             onclick="window.clientsPage.updateClientStatus('${client.id}', 'not_interested')">Not Interested</div>
+                        ${statusOptions.map(option => `
+                            <span class="status-badge ${this.getStatusClass(option.value)} ${client.status === option.value ? 'active' : ''}" 
+                                  onclick="window.clientsPage.updateClientStatus('${client.id}', '${option.value}')">${option.label}</span>
+                        `).join('')}
                     </div>
                 </div>
             </div>
@@ -671,8 +682,10 @@ class ClientsPage {
         // Click outside to close status picker
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.client-status-picker') && !e.target.closest('.status-badge')) {
-                this.statusPickerClientId = null;
-                this.renderStatusPicker();
+                if (this.statusPickerClientId) {
+                    this.statusPickerClientId = null;
+                    this.render();
+                }
             }
         });
     }

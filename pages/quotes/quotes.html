@@ -20,22 +20,49 @@
     <div class="app-layout">
         <div id="menu-container"></div>
         <main class="main-content">
-            <div class="container max-w-1400">
-                <div class="page-header">
-                    <div>
-                        <h1>Quotes</h1>
-                        <p class="text-gray">Manage your quotes and proposals</p>
-                    </div>
-                    <button class="btn btn-primary">
-                        <i class="fas fa-plus"></i> New Quote
-                    </button>
+            <!-- Loading State -->
+            <div id="loading-state" class="loading-overlay show">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading...</p>
                 </div>
-                
-                <div class="card">
-                    <div class="empty-state">
-                        <i class="fas fa-file-invoice"></i>
-                        <h3>Quotes Coming Soon</h3>
-                        <p>This feature is under development</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" style="display: none;">
+                <div class="error-state">
+                    <div class="card">
+                        <div style="text-align: center; padding: 32px;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                            <h3>Error Loading Quotes</h3>
+                            <p class="text-gray" id="error-message"></p>
+                            <button class="btn btn-primary" onclick="window.quotesPage.retryDataLoad()" style="margin-top: 16px;">
+                                <i class="fas fa-refresh"></i> Try Again
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div id="main-content" style="display: none;">
+                <div class="container container-center max-w-1400 p-8-8">
+                    <div class="page-header">
+                        <div>
+                            <h1>Quotes</h1>
+                            <p class="text-gray">Manage your quotes and proposals</p>
+                        </div>
+                        <button class="btn btn-primary">
+                            <i class="fas fa-plus"></i> New Quote
+                        </button>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="empty-state">
+                            <i class="fas fa-file-invoice"></i>
+                            <h3>Quotes Coming Soon</h3>
+                            <p>This feature is under development</p>
+                        </div>
                     </div>
                 </div>
             </div>

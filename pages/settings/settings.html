@@ -20,14 +20,40 @@
     <div class="app-layout">
         <div id="menu-container"></div>
         <main class="main-content">
-            <div class="container max-w-1400">
-                <!-- Header Section -->
-                <div class="page-header">
-                    <div>
-                        <h1>Settings</h1>
-                        <p class="text-gray">Manage your account and preferences</p>
+            <!-- Loading State -->
+            <div id="loading-state" class="loading-overlay show">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading...</p>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" style="display: none;">
+                <div class="error-state">
+                    <div class="card">
+                        <div style="text-align: center; padding: 32px;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                            <h3>Error Loading Settings</h3>
+                            <p class="text-gray" id="error-message"></p>
+                            <button class="btn btn-primary" onclick="window.settingsPage.retryDataLoad()" style="margin-top: 16px;">
+                                <i class="fas fa-refresh"></i> Try Again
+                            </button>
+                        </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Main Content -->
+            <div id="main-content" style="display: none;">
+                <div class="container container-center max-w-1400 p-8-8">
+                    <!-- Header Section -->
+                    <div class="page-header">
+                        <div>
+                            <h1>Settings</h1>
+                            <p class="text-gray">Manage your account and preferences</p>
+                        </div>
+                    </div>
 
                 <!-- Settings Sections -->
                 <div class="settings-section">
@@ -97,6 +123,7 @@
                             <button type="submit" class="btn btn-primary">Update Preferences</button>
                         </form>
                     </div>
+                </div>
                 </div>
             </div>
         </main>

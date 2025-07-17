@@ -22,18 +22,18 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Session configuration
+// Session configuration - Simplified for debugging
 app.use(session({
     secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
-    resave: false,
-    saveUninitialized: true, // Changed to true to help with session persistence
+    resave: true, // Force save to store
+    saveUninitialized: true, // Create sessions for all requests
     cookie: {
-        secure: process.env.NODE_ENV === 'production',
-        httpOnly: true,
+        secure: false, // Temporarily disable for debugging
+        httpOnly: false, // Temporarily disable for debugging
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: 'lax' // Remove domain restriction for now
+        sameSite: 'none' // Most permissive setting
     },
-    name: 'byggcrm.sid' // Custom session name
+    name: 'sessionId' // Simple session name
 }));
 
 // Serve static files from the root directory
@@ -210,7 +210,10 @@ app.get('/api/debug', (req, res) => {
         hasSession: !!req.session,
         hasUser: !!req.session?.user,
         sessionId: req.sessionID,
+        sessionUser: req.session?.user?.email || null,
+        sessionToken: !!req.session?.token,
         cookies: req.headers.cookie,
+        userAgent: req.headers['user-agent'],
         timestamp: new Date().toISOString()
     });
 });

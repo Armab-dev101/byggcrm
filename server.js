@@ -38,6 +38,19 @@ app.use(session({
     name: 'byggcrm_session' // Descriptive session name
 }));
 
+// Middleware to suppress common 404 errors that clutter logs
+app.use((req, res, next) => {
+    const suppressedPaths = [
+        '/favicon.ico',
+        '/.well-known/appspecific/com.chrome.devtools.json'
+    ];
+    
+    if (suppressedPaths.includes(req.path)) {
+        return res.status(204).end(); // No Content
+    }
+    next();
+});
+
 // Serve static files from the root directory
 app.use(express.static(path.join(__dirname)));
 

@@ -26,14 +26,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use(session({
     secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
     resave: false,
-    saveUninitialized: false,
+    saveUninitialized: true, // Changed to true to help with session persistence
     cookie: {
-        secure: process.env.NODE_ENV === 'production' && !process.env.DEVELOPMENT_MODE,
+        secure: process.env.NODE_ENV === 'production',
         httpOnly: true,
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: 'lax', // Important for HTTPS domains
-        domain: process.env.NODE_ENV === 'production' ? '.byggvekst.no' : undefined // Allow subdomain sharing
-    }
+        sameSite: 'lax' // Remove domain restriction for now
+    },
+    name: 'byggcrm.sid' // Custom session name
 }));
 
 // Serve static files from the root directory
@@ -150,6 +150,15 @@ app.post('/api/auth/login', async (req, res) => {
         // Store user info in session
         req.session.user = data.record;
         req.session.token = data.token;
+        
+        // Force session save
+        req.session.save((err) => {
+            if (err) {
+                console.error('❌ Session save error:', err);
+            } else {
+                console.log('💾 Session saved successfully');
+            }
+        });
         
         console.log('✅ Login successful - User:', data.record.email, 'SessionID:', req.sessionID);
         

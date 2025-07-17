@@ -35,7 +35,8 @@
     padding: 20px 24px 16px;
 }
 
-.sidebar-title {
+.filter-card .sidebar-title,
+.add-client-form .sidebar-title {
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--text-white);

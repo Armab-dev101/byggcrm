@@ -162,6 +162,14 @@ app.post('/api/auth/login', async (req, res) => {
         
         console.log('✅ Login successful - User:', data.record.email, 'SessionID:', req.sessionID);
         
+        // Set auth cookie as backup
+        res.cookie('authToken', data.token, {
+            httpOnly: false,
+            secure: false,
+            maxAge: 24 * 60 * 60 * 1000,
+            sameSite: 'none'
+        });
+
         res.json({
             user: data.record,
             token: data.token
@@ -221,26 +229,56 @@ app.get('/api/debug', (req, res) => {
 app.get('/api/auth/me', async (req, res) => {
     console.log('🔍 Auth check - Session:', !!req.session, 'User:', !!req.session?.user, 'SessionID:', req.sessionID);
     
-    if (!req.session.user) {
+    // Check session first, then token in cookie/header
+    let user = req.session?.user;
+    let token = req.session?.token;
+    
+    if (!user) {
+        // Try to get token from cookie or Authorization header
+        token = req.cookies?.authToken || req.headers.authorization?.replace('Bearer ', '');
+        
+        if (token) {
+            console.log('🔄 Attempting token-based auth, token exists:', !!token);
+            // Try to verify token with PocketBase
+            try {
+                const response = await fetch(`${PB_URL}/api/collections/users/auth-refresh`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    user = data.record;
+                    console.log('✅ Token auth successful for:', user.email);
+                } else {
+                    console.log('❌ Token auth failed:', response.status);
+                }
+            } catch (error) {
+                console.log('❌ Token auth error:', error.message);
+            }
+        }
+    }
+    
+    if (!user) {
         return res.status(401).json({ error: 'Not authenticated' });
     }
     
     try {
-        // Try to get fresh user data from PocketBase
-        const response = await makePocketBaseRequest(`/api/collections/users/records/${req.session.user.id}`);
-        const userData = await response.json();
-        
-        res.json(userData);
+        // Try to get fresh user data from PocketBase if we have user id
+        if (user.id) {
+            const response = await makePocketBaseRequest(`/api/collections/users/records/${user.id}`);
+            const userData = await response.json();
+            res.json(userData);
+        } else {
+            res.json(user);
+        }
     } catch (error) {
         console.error('Error fetching user data:', error);
-        
-        // In development mode, fallback to session data
-        if (process.env.NODE_ENV === 'development') {
-            console.warn('⚠️  Falling back to session data for /api/auth/me');
-            return res.json(req.session.user);
-        }
-        
-        res.status(500).json({ error: 'Failed to fetch user data' });
+        // Fallback to current user data
+        res.json(user);
     }
 });
 

@@ -1,0 +1,701 @@
+/**
+ * Client Detail Page JavaScript
+ * Handles client information display, editing, comments, and quotes
+ */
+
+class ClientDetailPage {
+    constructor() {
+        // State management
+        this.client = null;
+        this.comments = [];
+        this.quotes = [];
+        this.clientId = null;
+        this.isEditing = false;
+        this.showStatusDropdown = false;
+        this.editingCommentId = null;
+        
+        // DOM elements
+        this.loadingState = document.getElementById('loading-state');
+        this.errorState = document.getElementById('error-state');
+        this.contentArea = document.getElementById('content-area');
+        this.errorMessage = document.getElementById('error-message');
+        
+        // Status options
+        this.statusOptions = [
+            { value: 'new_lead', label: 'New Lead' },
+            { value: 'inspection_requested', label: 'Inspection Requested' },
+            { value: 'inspection_booked', label: 'Inspection Booked' },
+            { value: 'quote_sent', label: 'Quote Sent' },
+            { value: 'quote_accepted', label: 'Quote Accepted' },
+            { value: 'job_completed', label: 'Job Completed' },
+            { value: 'no_reply', label: 'No Reply' },
+            { value: 'not_interested', label: 'Not Interested' }
+        ];
+        
+        this.init();
+    }
+    
+    async init() {
+        try {
+            // Get client ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            this.clientId = urlParams.get('id');
+            
+            if (!this.clientId) {
+                this.showError('No client ID provided');
+                return;
+            }
+            
+            // Fetch all data
+            await this.fetchClient();
+            await this.fetchComments();
+            await this.fetchQuotes();
+            
+            // Initialize event listeners
+            this.initializeEventListeners();
+            
+            // Render content
+            this.render();
+            
+            // Hide loading and show content
+            this.loadingState.style.display = 'none';
+            this.contentArea.style.display = 'block';
+            
+        } catch (error) {
+            console.error('Failed to initialize client detail page:', error);
+            this.showError('Failed to load client details');
+        }
+    }
+    
+    // ========================================
+    // API METHODS
+    // ========================================
+    
+    async fetchClient() {
+        try {
+            this.client = await window.apiClient.getRecord('clients', this.clientId);
+        } catch (error) {
+            console.error('Failed to fetch client:', error);
+            throw error;
+        }
+    }
+    
+    async fetchComments() {
+        try {
+            const response = await window.apiClient.getRecords('client_comments', {
+                filter: `client = "${this.clientId}"`,
+                expand: 'author',
+                sort: '-created',
+                perPage: 50
+            });
+            this.comments = response.items || [];
+        } catch (error) {
+            console.error('Failed to fetch comments:', error);
+            this.comments = [];
+        }
+    }
+    
+    async fetchQuotes() {
+        try {
+            const response = await window.apiClient.getRecords('quotes', {
+                filter: `client = "${this.clientId}"`,
+                sort: '-created',
+                perPage: 50
+            });
+            this.quotes = response.items || [];
+        } catch (error) {
+            console.error('Failed to fetch quotes:', error);
+            this.quotes = [];
+        }
+    }
+    
+    async updateClient(updateData) {
+        try {
+            this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
+            Utils.showNotification('Client updated successfully', 'success');
+            this.render();
+        } catch (error) {
+            console.error('Failed to update client:', error);
+            Utils.showNotification('Failed to update client', 'error');
+            throw error;
+        }
+    }
+    
+    async saveComment(commentText) {
+        try {
+            const user = window.authManager.getUser();
+            const companyId = user?.company?.[0];
+            
+            const commentData = {
+                client: this.clientId,
+                comment: commentText,
+                author: user.id,
+                company: companyId
+            };
+            
+            const newComment = await window.apiClient.createRecord('client_comments', commentData);
+            newComment.expand = { author: user }; // Manually add user data for immediate display
+            
+            this.comments.unshift(newComment);
+            this.renderComments();
+            
+            Utils.showNotification('Comment added successfully', 'success');
+        } catch (error) {
+            console.error('Failed to save comment:', error);
+            Utils.showNotification('Failed to add comment', 'error');
+            throw error;
+        }
+    }
+    
+    async updateComment(commentId, commentText) {
+        try {
+            const updatedComment = await window.apiClient.updateRecord('client_comments', commentId, {
+                comment: commentText
+            });
+            
+            // Update local comment
+            const index = this.comments.findIndex(c => c.id === commentId);
+            if (index !== -1) {
+                this.comments[index] = { ...this.comments[index], ...updatedComment };
+            }
+            
+            this.renderComments();
+            Utils.showNotification('Comment updated successfully', 'success');
+        } catch (error) {
+            console.error('Failed to update comment:', error);
+            Utils.showNotification('Failed to update comment', 'error');
+            throw error;
+        }
+    }
+    
+    async deleteComment(commentId) {
+        try {
+            await window.apiClient.deleteRecord('client_comments', commentId);
+            this.comments = this.comments.filter(c => c.id !== commentId);
+            this.renderComments();
+            Utils.showNotification('Comment deleted successfully', 'success');
+        } catch (error) {
+            console.error('Failed to delete comment:', error);
+            Utils.showNotification('Failed to delete comment', 'error');
+        }
+    }
+    
+    // ========================================
+    // RENDER METHODS
+    // ========================================
+    
+    render() {
+        if (!this.client) return;
+        
+        this.renderClientHeader();
+        this.renderClientInfo();
+        this.renderComments();
+        this.renderQuotes();
+    }
+    
+    renderClientHeader() {
+        const clientName = document.getElementById('client-name');
+        const callBtn = document.getElementById('call-btn');
+        const emailBtn = document.getElementById('email-btn');
+        
+        clientName.textContent = this.client.name || 'Unknown Client';
+        
+        // Show/hide action buttons based on available data
+        if (this.client.phone) {
+            callBtn.style.display = 'inline-flex';
+            callBtn.onclick = () => window.open(`tel:${this.client.phone}`);
+        } else {
+            callBtn.style.display = 'none';
+        }
+        
+        if (this.client.email) {
+            emailBtn.style.display = 'inline-flex';
+            emailBtn.onclick = () => window.open(`mailto:${this.client.email}`);
+        } else {
+            emailBtn.style.display = 'none';
+        }
+    }
+    
+    renderClientInfo() {
+        // Basic info
+        document.getElementById('info-name').textContent = this.client.name || '-';
+        document.getElementById('info-created').textContent = this.formatDate(this.client.created);
+        
+        // Status badge
+        const statusBadge = document.getElementById('info-status-badge');
+        statusBadge.textContent = this.getStatusLabel(this.client.status);
+        statusBadge.className = `status-badge ${this.getStatusClass(this.client.status)}`;
+        
+        // Optional fields
+        this.toggleInfoItem('phone-item', this.client.phone, () => {
+            const phoneLink = document.getElementById('info-phone');
+            phoneLink.textContent = this.client.phone;
+            phoneLink.href = `tel:${this.client.phone}`;
+        });
+        
+        this.toggleInfoItem('email-item', this.client.email, () => {
+            const emailLink = document.getElementById('info-email');
+            emailLink.textContent = this.client.email;
+            emailLink.href = `mailto:${this.client.email}`;
+        });
+        
+        this.toggleInfoItem('address-item', this.client.address, () => {
+            document.getElementById('info-address').textContent = this.client.address;
+        });
+        
+        this.toggleInfoItem('source-item', this.client.lead_source, () => {
+            document.getElementById('info-source').textContent = this.getLeadSourceLabel(this.client.lead_source);
+        });
+    }
+    
+    renderComments() {
+        const commentsList = document.getElementById('comments-list');
+        const emptyComments = document.getElementById('empty-comments');
+        
+        if (this.comments.length === 0) {
+            emptyComments.style.display = 'block';
+            commentsList.innerHTML = emptyComments.outerHTML;
+            return;
+        }
+        
+        emptyComments.style.display = 'none';
+        
+        const commentsHtml = this.comments.map(comment => {
+            const author = comment.expand?.author || { name: 'User', email: 'unknown' };
+            const canEdit = comment.author === window.authManager.getUser()?.id;
+            
+            return `
+                <div class="comment-item" data-comment-id="${comment.id}">
+                    <div class="comment-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="comment-content">
+                        <div class="comment-header">
+                            <div>
+                                <div class="comment-author">${author.name || author.email || 'User'}</div>
+                                <div class="comment-time">${this.formatDateTime(comment.created)}</div>
+                            </div>
+                            ${canEdit ? `
+                                <div class="comment-actions">
+                                    <button class="btn-icon-small edit-comment-btn" data-comment-id="${comment.id}" title="Edit comment">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-icon-small delete delete-comment-btn" data-comment-id="${comment.id}" title="Delete comment">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="comment-text" id="comment-text-${comment.id}">${comment.comment}</div>
+                        <div class="comment-edit-form" id="comment-edit-${comment.id}" style="display: none;">
+                            <div class="form-field">
+                                <textarea class="input" rows="3">${comment.comment}</textarea>
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn btn-light cancel-edit-comment-btn" data-comment-id="${comment.id}">Cancel</button>
+                                <button class="btn btn-primary save-edit-comment-btn" data-comment-id="${comment.id}">Save</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        commentsList.innerHTML = commentsHtml;
+    }
+    
+    renderQuotes() {
+        const quotesList = document.getElementById('quotes-list');
+        const emptyQuotes = document.getElementById('empty-quotes');
+        const quotesBody = document.getElementById('quotes-body');
+        
+        if (this.quotes.length === 0) {
+            quotesList.style.display = 'none';
+            emptyQuotes.style.display = 'block';
+            return;
+        }
+        
+        quotesList.style.display = 'block';
+        emptyQuotes.style.display = 'none';
+        
+        const quotesHtml = this.quotes.map(quote => `
+            <div class="quote-row quotes-grid" onclick="window.clientDetailPage.openQuote('${quote.id}')">
+                <div class="quotes-col-number">#${quote.quote_number || quote.id.substring(0, 8)}</div>
+                <div class="quotes-col-title">${quote.title || 'Untitled Quote'}</div>
+                <div class="quotes-col-amount">${this.formatCurrency(quote.total_inc_vat || quote.total_amount || 0)}</div>
+                <div class="quotes-col-status">
+                    <span class="status-badge ${this.getQuoteStatusClass(quote.status)}">${this.getQuoteStatusLabel(quote.status)}</span>
+                </div>
+                <div class="quotes-col-date">${this.formatDate(quote.created)}</div>
+                <div class="quotes-col-actions">
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+        `).join('');
+        
+        quotesBody.innerHTML = quotesHtml;
+    }
+    
+    renderStatusDropdown() {
+        const statusOptions = document.getElementById('status-options');
+        if (!statusOptions) return;
+        
+        const optionsHtml = this.statusOptions.map(option => `
+            <div class="status-option ${option.value === this.client.status ? 'active' : ''}" 
+                 data-status="${option.value}">${option.label}</div>
+        `).join('');
+        
+        statusOptions.innerHTML = optionsHtml;
+    }
+    
+    // ========================================
+    // UI HELPER METHODS
+    // ========================================
+    
+    toggleInfoItem(itemId, value, renderCallback) {
+        const item = document.getElementById(itemId);
+        if (value) {
+            item.style.display = 'flex';
+            if (renderCallback) renderCallback();
+        } else {
+            item.style.display = 'none';
+        }
+    }
+    
+    showError(message) {
+        this.loadingState.style.display = 'none';
+        this.contentArea.style.display = 'none';
+        this.errorMessage.textContent = message;
+        this.errorState.style.display = 'block';
+    }
+    
+    toggleEdit() {
+        this.isEditing = !this.isEditing;
+        
+        const viewMode = document.getElementById('customer-info-view');
+        const editMode = document.getElementById('customer-info-edit');
+        const editBtn = document.getElementById('edit-customer-btn');
+        
+        if (this.isEditing) {
+            // Switch to edit mode
+            viewMode.style.display = 'none';
+            editMode.style.display = 'block';
+            editBtn.innerHTML = '<i class="fas fa-times"></i>';
+            editBtn.title = 'Cancel edit';
+            
+            // Populate edit fields
+            document.getElementById('edit-name').value = this.client.name || '';
+            document.getElementById('edit-status').value = this.client.status || 'new_lead';
+            document.getElementById('edit-phone').value = this.client.phone || '';
+            document.getElementById('edit-email').value = this.client.email || '';
+            document.getElementById('edit-address').value = this.client.address || '';
+            document.getElementById('edit-lead-source').value = this.client.lead_source || '';
+        } else {
+            // Switch to view mode
+            viewMode.style.display = 'block';
+            editMode.style.display = 'none';
+            editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+            editBtn.title = 'Edit customer';
+        }
+    }
+    
+    async saveEdit() {
+        try {
+            const updateData = {
+                name: document.getElementById('edit-name').value.trim(),
+                status: document.getElementById('edit-status').value,
+                phone: document.getElementById('edit-phone').value.trim(),
+                email: document.getElementById('edit-email').value.trim(),
+                address: document.getElementById('edit-address').value.trim(),
+                lead_source: document.getElementById('edit-lead-source').value
+            };
+            
+            if (!updateData.name) {
+                Utils.showNotification('Name is required', 'error');
+                return;
+            }
+            
+            await this.updateClient(updateData);
+            this.toggleEdit();
+        } catch (error) {
+            // Error already handled in updateClient
+        }
+    }
+    
+    toggleStatusDropdown() {
+        this.showStatusDropdown = !this.showStatusDropdown;
+        const dropdown = document.getElementById('status-dropdown');
+        
+        if (this.showStatusDropdown) {
+            this.renderStatusDropdown();
+            dropdown.style.display = 'block';
+        } else {
+            dropdown.style.display = 'none';
+        }
+    }
+    
+    async updateStatus(newStatus) {
+        try {
+            await this.updateClient({ status: newStatus });
+            this.showStatusDropdown = false;
+            document.getElementById('status-dropdown').style.display = 'none';
+        } catch (error) {
+            // Error already handled in updateClient
+        }
+    }
+    
+    toggleAddComment() {
+        const form = document.getElementById('add-comment-form');
+        const btn = document.getElementById('add-note-btn');
+        
+        if (form.style.display === 'none' || !form.style.display) {
+            form.style.display = 'block';
+            btn.textContent = 'Cancel';
+            btn.innerHTML = '<i class="fas fa-times"></i> Cancel';
+            document.getElementById('new-comment').focus();
+        } else {
+            form.style.display = 'none';
+            btn.innerHTML = '<i class="fas fa-plus"></i> Add Note';
+            document.getElementById('new-comment').value = '';
+        }
+    }
+    
+    async submitComment() {
+        const commentText = document.getElementById('new-comment').value.trim();
+        if (!commentText) {
+            Utils.showNotification('Please enter a comment', 'error');
+            return;
+        }
+        
+        try {
+            await this.saveComment(commentText);
+            this.toggleAddComment();
+        } catch (error) {
+            // Error already handled in saveComment
+        }
+    }
+    
+    toggleEditComment(commentId) {
+        const textDiv = document.getElementById(`comment-text-${commentId}`);
+        const editDiv = document.getElementById(`comment-edit-${commentId}`);
+        
+        if (this.editingCommentId && this.editingCommentId !== commentId) {
+            // Cancel other editing
+            this.cancelEditComment();
+        }
+        
+        if (this.editingCommentId === commentId) {
+            this.cancelEditComment();
+        } else {
+            this.editingCommentId = commentId;
+            textDiv.style.display = 'none';
+            editDiv.style.display = 'block';
+        }
+    }
+    
+    cancelEditComment() {
+        if (this.editingCommentId) {
+            const textDiv = document.getElementById(`comment-text-${this.editingCommentId}`);
+            const editDiv = document.getElementById(`comment-edit-${this.editingCommentId}`);
+            
+            textDiv.style.display = 'block';
+            editDiv.style.display = 'none';
+            this.editingCommentId = null;
+        }
+    }
+    
+    async saveEditComment(commentId) {
+        const editDiv = document.getElementById(`comment-edit-${commentId}`);
+        const textarea = editDiv.querySelector('textarea');
+        const newText = textarea.value.trim();
+        
+        if (!newText) {
+            Utils.showNotification('Please enter a comment', 'error');
+            return;
+        }
+        
+        try {
+            await this.updateComment(commentId, newText);
+            this.editingCommentId = null;
+        } catch (error) {
+            // Error already handled in updateComment
+        }
+    }
+    
+    async confirmDeleteComment(commentId) {
+        if (confirm('Are you sure you want to delete this comment?')) {
+            await this.deleteComment(commentId);
+        }
+    }
+    
+    createQuote() {
+        window.location.href = `/pages/quote-detail/quote-detail.html?client=${this.clientId}`;
+    }
+    
+    openQuote(quoteId) {
+        window.location.href = `/pages/quote-detail/quote-detail.html?id=${quoteId}`;
+    }
+    
+    // ========================================
+    // EVENT LISTENERS
+    // ========================================
+    
+    initializeEventListeners() {
+        // Header buttons
+        document.getElementById('new-quote-btn').addEventListener('click', () => this.createQuote());
+        document.getElementById('new-quote-btn-2').addEventListener('click', () => this.createQuote());
+        document.getElementById('create-first-quote-btn').addEventListener('click', () => this.createQuote());
+        
+        // Edit customer
+        document.getElementById('edit-customer-btn').addEventListener('click', () => this.toggleEdit());
+        document.getElementById('cancel-edit-btn').addEventListener('click', () => this.toggleEdit());
+        document.getElementById('save-edit-btn').addEventListener('click', () => this.saveEdit());
+        
+        // Status dropdown
+        document.getElementById('info-status-badge').addEventListener('click', () => this.toggleStatusDropdown());
+        
+        // Comments
+        document.getElementById('add-note-btn').addEventListener('click', () => this.toggleAddComment());
+        document.getElementById('cancel-comment-btn').addEventListener('click', () => this.toggleAddComment());
+        document.getElementById('save-comment-btn').addEventListener('click', () => this.submitComment());
+        
+        // Event delegation for dynamic comment elements
+        document.addEventListener('click', (e) => {
+            // Status dropdown options
+            if (e.target.classList.contains('status-option')) {
+                const status = e.target.getAttribute('data-status');
+                this.updateStatus(status);
+            }
+            
+            // Comment edit buttons
+            if (e.target.closest('.edit-comment-btn')) {
+                const commentId = e.target.closest('.edit-comment-btn').getAttribute('data-comment-id');
+                this.toggleEditComment(commentId);
+            }
+            
+            // Comment delete buttons
+            if (e.target.closest('.delete-comment-btn')) {
+                const commentId = e.target.closest('.delete-comment-btn').getAttribute('data-comment-id');
+                this.confirmDeleteComment(commentId);
+            }
+            
+            // Comment save buttons
+            if (e.target.closest('.save-edit-comment-btn')) {
+                const commentId = e.target.closest('.save-edit-comment-btn').getAttribute('data-comment-id');
+                this.saveEditComment(commentId);
+            }
+            
+            // Comment cancel buttons
+            if (e.target.closest('.cancel-edit-comment-btn')) {
+                this.cancelEditComment();
+            }
+            
+            // Click outside status dropdown to close
+            if (!e.target.closest('#info-status-badge') && !e.target.closest('#status-dropdown')) {
+                this.showStatusDropdown = false;
+                const dropdown = document.getElementById('status-dropdown');
+                if (dropdown) dropdown.style.display = 'none';
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (this.showStatusDropdown) {
+                    this.toggleStatusDropdown();
+                }
+                if (this.editingCommentId) {
+                    this.cancelEditComment();
+                }
+            }
+        });
+    }
+    
+    // ========================================
+    // UTILITY METHODS
+    // ========================================
+    
+    getStatusClass(status) {
+        const statusMap = {
+            'new_lead': 'status-new-lead',
+            'inspection_requested': 'status-inspection-requested',
+            'inspection_booked': 'status-inspection-booked',
+            'quote_sent': 'status-quote-sent',
+            'quote_accepted': 'status-quote-accepted',
+            'job_completed': 'status-job-completed',
+            'no_reply': 'status-no-reply',
+            'not_interested': 'status-not-interested'
+        };
+        return statusMap[status] || 'status-new-lead';
+    }
+    
+    getStatusLabel(status) {
+        const labelMap = {
+            'new_lead': 'New Lead',
+            'inspection_requested': 'Inspection Requested',
+            'inspection_booked': 'Inspection Booked',
+            'quote_sent': 'Quote Sent',
+            'quote_accepted': 'Quote Accepted',
+            'job_completed': 'Job Completed',
+            'no_reply': 'No Reply',
+            'not_interested': 'Not Interested'
+        };
+        return labelMap[status] || 'New Lead';
+    }
+    
+    getLeadSourceLabel(source) {
+        const sourceMap = {
+            'website': 'Website',
+            'facebook': 'Facebook',
+            'google_ads': 'Google Ads',
+            'referral': 'Referral',
+            'word_of_mouth': 'Word of Mouth',
+            'cold_call': 'Cold Call',
+            'other': 'Other'
+        };
+        return sourceMap[source] || source || 'Not set';
+    }
+    
+    getQuoteStatusClass(status) {
+        const statusMap = {
+            'draft': 'status-new-lead',
+            'sent': 'status-quote-sent',
+            'accepted': 'status-quote-accepted',
+            'rejected': 'status-no-reply'
+        };
+        return statusMap[status] || 'status-new-lead';
+    }
+    
+    getQuoteStatusLabel(status) {
+        const labelMap = {
+            'draft': 'Draft',
+            'sent': 'Sent',
+            'accepted': 'Accepted',
+            'rejected': 'Rejected'
+        };
+        return labelMap[status] || 'Draft';
+    }
+    
+    formatDate(dateString) {
+        if (!dateString) return '-';
+        return new Date(dateString).toLocaleDateString('en-GB');
+    }
+    
+    formatDateTime(dateString) {
+        if (!dateString) return '-';
+        return new Date(dateString).toLocaleString('en-GB');
+    }
+    
+    formatCurrency(amount) {
+        if (!amount) return '0 kr';
+        return new Intl.NumberFormat('nb-NO', { 
+            style: 'currency', 
+            currency: 'NOK' 
+        }).format(amount).replace('NOK', 'kr').replace(/\s+kr$/, ' kr');
+    }
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    window.clientDetailPage = new ClientDetailPage();
+}); 

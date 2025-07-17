@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Details - ByggCRM</title>
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme_color') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/pages/client-detail/client-detail.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-overlay" style="display: block;">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading client details...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" style="display: none;">
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Client Not Found</h3>
+                                <p class="text-gray" id="error-message">The client you're looking for doesn't exist or has been deleted.</p>
+                                <button class="btn btn-light" onclick="window.location.href='/pages/clients/clients.html'" style="margin-top: 16px;">
+                                    <i class="fas fa-arrow-left"></i> Back to Clients
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div id="content-area" style="display: none;">
+                    <!-- Back Navigation -->
+                    <div class="mb-24">
+                        <button class="btn btn-light" onclick="window.location.href='/pages/clients/clients.html'">
+                            <i class="fas fa-arrow-left" style="margin-right: 8px;"></i>
+                            Back to Clients
+                        </button>
+                    </div>
+
+                    <!-- Header Section -->
+                    <div class="client-header mb-32">
+                        <div class="client-header-content">
+                            <h1 class="client-name" id="client-name">Loading...</h1>
+                            <div class="client-actions">
+                                <button class="btn btn-action btn-call" id="call-btn" style="display: none;">
+                                    <i class="fas fa-phone"></i> Call
+                                </button>
+                                <button class="btn btn-action btn-email" id="email-btn" style="display: none;">
+                                    <i class="fas fa-envelope"></i> Email
+                                </button>
+                                <button class="btn btn-action btn-quote" id="new-quote-btn">
+                                    <i class="fas fa-file-invoice"></i> New Quote
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Layout: Two Column -->
+                    <div class="client-detail-layout">
+                        <!-- Left Sidebar - Customer Info -->
+                        <div class="client-sidebar">
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">
+                                        <i class="fas fa-user-circle"></i>
+                                        <span>Customer Info</span>
+                                    </div>
+                                    <button class="btn-icon-small" id="edit-customer-btn" title="Edit customer">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                                <div class="card-content">
+                                    <!-- View Mode -->
+                                    <div id="customer-info-view" class="customer-info">
+                                        <div class="info-item">
+                                            <div class="info-label">NAME</div>
+                                            <div class="info-value" id="info-name">-</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">STATUS</div>
+                                            <div class="info-value">
+                                                <span class="status-badge" id="info-status-badge">-</span>
+                                                <!-- Status Dropdown -->
+                                                <div class="status-dropdown" id="status-dropdown" style="display: none;">
+                                                    <div class="status-dropdown-header">Change Status</div>
+                                                    <div class="status-options" id="status-options">
+                                                        <!-- Status options will be populated by JS -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="info-item" id="phone-item" style="display: none;">
+                                            <div class="info-label">PHONE</div>
+                                            <div class="info-value">
+                                                <a href="#" id="info-phone" class="contact-link">-</a>
+                                            </div>
+                                        </div>
+                                        <div class="info-item" id="email-item" style="display: none;">
+                                            <div class="info-label">EMAIL</div>
+                                            <div class="info-value">
+                                                <a href="#" id="info-email" class="contact-link">-</a>
+                                            </div>
+                                        </div>
+                                        <div class="info-item" id="address-item" style="display: none;">
+                                            <div class="info-label">ADDRESS</div>
+                                            <div class="info-value" id="info-address">-</div>
+                                        </div>
+                                        <div class="info-item" id="source-item" style="display: none;">
+                                            <div class="info-label">LEAD SOURCE</div>
+                                            <div class="info-value" id="info-source">-</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">ADDED</div>
+                                            <div class="info-value text-gray" id="info-created">-</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Edit Mode -->
+                                    <div id="customer-info-edit" class="customer-edit" style="display: none;">
+                                        <div class="form-field">
+                                            <label>Name</label>
+                                            <input type="text" id="edit-name" class="input">
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Status</label>
+                                            <select id="edit-status" class="input">
+                                                <option value="new_lead">New Lead</option>
+                                                <option value="inspection_requested">Inspection Requested</option>
+                                                <option value="inspection_booked">Inspection Booked</option>
+                                                <option value="quote_sent">Quote Sent</option>
+                                                <option value="quote_accepted">Quote Accepted</option>
+                                                <option value="job_completed">Job Completed</option>
+                                                <option value="no_reply">No Reply</option>
+                                                <option value="not_interested">Not Interested</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Phone</label>
+                                            <input type="tel" id="edit-phone" class="input">
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Email</label>
+                                            <input type="email" id="edit-email" class="input">
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Address</label>
+                                            <textarea id="edit-address" class="input" rows="3"></textarea>
+                                        </div>
+                                        <div class="form-field">
+                                            <label>Lead Source</label>
+                                            <select id="edit-lead-source" class="input">
+                                                <option value="">Select source</option>
+                                                <option value="website">Website</option>
+                                                <option value="facebook">Facebook</option>
+                                                <option value="google_ads">Google Ads</option>
+                                                <option value="referral">Referral</option>
+                                                <option value="word_of_mouth">Word of Mouth</option>
+                                                <option value="cold_call">Cold Call</option>
+                                                <option value="other">Other</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-actions">
+                                            <button class="btn btn-light" id="cancel-edit-btn">Cancel</button>
+                                            <button class="btn btn-primary" id="save-edit-btn">Save Changes</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Main Area - Comments -->
+                        <div class="client-main-area">
+                            <div class="card">
+                                <div class="card-header">
+                                    <div class="card-title">
+                                        <i class="fas fa-comments"></i>
+                                        <span>Comments & Updates</span>
+                                    </div>
+                                    <button class="btn btn-primary btn-add-note" id="add-note-btn">
+                                        <i class="fas fa-plus"></i> Add Note
+                                    </button>
+                                </div>
+                                <div class="card-content">
+                                    <!-- Add Comment Form -->
+                                    <div class="add-comment-form" id="add-comment-form" style="display: none;">
+                                        <div class="form-field">
+                                            <textarea id="new-comment" placeholder="Add a comment or update..." class="input" rows="3"></textarea>
+                                        </div>
+                                        <div class="form-actions">
+                                            <button class="btn btn-light" id="cancel-comment-btn">Cancel</button>
+                                            <button class="btn btn-primary" id="save-comment-btn">Save Comment</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Comments List -->
+                                    <div class="comments-list" id="comments-list">
+                                        <!-- Empty state -->
+                                        <div class="empty-comments" id="empty-comments">
+                                            <div class="empty-state">
+                                                <i class="fas fa-comments"></i>
+                                                <h4>No comments yet</h4>
+                                                <p class="text-gray">Add the first note about this customer.</p>
+                                            </div>
+                                        </div>
+                                        <!-- Comments will be populated by JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quotes Section -->
+                    <div class="quotes-section mt-32">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">
+                                    <i class="fas fa-file-invoice"></i>
+                                    <span>Quotes</span>
+                                </div>
+                                <button class="btn btn-primary" id="new-quote-btn-2">
+                                    <i class="fas fa-plus"></i> New Quote
+                                </button>
+                            </div>
+                            <div class="card-content">
+                                <!-- Empty state -->
+                                <div class="empty-quotes" id="empty-quotes">
+                                    <div class="empty-state">
+                                        <i class="fas fa-file-invoice"></i>
+                                        <h4>No quotes yet</h4>
+                                        <p class="text-gray">Create the first quote for this customer.</p>
+                                        <button class="btn btn-primary" id="create-first-quote-btn">
+                                            <i class="fas fa-plus"></i> Create First Quote
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Quotes List -->
+                                <div class="quotes-list" id="quotes-list" style="display: none;">
+                                    <!-- Header -->
+                                    <div class="quotes-grid quotes-header">
+                                        <div class="quotes-col-number">Quote #</div>
+                                        <div class="quotes-col-title">Title</div>
+                                        <div class="quotes-col-amount">Amount</div>
+                                        <div class="quotes-col-status">Status</div>
+                                        <div class="quotes-col-date">Date Created</div>
+                                        <div class="quotes-col-actions"></div>
+                                    </div>
+                                    <!-- Quote Rows -->
+                                    <div class="quotes-body" id="quotes-body">
+                                        <!-- Quotes will be populated by JS -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/shared/js/api-client.js"></script>
+    <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/shared/js/menu.js"></script>
+    <script src="/pages/client-detail/client-detail.js"></script>
+</body>
+</html> 

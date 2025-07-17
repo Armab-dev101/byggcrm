@@ -24,18 +24,18 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
 
-// Session configuration - Simplified for debugging
+// Session configuration - Production ready
 app.use(session({
     secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
-    resave: true, // Force save to store
-    saveUninitialized: true, // Create sessions for all requests
+    resave: false, // Don't force save unchanged sessions
+    saveUninitialized: false, // Only create sessions when data is stored
     cookie: {
-        secure: false, // Temporarily disable for debugging
-        httpOnly: false, // Temporarily disable for debugging
+        secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+        httpOnly: true, // Prevent XSS
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: 'none' // Most permissive setting
+        sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax' // Strict in production
     },
-    name: 'sessionId' // Simple session name
+    name: 'byggcrm_session' // Descriptive session name
 }));
 
 // Serve static files from the root directory
@@ -153,12 +153,15 @@ app.post('/api/auth/login', async (req, res) => {
         req.session.user = data.record;
         req.session.token = data.token;
         
+        console.log('📝 Storing in session:', { userId: data.record.id, userEmail: data.record.email, sessionId: req.sessionID });
+        
         // Force session save
         req.session.save((err) => {
             if (err) {
                 console.error('❌ Session save error:', err);
             } else {
                 console.log('💾 Session saved successfully');
+                console.log('💾 Session after save:', req.session);
             }
         });
         
@@ -166,13 +169,19 @@ app.post('/api/auth/login', async (req, res) => {
         
         // Set auth cookie as backup
         res.cookie('authToken', data.token, {
-            httpOnly: false,
-            secure: false,
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
             maxAge: 24 * 60 * 60 * 1000,
-            sameSite: 'none'
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax'
         });
         
         console.log('🍪 Setting authToken cookie, token length:', data.token.length);
+        console.log('🍪 Cookie settings:', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+            domain: req.hostname
+        });
 
         res.json({
             user: data.record,
@@ -232,6 +241,9 @@ app.get('/api/debug', (req, res) => {
 
 app.get('/api/auth/me', async (req, res) => {
     console.log('🔍 Auth check - Session:', !!req.session, 'User:', !!req.session?.user, 'SessionID:', req.sessionID);
+    console.log('🔍 Session data:', req.session);
+    console.log('🔍 All cookies:', req.cookies);
+    console.log('🔍 Headers:', req.headers);
     
     // Check session first, then token in cookie/header
     let user = req.session?.user;

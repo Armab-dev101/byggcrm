@@ -115,34 +115,55 @@ async function getAdminToken() {
                 console.log('❌ Fallback auth also failed:', fallbackError.message);
             }
             
-            // In development, log the error but don't fail completely
-            if (process.env.NODE_ENV === 'development') {
-                console.warn(`⚠️  PocketBase admin auth failed: ${response.status}`);
-                console.warn('   Frontend will work, but backend API calls will fail');
-                return null; // Return null instead of throwing
-            }
-            throw new Error(`Failed to authenticate with PocketBase: ${response.status} - ${errorText}`);
+            // Log the error but don't fail - we now use user tokens as primary auth method
+            console.warn(`⚠️  PocketBase admin auth failed: ${response.status} - ${errorText}`);
+            console.warn('   Using user tokens as fallback for API calls');
+            return null; // Return null instead of throwing
         }
         
         const data = await response.json();
         adminToken = data.token;
         return adminToken;
     } catch (error) {
-        if (process.env.NODE_ENV === 'development') {
-            console.warn('⚠️  PocketBase connection failed:', error.message);
-            console.warn('   Frontend will work, but backend API calls will fail');
-            return null; // Return null instead of throwing
-        }
-        console.error('Error getting admin token:', error);
-        throw error;
+        console.warn('⚠️  PocketBase admin connection failed:', error.message);
+        console.warn('   Using user tokens as fallback for API calls');
+        return null; // Return null instead of throwing
     }
 }
 
 /**
- * Make authenticated request to PocketBase
+ * Extract user token from request (session, cookie, or header)
  */
-async function makePocketBaseRequest(endpoint, options = {}) {
-    const token = await getAdminToken();
+async function getUserTokenFromRequest(req) {
+    // Check session first
+    if (req.session?.token) {
+        return req.session.token;
+    }
+    
+    // Check auth cookie
+    const cookieToken = req.cookies?.authToken;
+    if (cookieToken) {
+        return cookieToken;
+    }
+    
+    // Check Authorization header
+    const headerToken = req.headers.authorization?.replace('Bearer ', '');
+    if (headerToken) {
+        return headerToken;
+    }
+    
+    return null;
+}
+
+/**
+ * Make authenticated request to PocketBase using user token or admin token
+ */
+async function makePocketBaseRequest(endpoint, options = {}, userToken = null) {
+    // Try user token first if provided, then admin token
+    let token = userToken;
+    if (!token) {
+        token = await getAdminToken();
+    }
     
     // If no token in development, return mock response or error
     if (!token && process.env.NODE_ENV === 'development') {
@@ -353,12 +374,14 @@ app.get('/api/auth/me', async (req, res) => {
     }
     
     try {
-        // Try to get fresh user data from PocketBase if we have user id
-        if (user.id) {
-            const response = await makePocketBaseRequest(`/api/collections/users/records/${user.id}`);
+        // Try to get fresh user data from PocketBase if we have user id and token
+        if (user.id && token) {
+            console.log('🔄 Fetching fresh user data with user token');
+            const response = await makePocketBaseRequest(`/api/collections/users/records/${user.id}`, {}, token);
             const userData = await response.json();
             res.json(userData);
         } else {
+            console.log('📦 Using cached user data');
             res.json(user);
         }
     } catch (error) {
@@ -375,7 +398,11 @@ app.get('/api/collections/:collection', async (req, res) => {
         const queryParams = new URLSearchParams(req.query).toString();
         const endpoint = `/api/collections/${collection}/records${queryParams ? '?' + queryParams : ''}`;
         
-        const response = await makePocketBaseRequest(endpoint);
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        console.log('🔄 Fetching collection with', userToken ? 'user token' : 'admin token');
+        
+        const response = await makePocketBaseRequest(endpoint, {}, userToken);
         const data = await response.json();
         
         res.json(data);
@@ -391,7 +418,10 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
         const queryParams = new URLSearchParams(req.query).toString();
         const endpoint = `/api/collections/${collection}/records/${id}${queryParams ? '?' + queryParams : ''}`;
         
-        const response = await makePocketBaseRequest(endpoint);
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        
+        const response = await makePocketBaseRequest(endpoint, {}, userToken);
         const data = await response.json();
         
         res.json(data);
@@ -406,10 +436,13 @@ app.post('/api/collections/:collection', async (req, res) => {
         const { collection } = req.params;
         const data = req.body;
         
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        
         const response = await makePocketBaseRequest(`/api/collections/${collection}/records`, {
             method: 'POST',
             body: JSON.stringify(data)
-        });
+        }, userToken);
         
         const result = await response.json();
         res.json(result);
@@ -424,10 +457,13 @@ app.patch('/api/collections/:collection/:id', async (req, res) => {
         const { collection, id } = req.params;
         const data = req.body;
         
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        
         const response = await makePocketBaseRequest(`/api/collections/${collection}/records/${id}`, {
             method: 'PATCH',
             body: JSON.stringify(data)
-        });
+        }, userToken);
         
         const result = await response.json();
         res.json(result);
@@ -441,9 +477,12 @@ app.delete('/api/collections/:collection/:id', async (req, res) => {
     try {
         const { collection, id } = req.params;
         
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        
         await makePocketBaseRequest(`/api/collections/${collection}/records/${id}`, {
             method: 'DELETE'
-        });
+        }, userToken);
         
         res.json({ message: 'Record deleted successfully' });
     } catch (error) {

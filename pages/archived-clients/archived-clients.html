@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archived Clients - ByggCRM</title>
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme_color') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/pages/clients/clients.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-overlay" style="display: none;">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading archived clients...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" style="display: none;">
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Failed to Load Archived Clients</h3>
+                                <p class="text-gray" id="error-message">An error occurred while loading archived client data.</p>
+                                <button class="btn btn-primary" onclick="window.archivedClientsPage.init()" style="margin-top: 16px;">
+                                    <i class="fas fa-redo"></i> Retry
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div id="content-area">
+                <!-- Header Section -->
+                <div class="page-header mb-24">
+                    <div>
+                        <h1 class="fs-1-5">Archived Clients</h1>
+                        <p class="fs-0-9 text-gray">View and manage your archived client database</p>
+                    </div>
+                    <div class="flex gap-16">
+                        <button class="btn btn-light" onclick="window.location.href='/pages/clients/clients.html'">
+                            <i class="fas fa-arrow-left"></i> Back to Clients
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Advanced Filter Bar -->
+                <div class="filter-card mb-12">
+                    <div class="sidebar-header">
+                        <h4 class="sidebar-title">
+                            <i class="fas fa-search sidebar-icon"></i>
+                            Search & Filter Archived Clients
+                        </h4>
+                    </div>
+                    <!-- Separator line -->
+                    <div class="separator-line"></div>
+                    <!-- Filter bar -->
+                    <div class="filter-bar">
+                        <div class="filter-group">
+                            <label class="fs-0-85">Search</label>
+                            <div class="search-with-icon">
+                                <i class="fas fa-search"></i>
+                                <input type="text" 
+                                       id="search-input" 
+                                       placeholder="Search archived clients..." 
+                                       class="input">
+                    </div>
+                </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">Status</label>
+                            <select class="input" id="status-filter">
+                                <option value="">All Status</option>
+                                <option value="new_lead">New Lead</option>
+                                <option value="inspection_requested">Inspection Requested</option>
+                                <option value="inspection_booked">Inspection Booked</option>
+                                <option value="quote_sent">Quote Sent</option>
+                                <option value="quote_accepted">Quote Accepted</option>
+                                <option value="job_completed">Job Completed</option>
+                                <option value="no_reply">No Reply</option>
+                                <option value="not_interested">Not Interested</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">Source</label>
+                            <select class="input" id="lead-source-filter">
+                                <option value="">All Sources</option>
+                                <option value="website">Website</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="google_ads">Google Ads</option>
+                                <option value="referral">Referral</option>
+                                <option value="word_of_mouth">Word of Mouth</option>
+                                <option value="cold_call">Cold Call</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">From</label>
+                            <input type="date" class="input" id="date-from-filter">
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">To</label>
+                            <input type="date" class="input" id="date-to-filter">
+                        </div>
+                    </div>
+                    
+                    <div class="filter-actions">
+                        <div class="flex gap-8">
+                            <button class="btn btn-light" id="clear-filters-btn" style="display: none;">
+                                <i class="fas fa-times"></i> Clear
+                            </button>
+                        </div>
+                        
+                        <!-- Active Filters Display -->
+                        <div class="active-filters" id="active-filters">
+                            <!-- Filter badges will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Clients Table -->
+                <div class="card">
+                    <!-- Empty State -->
+                    <div id="empty-state" class="empty-state" style="display: none;">
+                        <i class="fas fa-archive"></i>
+                        <h3 class="fs-1-15 mb-8">No archived clients found</h3>
+                        <p class="fs-0-9 text-gray mb-24" id="empty-message">No clients have been archived yet.</p>
+                        <button class="btn btn-light" onclick="window.location.href='/pages/clients/clients.html'">
+                            <i class="fas fa-arrow-left"></i> Back to Clients
+                        </button>
+                </div>
+                
+                    <!-- Clients List -->
+                    <div class="client-list-container" id="client-list-container" style="display: none;">
+                        <!-- Header -->
+                        <div class="client-list-header client-grid">
+                            <div class="client-col-name" data-sort="name">
+                                Name <i class="fas fa-sort" id="sort-name"></i>
+                            </div>
+                            <div class="client-col-status" data-sort="status">
+                                Status <i class="fas fa-sort" id="sort-status"></i>
+                            </div>
+                            <div class="client-col-source" data-sort="lead_source">
+                                Source <i class="fas fa-sort" id="sort-source"></i>
+                            </div>
+                            <div class="client-col-address" data-sort="address">
+                                Address <i class="fas fa-sort" id="sort-address"></i>
+                            </div>
+                            <div class="client-col-email" data-sort="created">
+                                Archived <i class="fas fa-sort" id="sort-archived"></i>
+                            </div>
+                            <div class="client-col-actions">
+                                Actions
+                            </div>
+                        </div>
+                        <!-- Client Rows -->
+                        <div class="client-list-body" id="client-list-body">
+                            <!-- Client rows will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+                
+
+                
+                <!-- Results Summary -->
+                <div class="mt-16" id="results-summary" style="display: none;">
+                    <p class="fs-0-9 text-gray" style="text-align: center;" id="results-text">
+                        <!-- Results text will be inserted here -->
+                    </p>
+                </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/shared/js/api-client.js"></script>
+    <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/shared/js/menu.js"></script>
+    <script src="/pages/archived-clients/archived-clients.js"></script>
+</body>
+</html> 

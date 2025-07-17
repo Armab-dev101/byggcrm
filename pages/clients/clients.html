@@ -53,9 +53,14 @@
                         <h1 class="fs-1-5">Clients</h1>
                         <p class="fs-0-9 text-gray">Manage your client database and relationships</p>
                     </div>
-                    <button class="btn btn-primary" id="new-client-btn">
-                        <i class="fas fa-plus"></i> New Client
-                    </button>
+                    <div class="flex gap-16">
+                        <button class="btn btn-dark" id="new-client-btn">
+                            <i class="fas fa-user-plus"></i> New Client
+                        </button>
+                        <button class="btn btn-light" id="archive-clients-btn">
+                            <i class="fas fa-archive"></i> Archive
+                        </button>
+                    </div>
                 </div>
 
 
@@ -286,21 +291,7 @@
                     </div>
                 </div>
                 
-                <!-- Status Picker (hidden by default) -->
-                <div class="client-status-picker" id="status-picker" style="display: none;">
-                    <div class="status-picker-container">
-                        <div class="status-picker-grid">
-                            <div class="status-badge status-new-lead" data-status="new_lead">New Lead</div>
-                            <div class="status-badge status-inspection-requested" data-status="inspection_requested">Inspection Requested</div>
-                            <div class="status-badge status-inspection-booked" data-status="inspection_booked">Inspection Booked</div>
-                            <div class="status-badge status-quote-sent" data-status="quote_sent">Quote Sent</div>
-                            <div class="status-badge status-quote-accepted" data-status="quote_accepted">Quote Accepted</div>
-                            <div class="status-badge status-job-completed" data-status="job_completed">Job Completed</div>
-                            <div class="status-badge status-no-reply" data-status="no_reply">No Reply</div>
-                            <div class="status-badge status-not-interested" data-status="not_interested">Not Interested</div>
-                        </div>
-                    </div>
-                </div>
+
                 
                 <!-- Results Summary -->
                 <div class="mt-16" id="results-summary" style="display: none;">

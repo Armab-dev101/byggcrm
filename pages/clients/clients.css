@@ -316,10 +316,11 @@
     border-radius: var(--border-radius);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     padding: 16px;
-    margin-top: 8px;
+    margin: 8px 16px 0 16px;
     position: relative;
     z-index: 100;
     animation: slideDown 0.2s ease-out;
+    border-top: 2px solid var(--light-purple);
 }
 
 @keyframes slideDown {

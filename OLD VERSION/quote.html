@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Handwork - Quote</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <!-- Libs -->
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    
+    <!-- Alpine.js -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    
+    <!-- App scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/menu-loader.js"></script>
+    <script src="js/currency.js"></script>
+    <script src="js/audit.js"></script>
+    <script src="js/signature.js"></script>
+    <script src="js/quote.js"></script>
+</head>
+<body x-data="quoteApp()" x-init="init()">
+    <div id="app">
+        <!-- Loading State -->
+        <div x-show="isLoading" class="loading-overlay show">
+            <div class="loading-spinner">
+                <div class="spinner"></div>
+                <p>Loading...</p>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div x-show="!isLoading">
+            <div class="app-layout">
+                <div id="menu-container"></div>
+                <main class="main-content">
+                    <div class="container container-center max-w-800 p-8-8">
+                        <!-- Header -->
+                        <div class="header">
+                            <h1 x-text="isPreviewMode ? 'Quote Preview' : (currentQuoteId ? 'Edit Quote' : 'New Quote')"></h1>
+                            <div class="actions" style="margin-bottom: 32px;">
+                                <template x-if="!isPreviewMode">
+                                    <button type="button" class="btn-secondary" @click="resetForm">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>
+                                </template>
+                                <template x-if="!isPreviewMode && currentQuoteId">
+                                    <button type="button" class="btn-danger" @click="deleteQuote">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </template>
+                                <template x-if="!isPreviewMode">
+                                    <button type="button" class="btn-secondary" @click="togglePreviewMode">
+                                        <i class="fas fa-eye"></i> Preview
+                                    </button>
+                                </template>
+                                <template x-if="isPreviewMode">
+                                    <div class="preview-actions">
+                                        <button type="button" class="btn-secondary" @click="togglePreviewMode">
+                                            <i class="fas fa-edit"></i> Back to Edit
+                                        </button>
+                                        <button type="button" class="btn-success" @click="sendQuote">
+                                            <i class="fas fa-paper-plane"></i> Send Quote
+                                        </button>
+                                    </div>
+                                </template>
+                                <template x-if="!isPreviewMode">
+                                    <button type="submit" class="btn-primary" @click="submitQuote(false)">
+                                        <i class="fas fa-save"></i> Save Draft
+                                    </button>
+                                </template>
+                                <template x-if="!isPreviewMode">
+                                    <button type="button" class="btn-success" @click="submitQuote(true)">
+                                        <i class="fas fa-paper-plane"></i> Save and Send
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Edit Mode -->
+                        <div x-show="!isPreviewMode">
+                            <div class="card" style="margin-bottom: 32px;">
+                                <div class="quote-details-grid">
+                                    <div class="form-grid">
+                                        <div class="form-field">
+                                            <label for="jobTitle">Job title</label>
+                                            <input id="jobTitle" type="text" placeholder="E.g., Bathroom renovation" x-model="jobTitle">
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="customer">Client</label>
+                                            <div class="client-select-container">
+                                                <select 
+                                                    id="customer" 
+                                                    x-model="selectedCustomer" 
+                                                    class="client-select"
+                                                    @change="onCustomerChange"
+                                                >
+                                                    <option value="">Select a client...</option>
+                                                    <template x-for="customer in customers" :key="customer.id">
+                                                        <option :value="customer.id" x-text="customer.name"></option>
+                                                    </template>
+                                                </select>
+                                                <button 
+                                                    type="button" 
+                                                    @click="showCreateClientModal = true" 
+                                                    class="btn-new-client"
+                                                    title="Create new client"
+                                                >
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                            <div x-show="selectedCustomer" class="selected-client-info">
+                                                <div class="client-info-grid">
+                                                    <div class="client-info-item" x-show="getSelectedCustomer()?.email">
+                                                        <i class="fas fa-envelope"></i>
+                                                        <span x-text="getSelectedCustomer()?.email"></span>
+                                                    </div>
+                                                    <div class="client-info-item" x-show="getSelectedCustomer()?.phone">
+                                                        <i class="fas fa-phone"></i>
+                                                        <span x-text="getSelectedCustomer()?.phone"></span>
+                                                    </div>
+                                                    <div class="client-info-item" x-show="getSelectedCustomer()?.address">
+                                                        <i class="fas fa-map-marker-alt"></i>
+                                                        <span x-text="getSelectedCustomer()?.address"></span>
+                                                </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- NY RAD: Issue/Expiry/Currency -->
+                                    <div class="form-grid-4">
+                                        <div class="form-field">
+                                            <label for="issueDate">Issue Date</label>
+                                            <input id="issueDate" type="date" x-model="issueDate">
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="expiryDate">Expiry date</label>
+                                            <input id="expiryDate" type="date" x-model="expiryDate">
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="expiryPreset">Expiry time</label>
+                                            <select id="expiryPreset" x-model="expiryPreset" @change="setExpiryPreset">
+                                                <option value="7">7 days</option>
+                                                <option value="30">1 month</option>
+                                                <option value="60">2 months</option>
+                                                <option value="90">3 months</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="quoteCurrency">Currency</label>
+                                            <select id="quoteCurrency" x-model="quoteCurrency" @change="onCurrencyChange">
+                                                <template x-for="currency in availableCurrencies" :key="currency">
+                                                    <option :value="currency" x-text="currency"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Project Description -->
+                            <div class="card" style="margin-bottom: 32px;">
+                                <div class="card-header">
+                                    <h4>Project Description</h4>
+                                    <button type="button" @click="loadDefaultProjectDescription" class="btn-load-terms">
+                                        <i class="fas fa-download"></i> Load Default Description
+                                    </button>
+                                </div>
+                                <div class="form-field full-width">
+                                    <div class="rich-editor-container">
+                                        <div class="rich-editor-toolbar">
+                                            <button type="button" @click="formatText('bold')" class="toolbar-btn" title="Bold">
+                                                <i class="fas fa-bold"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('italic')" class="toolbar-btn" title="Italic">
+                                                <i class="fas fa-italic"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('underline')" class="toolbar-btn" title="Underline">
+                                                <i class="fas fa-underline"></i>
+                                            </button>
+                                            <div class="toolbar-separator"></div>
+                                            <button type="button" @click="formatText('insertUnorderedList')" class="toolbar-btn" title="Bullet List">
+                                                <i class="fas fa-list-ul"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('insertOrderedList')" class="toolbar-btn" title="Numbered List">
+                                                <i class="fas fa-list-ol"></i>
+                                            </button>
+                                            <div class="toolbar-separator"></div>
+                                            <button type="button" @click="formatText('formatBlock', 'h3')" class="toolbar-btn" title="Heading">
+                                                <i class="fas fa-heading"></i>
+                                            </button>
+                                        </div>
+                                        <div 
+                                            id="projectDescription" 
+                                            x-model="projectDescription" 
+                                            class="rich-editor"
+                                            contenteditable="true"
+                                            placeholder="Describe the project scope, deliverables, and any special requirements..."
+                                            @input="projectDescription = $event.target.innerHTML"
+                                        ></div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <!-- Line Items -->
+                            <div class="card" style="margin-bottom: 32px;">
+                                <div class="card-header">
+                                    <h4>Line Items</h4>
+                                    <div class="add-line-buttons">
+                                        <button type="button" @click="addLineItem" class="btn-secondary">
+                                            <i class="fas fa-plus"></i> Add Custom Line
+                                        </button>
+                                        <button type="button" @click="showProductSelector = !showProductSelector" class="btn-primary">
+                                            <i class="fas fa-box"></i>
+                                            <span x-text="showProductSelector ? 'Hide Products' : 'Add from Products'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Product Selector Inline Menu -->
+                                <div x-show="showProductSelector" class="product-selector-inline" x-transition>
+                                    <div class="product-selector-header">
+                                        <div class="product-search-container">
+                                            <i class="fas fa-search"></i>
+                                            <input type="text" placeholder="Search products..." x-model="productSearch" class="product-search-input">
+                                        </div>
+                                        <button type="button" @click="showProductSelector = false" class="btn-close-selector">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <div class="product-selector-content">
+                                        <template x-for="product in filteredProducts" :key="product.id">
+                                            <div class="product-selector-item" @click="selectProduct(product)">
+                                                <div class="product-item-info">
+                                                    <div class="product-item-name" x-text="product.name"></div>
+                                                    <div class="product-item-description" x-show="product.description" x-text="product.description"></div>
+                                                </div>
+                                                <div class="product-item-price" x-text="formatCurrency(calculateSellingPrice(product), quoteCurrency)"></div>
+                                                <div class="product-item-action">
+                                                    <i class="fas fa-plus"></i>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        <div x-show="filteredProducts.length === 0" class="product-selector-empty">
+                                            <i class="fas fa-search"></i>
+                                            <p>No products found</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Compact Line Items Table -->
+                                <div class="line-items-table-container">
+                                    <!-- Table Header -->
+                                    <div class="line-items-table-header">
+                                        <div class="line-col-name">Item Name</div>
+                                        <div class="line-col-qty">Qty/Unit</div>
+                                        <div class="line-col-price">Price</div>
+                                        <div class="line-col-discount">Discount</div>
+                                        <div class="line-col-total">Total</div>
+                                        <div class="line-col-actions">Actions</div>
+                                    </div>
+                                    
+                                    <!-- Table Body -->
+                                    <div class="line-items-table-body">
+                                        <template x-for="(item, index) in lineItems" :key="index">
+                                            <div>
+                                                <div class="line-items-table-row">
+                                                    <div class="line-col-name">
+                                                        <div class="line-item-name-container">
+                                                            <input type="text" placeholder="Item name" x-model="item.name" class="line-item-input">
+                                                        </div>
+                                                    </div>
+                                                    <div class="line-col-qty">
+                                                        <div class="qty-unit-compact">
+                                                            <input type="number" min="1" placeholder="Qty" x-model.number="item.quantity" class="line-item-input qty-input-compact">
+                                                            <select x-model="item.unit" class="line-item-select unit-select-compact">
+                                                                <option value="stk">stk</option>
+                                                                <option value="timer">timer</option>
+                                                                <option value="m2">m²</option>
+                                                                <option value="kg">kg</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="line-col-price">
+                                                        <div class="price-input-compact">
+                                                            <input type="number" min="0" step="0.01" placeholder="0.00" x-model.number="item.unitPrice" class="line-item-input" :title="getPricingInfo(item)" @input="onUnitPriceInput(item, $event.target.value)">
+                                                            <span class="currency-suffix-compact" x-text="quoteCurrency"></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="line-col-discount">
+                                                        <div class="discount-input-compact">
+                                                            <input type="number" min="0" step="0.01" placeholder="0" x-model.number="item.discount" class="line-item-input">
+                                                            <span class="percent-suffix-compact">%</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="line-col-total">
+                                                        <div class="line-item-total" x-text="formatCurrency(calculateSubtotal(item) + calculateVAT(item), quoteCurrency)"></div>
+                                                    </div>
+                                                    <div class="line-col-actions">
+                                                        <div class="line-item-actions-compact">
+                                                            <button type="button" @click="toggleItemMenu(index)" class="line-action-btn menu-btn" title="Advanced settings">
+                                                                <i class="fas fa-cog"></i>
+                                                            </button>
+                                                            <button type="button" @click="moveLineItemUp(index)" class="line-action-btn" :disabled="index === 0" title="Move up">
+                                                                <i class="fas fa-chevron-up"></i>
+                                                            </button>
+                                                            <button type="button" @click="moveLineItemDown(index)" class="line-action-btn" :disabled="index === lineItems.length - 1" title="Move down">
+                                                                <i class="fas fa-chevron-down"></i>
+                                                            </button>
+                                                            <button type="button" @click="removeLineItem(index)" class="line-action-btn delete-btn" title="Delete item">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div x-show="item.showMenu" class="line-item-description-row">
+                                                    <div class="line-item-description-cell" colspan="6">
+                                                        <!-- Advanced Settings -->
+                                                        <div class="inline-menu-content">
+                                                            <div class="inline-menu-header">
+                                                                <span>Advanced Settings</span>
+                                                                <button type="button" @click="item.showMenu = false" class="inline-menu-close">
+                                                                    <i class="fas fa-times"></i>
+                                                                </button>
+                                                            </div>
+                                                            
+                                                            <div class="inline-settings-grid">
+                                                                <!-- Cost and Markup Section -->
+                                                                <div class="inline-settings-section full-width">
+                                                                    <div class="pricing-grid-compact">
+                                                                        <div class="pricing-field">
+                                                                            <label>Cost Price</label>
+                                                                            <div class="price-input-compact">
+                                                                                <input type="number" min="0" step="0.01" placeholder="0.00" x-model.number="item.cost_price" class="line-item-input" @input="onCostOrMarkupInput(item)">
+                                                                                <span class="currency-suffix-compact" x-text="quoteCurrency"></span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pricing-field">
+                                                                            <label>Markup/Profit</label>
+                                                                            <div class="markup-input-group">
+                                                                                <input type="number" min="0" step="0.01" placeholder="25" x-model.number="item.markup_value" class="line-item-input" @input="onCostOrMarkupInput(item)">
+                                                                                <div class="line-item-markup-toggle">
+                                                                                    <button type="button" @click="item.markup_type = 'percent'; onCostOrMarkupInput(item)" 
+                                                                                            :class="{'active': item.markup_type === 'percent'}">%</button>
+                                                                                    <button type="button" @click="item.markup_type = 'fixed'; onCostOrMarkupInput(item)" 
+                                                                                            :class="{'active': item.markup_type === 'fixed'}">kr</button>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="pricing-field">
+                                                                            <label>VAT Rate</label>
+                                                                            <div class="price-input-compact">
+                                                                                <input type="number" min="0" step="0.01" placeholder="0" x-model.number="item.vatRate" class="line-item-input" @input="onCostOrMarkupInput(item)">
+                                                                                <span class="currency-suffix-compact">%</span>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                
+
+                                                                
+
+                                                                
+                                                                <!-- Description Section -->
+                                                                <div class="inline-settings-section full-width">
+                                                                    <h5>Description</h5>
+                                                                    <textarea 
+                                                                        placeholder="Add description for this item..." 
+                                                                        x-model="item.description" 
+                                                                        rows="3" 
+                                                                        class="inline-description-textarea"
+                                                                    ></textarea>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                                
+                                <!-- Line Items Summary Row -->
+                                <div x-show="lineItems.length > 0" class="line-items-summary-row">
+                                    <div class="summary-item">
+                                        <span class="summary-label">Subtotal excl. VAT:</span>
+                                        <span class="summary-value" x-text="formatCurrency(subtotal, quoteCurrency)"></span>
+                                    </div>
+                                    <div class="summary-item">
+                                        <span class="summary-label">VAT:</span>
+                                        <span class="summary-value" x-text="formatCurrency(vatTotal, quoteCurrency)"></span>
+                                    </div>
+                                    <div class="summary-item total">
+                                        <span class="summary-label">Total incl. VAT:</span>
+                                        <span class="summary-value" x-text="formatCurrency(total, quoteCurrency)"></span>
+                                    </div>
+                                </div>
+                                
+                                <div x-show="lineItems.length === 0" class="empty-state">
+                                    <i class="fas fa-plus-circle"></i>
+                                    <h4>No line items yet</h4>
+                                    <p>Add your first line item to get started</p>
+                                    <button type="button" @click="addLineItem" class="btn-primary">
+                                        <i class="fas fa-plus"></i> Add First Item
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Terms and Conditions -->
+                            <div class="card" style="margin-bottom: 32px;">
+                                <div class="card-header">
+                                    <h4>Terms and Conditions</h4>
+                                    <button type="button" @click="loadDefaultTerms" class="btn-load-terms">
+                                        <i class="fas fa-download"></i> Load Default Terms
+                                    </button>
+                                </div>
+                                <div class="form-field full-width">
+                                    <div class="rich-editor-container">
+                                        <div class="rich-editor-toolbar">
+                                            <button type="button" @click="formatText('bold')" class="toolbar-btn" title="Bold">
+                                                <i class="fas fa-bold"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('italic')" class="toolbar-btn" title="Italic">
+                                                <i class="fas fa-italic"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('underline')" class="toolbar-btn" title="Underline">
+                                                <i class="fas fa-underline"></i>
+                                            </button>
+                                            <div class="toolbar-separator"></div>
+                                            <button type="button" @click="formatText('insertUnorderedList')" class="toolbar-btn" title="Bullet List">
+                                                <i class="fas fa-list-ul"></i>
+                                            </button>
+                                            <button type="button" @click="formatText('insertOrderedList')" class="toolbar-btn" title="Numbered List">
+                                                <i class="fas fa-list-ol"></i>
+                                            </button>
+                                            <div class="toolbar-separator"></div>
+                                            <button type="button" @click="formatText('formatBlock', 'h3')" class="toolbar-btn" title="Heading">
+                                                <i class="fas fa-heading"></i>
+                                            </button>
+                                        </div>
+                                        <div 
+                                            id="termsConditions" 
+                                            x-model="termsConditions" 
+                                            class="rich-editor"
+                                            contenteditable="true"
+                                            placeholder="Enter your terms and conditions..."
+                                            @input="termsConditions = $event.target.innerHTML"
+                                        ></div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            
+                            <div class="card" style="margin-bottom: 32px;">
+                                <div class="card-header">
+                                    <h4>Attachments</h4>
+                                </div>
+                                <div class="form-field full-width">
+                                    <div class="file-upload-container">
+                                        <div class="file-upload-area" 
+                                             @click="$refs.fileInput.click()"
+                                             @dragover.prevent
+                                             @drop.prevent="handleFileDrop($event)"
+                                             :class="{ 'drag-over': isDragOver }"
+                                             @dragenter.prevent="isDragOver = true"
+                                             @dragleave.prevent="isDragOver = false">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                            <p>Click to select files or drag and drop here</p>
+                                            <p class="file-upload-hint">Supported formats: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (Max 10MB per file)</p>
+                                        </div>
+                                        <input type="file" 
+                                               x-ref="fileInput" 
+                                               @change="handleFileSelect($event)" 
+                                               multiple 
+                                               accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                                               style="display: none;">
+                                        
+                                        <div x-show="attachments.length > 0" class="attachments-list">
+                                            <h5>Uploaded Files:</h5>
+                                            <template x-for="(file, index) in attachments" :key="index">
+                                                <div class="attachment-item">
+                                                                                                    <div class="attachment-info">
+                                                    <i class="fas fa-file"></i>
+                                                    <span x-text="getFileName(file)"></span>
+                                                    <span class="file-size" x-text="formatFileSize(file.size)"></span>
+                                                </div>
+                                                    <button type="button" @click="removeAttachment(index)" class="btn-delete-attachment">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <section class="summary-card" style="box-shadow:none; border:none; padding:0;">
+                                    <div class="summary-details">
+                                        <div class="summary-row">
+                                            <span>Subtotal</span>
+                                            <span x-text="formatCurrency(subtotal, quoteCurrency)"></span>
+                                        </div>
+                                        <div class="summary-row">
+                                            <span>VAT</span>
+                                            <span x-text="formatCurrency(vatTotal, quoteCurrency)"></span>
+                                        </div>
+                                        <div class="summary-row summary-total">
+                                            <span>Total</span>
+                                            <span x-text="formatCurrency(total, quoteCurrency)"></span>
+                                        </div>
+                                    </div>
+                                    <div class="action-buttons" style="justify-content: flex-start; margin-top: 24px;">
+                                        <button type="button" class="btn-secondary" @click="resetForm">
+                                            <i class="fas fa-times"></i> Cancel
+                                        </button>
+                                        <template x-if="currentQuoteId">
+                                            <button type="button" class="btn-danger" @click="deleteQuote">
+                                                <i class="fas fa-trash"></i> Delete
+                                            </button>
+                                        </template>
+                                        <button type="button" class="btn-secondary" @click="togglePreviewMode">
+                                            <i class="fas fa-eye"></i> Preview
+                                        </button>
+                                        <button type="submit" class="btn-primary" @click="submitQuote(false)">
+                                            <i class="fas fa-save"></i> Save Draft
+                                        </button>
+                                        <button type="button" class="btn-success" @click="submitQuote(true)">
+                                            <i class="fas fa-paper-plane"></i> Save and Send
+                                        </button>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+
+                        <!-- Preview Mode -->
+                        <div x-show="isPreviewMode" class="preview-container">
+
+                            <!-- Company and Client Information -->
+                            <div class="preview-card preview-company-details">
+                                <div class="preview-info-grid">
+                                    <!-- Company Information -->
+                                    <div class="preview-company-section">
+                                        <h3>From:</h3>
+                                        <div class="preview-company-info">
+                                            <h4 x-text="currentCompany.name"></h4>
+                                            <p x-show="currentCompany.address">📍 <span x-text="currentCompany.address"></span></p>
+                                            <p x-show="currentCompany.phone">📞 <span x-text="currentCompany.phone"></span></p>
+                                            <p x-show="currentCompany.email">✉️ <span x-text="currentCompany.email"></span></p>
+                                            <p x-show="currentCompany.website">🌐 <span x-text="currentCompany.website"></span></p>
+                                            <p x-show="currentCompany.org">🏢 Org. No.: <span x-text="currentCompany.org"></span></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Client Information -->
+                                    <div class="preview-client-section">
+                                        <h3>To:</h3>
+                                        <div class="preview-client-info">
+                                            <h4 x-text="currentCustomer?.name || 'Client'"></h4>
+                                            <p x-show="currentCustomer?.address">📍 <span x-text="currentCustomer?.address"></span></p>
+                                            <p x-show="currentCustomer?.phone">📞 <span x-text="currentCustomer?.phone"></span></p>
+                                            <p x-show="currentCustomer?.email">✉️ <span x-text="currentCustomer?.email"></span></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Quote Metadata -->
+                                    <div class="preview-quote-metadata">
+                                        <h3>Quote Information:</h3>
+                                        <div class="preview-meta-grid">
+                                            <div class="preview-meta-item">
+                                                <span class="preview-label">Quote #:</span>
+                                                <span x-text="quoteNumber || 'New'"></span>
+                                            </div>
+                                            <div class="preview-meta-item">
+                                                <span class="preview-label">Date:</span>
+                                                <span x-text="issueDate"></span>
+                                            </div>
+                                            <div class="preview-meta-item">
+                                                <span class="preview-label">Valid until:</span>
+                                                <span x-text="expiryDate"></span>
+                                            </div>
+                                            <div class="preview-meta-item">
+                                                <span class="preview-label">Project:</span>
+                                                <span x-text="jobTitle || 'New Project'"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Project Description -->
+                            <div x-show="projectDescription" class="preview-card preview-project-description">
+                                <h3 class="sidebar-title">Project Description</h3>
+                                <div class="preview-terms-content">
+                                    <div x-html="projectDescription"></div>
+                                </div>
+                            </div>
+
+                            <!-- Enhanced Line Items Table -->
+                            <div class="preview-card preview-line-items">
+                                <h3 class="sidebar-title">Detailed Specification</h3>
+                                <div class="preview-items-table-enhanced">
+                                    <div class="preview-table-header-enhanced">
+                                        <div class="preview-col-title">Item Name</div>
+                                        <div class="preview-col-description">Description</div>
+                                        <div class="preview-col-qty">Quantity</div>
+                                        <div class="preview-col-unit-price">Unit Price</div>
+                                        <div class="preview-col-subtotal">Subtotal</div>
+                                        <div class="preview-col-vat">VAT</div>
+                                        <div class="preview-col-total">Total</div>
+                                    </div>
+                                    <template x-for="(item, index) in lineItems" :key="index">
+                                        <div class="preview-table-row-enhanced">
+                                            <div class="preview-col-title">
+                                                <div class="preview-item-name-enhanced" x-text="item.name"></div>
+                                            </div>
+                                            <div class="preview-col-description">
+                                                <div class="preview-item-desc-enhanced" x-show="item.description" x-text="item.description"></div>
+                                                <div class="preview-item-desc-empty" x-show="!item.description">-</div>
+                                            </div>
+                                            <div class="preview-col-qty">
+                                                <span x-text="item.quantity"></span> <span x-text="item.unit"></span>
+                                            </div>
+                                            <div class="preview-col-unit-price" x-text="formatCurrency(item.unitPrice, quoteCurrency)"></div>
+                                            <div class="preview-col-subtotal" x-text="formatCurrency(calculateSubtotal(item), quoteCurrency)"></div>
+                                            <div class="preview-col-vat" x-text="formatCurrency(calculateVAT(item), quoteCurrency)"></div>
+                                            <div class="preview-col-total" x-text="formatCurrency(calculateSubtotal(item) + calculateVAT(item), quoteCurrency)"></div>
+                                        </div>
+                                    </template>
+                                </div>
+                                
+                                <!-- Summary Section -->
+                                <div style="margin-top: 40px; text-align: right; padding: 16px 0; border-top: 1px solid var(--border-light); margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px;">
+                                    <div style="margin-bottom: 8px;">
+                                        <span style="color: var(--text-gray);">Subtotal excl. VAT:</span>
+                                        <span style="margin-left: 16px;" x-text="formatCurrency(subtotal, quoteCurrency)"></span>
+                                    </div>
+                                    <div style="margin-bottom: 8px;">
+                                        <span style="color: var(--text-gray);">VAT (25%):</span>
+                                        <span style="margin-left: 16px;" x-text="formatCurrency(vatTotal, quoteCurrency)"></span>
+                                    </div>
+                                    <div style="margin-top: 8px;">
+                                        <span style="color: var(--dark-purple); font-weight: 600; font-size: 1.1rem;">Total incl. VAT:</span>
+                                        <span style="margin-left: 16px; color: var(--dark-purple); font-weight: 600; font-size: 1.1rem;" x-text="formatCurrency(total, quoteCurrency)"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Terms and Conditions -->
+                            <div x-show="termsConditions" class="preview-card preview-terms">
+                                <h3 class="sidebar-title">Terms and Conditions</h3>
+                                <div class="preview-terms-content">
+                                    <div x-html="termsConditions"></div>
+                                </div>
+                            </div>
+
+                            <!-- Attachments -->
+                            <div x-show="attachments.length > 0" class="preview-card preview-attachments">
+                                <h3 class="sidebar-title">Attachments</h3>
+                                <div class="preview-attachments-content">
+                                    <template x-for="(file, index) in attachments" :key="index">
+                                        <div class="preview-attachment-item">
+                                            <div class="preview-attachment-info">
+                                                <i class="fas fa-file"></i>
+                                                <div class="preview-attachment-details">
+                                                    <span class="preview-attachment-name" x-text="getFileName(file)"></span>
+                                                    <span class="preview-attachment-size" x-text="formatFileSize(file.size)"></span>
+                                                </div>
+                                            </div>
+                                            <div class="preview-attachment-actions">
+                                                <button type="button"
+                                                        @click="openFileInNewTab(file)"
+                                                        class="btn-link"
+                                                        title="View file">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <a :href="getFileUrl(file)" 
+                                                   class="btn-link"
+                                                   :download="getFileName(file)"
+                                                   title="Download file">
+                                                    <i class="fas fa-download"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Call to Action -->
+                            <div class="preview-card preview-cta">
+                                <h3 class="sidebar-title">Would you like to accept this quote?</h3>
+                                <div class="preview-cta-content">
+                                    <p class="preview-cta-text">We hope you are satisfied with our quote and look forward to hearing from you. To accept the quote or ask questions, you can contact us in the following ways:</p>
+                                    
+                                    <div class="preview-contact-methods">
+                                        <div class="preview-contact-method">
+                                            <div class="preview-contact-icon">📞</div>
+                                            <div class="preview-contact-info">
+                                                <strong>Call us</strong>
+                                                <p>+47 123 45 678</p>
+                                                <p>Monday - Friday: 08:00 - 16:00</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="preview-contact-method">
+                                            <div class="preview-contact-icon">✉️</div>
+                                            <div class="preview-contact-info">
+                                                <strong>Send email</strong>
+                                                <p>contact@handwork.ai</p>
+                                                <p>We respond within 24 hours</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="preview-cta-footer">
+                                        <p><strong>Thank you for considering handwork.ai for your project!</strong></p>
+                                        <p class="preview-validity-text">This quote is valid until <strong x-text="expiryDate"></strong></p>
+                                        
+                                        <!-- Signature Button -->
+                                        <div class="preview-signature-section">
+                                            <template x-if="!currentSignature">
+                                                <button type="button" @click="openSignatureModal()" class="btn-success">
+                                                    <i class="fas fa-signature"></i> Sign & Accept Quote
+                                                </button>
+                                            </template>
+                                            <template x-if="currentSignature">
+                                                <div class="signature-status">
+                                                    <i class="fas fa-check-circle text-green"></i>
+                                                    <span>Quote signed on <span x-text="new Date(currentSignature.signed_at).toLocaleDateString()"></span></span>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preview Bottom Actions -->
+                        <template x-if="isPreviewMode">
+                            <div class="preview-actions" style="margin-top: 32px; justify-content: center;">
+                                <button type="button" class="btn-secondary" @click="togglePreviewMode">
+                                    <i class="fas fa-edit"></i> Back to Edit
+                                </button>
+                                <button type="button" class="btn-success" @click="sendQuote">
+                                    <i class="fas fa-paper-plane"></i> Send Quote
+                                </button>
+                            </div>
+                        </template>
+
+                        <!-- Create Client Modal -->
+                        <div x-show="showCreateClientModal" class="modal-overlay" @click.away="showCreateClientModal = false" x-transition>
+                            <div class="modal-content" @click.stop>
+                                <div class="sidebar-header mb-24">
+                                    <h3 class="sidebar-title">
+                                        <i class="fas fa-user-plus sidebar-icon"></i>
+                                        Add New Client
+                                    </h3>
+                                </div>
+                                
+                                <form @submit.prevent="createClient">
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                                        <!-- Row 1: Name and Status -->
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-user"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">FULL NAME</div>
+                                                    <input type="text" 
+                                                           x-model="newClient.name" 
+                                                           placeholder="e.g., John Doe" 
+                                                           class="input" 
+                                                           style="margin-top: 8px; width: 100%;"
+                                                           required>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-flag"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">STATUS</div>
+                                                    <select x-model="newClient.status" 
+                                                            class="input" 
+                                                            style="margin-top: 8px; width: 100%;">
+                                                        <option value="new_lead">New Lead</option>
+                                                        <option value="inspection_requested">Inspection Requested</option>
+                                                        <option value="inspection_booked">Inspection Booked</option>
+                                                        <option value="quote_sent">Quote Sent</option>
+                                                        <option value="quote_accepted">Quote Accepted</option>
+                                                        <option value="job_completed">Job Completed</option>
+                                                        <option value="no_reply">No Reply</option>
+                                                        <option value="not_interested">Not Interested</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 2: Phone and Email -->
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-phone text-green"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">PHONE</div>
+                                                    <input type="tel" 
+                                                           x-model="newClient.phone" 
+                                                           placeholder="e.g., 91234567" 
+                                                           class="input" 
+                                                           style="margin-top: 8px; width: 100%;">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-envelope text-blue"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">EMAIL</div>
+                                                    <input type="email" 
+                                                           x-model="newClient.email" 
+                                                           placeholder="e.g., john.doe@example.com" 
+                                                           class="input" 
+                                                           style="margin-top: 8px; width: 100%;">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Row 3: Lead Source and Address -->
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-bullhorn text-orange"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">LEAD SOURCE</div>
+                                                    <select x-model="newClient.leadSource" 
+                                                            class="input" 
+                                                            style="margin-top: 8px; width: 100%;">
+                                                        <option value="">Select source...</option>
+                                                        <option value="website">Website</option>
+                                                        <option value="facebook">Facebook</option>
+                                                        <option value="google_ads">Google Ads</option>
+                                                        <option value="referral">Referral</option>
+                                                        <option value="word_of_mouth">Word of Mouth</option>
+                                                        <option value="cold_call">Cold Call</option>
+                                                        <option value="other">Other</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="info-item">
+                                            <div class="info-with-icon">
+                                                <i class="info-icon fas fa-map-marker-alt text-orange"></i>
+                                                <div class="info-content" style="width: 100%;">
+                                                    <div class="info-label">ADDRESS</div>
+                                                    <input type="text" 
+                                                           x-model="newClient.address" 
+                                                           placeholder="e.g., 123 Main St, 1234 Oslo" 
+                                                           class="input" 
+                                                           style="margin-top: 8px; width: 100%;">
+                                                </div>
+                                    </div>
+                                    </div>
+                                    </div>
+
+                                    <div class="flex gap-16 mt-24" style="justify-content: flex-end;">
+                                        <button type="button" class="btn btn-light" @click="showCreateClientModal = false">
+                                            <i class="fas fa-times" style="margin-right: 8px;"></i>
+                                            Cancel
+                                        </button>
+                                        <button type="submit" class="btn btn-dark">
+                                            <i class="fas fa-save" style="margin-right: 8px;"></i>
+                                            Save Client
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Signature Modal -->
+                        <div x-show="showSignatureModal" class="signature-modal-overlay" @click.away="closeSignatureModal()" x-transition>
+                            <div class="signature-modal-content" @click.stop x-data="signatureApp()" x-init="init()">
+                                <div class="signature-modal-header">
+                                    <h3>Digital Signature</h3>
+                                    <button type="button" @click="closeSignatureModal()" class="signature-modal-close">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                                
+                                <div class="signature-modal-body">
+                                    <div class="signature-instructions">
+                                        <p>Please sign below to accept this quote. By signing, you agree to the terms and conditions, making this a legally binding contract.</p>
+                                    </div>
+                                    
+                                    <div class="signature-canvas-container">
+                                        <canvas x-ref="signatureCanvas" class="signature-canvas"></canvas>
+                                    </div>
+                                    
+                                    <div class="signature-actions">
+                                        <button type="button" @click="clearSignature()" class="btn-secondary">
+                                            <i class="fas fa-eraser"></i> Clear
+                                        </button>
+                                        <button type="button" @click="closeSignatureModal()" class="btn-secondary">
+                                            <i class="fas fa-times"></i> Cancel
+                                        </button>
+                                        <button type="button" @click="saveSignatureAndClose()" class="btn-success">
+                                            <i class="fas fa-check"></i> Sign & Accept
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

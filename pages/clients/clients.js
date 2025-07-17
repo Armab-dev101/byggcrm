@@ -69,6 +69,7 @@ class ClientsPage {
     async fetchClients() {
         try {
             const response = await window.apiClient.getRecords('clients', {
+                filter: 'archived != true',
                 sort: '-created',
                 expand: 'company',
                 perPage: 500
@@ -335,25 +336,12 @@ class ClientsPage {
     // ========================================
     
     toggleStatusPicker(clientId) {
-        this.statusPickerClientId = this.statusPickerClientId === clientId ? null : clientId;
-        this.renderStatusPicker();
-    }
-    
-    renderStatusPicker() {
-        const picker = document.getElementById('status-picker');
-        picker.style.display = this.statusPickerClientId ? 'block' : 'none';
-        
-        if (this.statusPickerClientId) {
-            const client = this.clients.find(c => c.id === this.statusPickerClientId);
-            if (client) {
-                // Update active status in picker
-                const badges = picker.querySelectorAll('.status-badge');
-                badges.forEach(badge => {
-                    const status = badge.getAttribute('data-status');
-                    badge.classList.toggle('active', status === client.status);
-                });
-            }
+        if (this.statusPickerClientId === clientId) {
+            this.statusPickerClientId = null;
+        } else {
+            this.statusPickerClientId = clientId;
         }
+        this.render(); // Re-render to show/hide the inline status picker
     }
     
     // ========================================
@@ -643,6 +631,11 @@ class ClientsPage {
         
         document.getElementById('add-first-client-btn').addEventListener('click', () => {
             this.toggleAddForm();
+        });
+        
+        // Archive button
+        document.getElementById('archive-clients-btn').addEventListener('click', () => {
+            window.location.href = '/pages/archived-clients/archived-clients.html';
         });
         
         // Form buttons

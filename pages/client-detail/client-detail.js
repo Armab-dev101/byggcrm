@@ -444,6 +444,29 @@ class ClientDetailPage {
         }
     }
     
+    async archiveClient() {
+        try {
+            // Show confirmation dialog
+            const confirmed = confirm('Are you sure you want to archive this client? This will move them to the archived clients list.');
+            if (!confirmed) return;
+            
+            await window.apiClient.updateRecord('clients', this.clientId, {
+                archived: true
+            });
+            
+            Utils.showNotification('Client archived successfully', 'success');
+            
+            // Redirect back to clients page after a short delay
+            setTimeout(() => {
+                window.location.href = '/pages/clients/clients.html';
+            }, 1500);
+            
+        } catch (error) {
+            console.error('Failed to archive client:', error);
+            Utils.showNotification('Failed to archive client', 'error');
+        }
+    }
+    
     toggleAddComment() {
         const form = document.getElementById('add-comment-form');
         const btn = document.getElementById('add-note-btn');
@@ -545,6 +568,7 @@ class ClientDetailPage {
         document.getElementById('new-quote-btn').addEventListener('click', () => this.createQuote());
         document.getElementById('new-quote-btn-2').addEventListener('click', () => this.createQuote());
         document.getElementById('create-first-quote-btn').addEventListener('click', () => this.createQuote());
+        document.getElementById('archive-client-btn').addEventListener('click', () => this.archiveClient());
         
         // Edit customer
         document.getElementById('edit-customer-btn').addEventListener('click', () => this.toggleEdit());

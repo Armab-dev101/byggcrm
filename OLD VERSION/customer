@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Details - Handwork CRM</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        .status-option.active {
+            background-color: var(--light-purple) !important;
+            color: white !important;
+        }
+        
+        .status-option:hover {
+            background-color: var(--border-dark) !important;
+        }
+        
+        .status-dropdown {
+            position: absolute !important;
+            z-index: 9999 !important;
+        }
+        
+        .info-value {
+            position: relative;
+        }
+    </style>
+    
+    <!-- Libs -->
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    
+    <!-- Alpine.js -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+    <!-- App scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/menu-loader.js"></script>
+    <script src="js/currency.js"></script>
+    <script src="js/crm.js"></script>
+</head>
+<body x-data="customerApp()" x-init="init()">
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-800 p-8-8">
+                <!-- Back Navigation -->
+                <div class="mb-24">
+                    <button class="btn btn-light" onclick="window.location.href='/clients'">
+                        <i class="fas fa-arrow-left" style="margin-right: 8px;"></i>
+                        Back to Clients
+                    </button>
+                </div>
+
+
+
+                <!-- Customer Not Found -->
+                <template x-if="!loading && !customer">
+                    <div style="text-align: center; padding: 48px;">
+                        <div style="color: var(--text-gray); font-size: 3rem; margin-bottom: 16px;">
+                            <i class="fas fa-user-times"></i>
+                        </div>
+                        <h3 class="fs-1-15 mb-8">Customer not found</h3>
+                        <p class="fs-0-9 text-gray mb-24">The customer you're looking for doesn't exist or has been deleted.</p>
+                        <button class="btn btn-dark" onclick="window.location.href='/clients'">
+                            <i class="fas fa-arrow-left" style="margin-right: 8px;"></i>
+                            Back to Clients
+                        </button>
+                    </div>
+                </template>
+
+                <!-- Customer Details -->
+                <template x-if="!loading && customer">
+                    <div>
+                        <!-- Standard Header Section -->
+                        <div class="mb-24">
+                            <div class="flex gap-16 mb-16" style="align-items: center; justify-content: space-between;">
+                                <div>
+                                    <h1 class="fs-1-5" x-text="customer.name"></h1>
+                                </div>
+                                <div class="flex gap-16">
+                                    <button x-show="customer.phone" class="btn btn-light" @click="window.location.href = 'tel:' + customer.phone">
+                                        <i class="fas fa-phone" style="margin-right: 8px;"></i>
+                                        Call
+                                    </button>
+                                    <button x-show="customer.email" class="btn btn-light" @click="window.location.href = 'mailto:' + customer.email">
+                                        <i class="fas fa-envelope" style="margin-right: 8px;"></i>
+                                        Email
+                                    </button>
+                                    <button class="btn btn-dark" @click="createQuote">
+                                        <i class="fas fa-file-invoice" style="margin-right: 8px;"></i>
+                                        New Quote
+                                    </button>
+                                    <button class="btn btn-light" @click="archiveCustomer" x-show="!customer.archived">
+                                        <i class="fas fa-archive" style="margin-right: 8px;"></i>
+                                        Archive
+                                    </button>
+                                    <button class="btn btn-light" @click="unarchiveCustomer" x-show="customer.archived">
+                                        <i class="fas fa-box-open" style="margin-right: 8px;"></i>
+                                        Unarchive
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Standard Layout: Sidebar Customer Info + Main Content Area -->
+                        <div class="customer-layout-grid">
+                            <!-- Left Sidebar - Customer Information -->
+                            <div class="customer-sidebar">
+                                <div class="card" style="height: 100%;">
+                                    <div style="padding: 24px;">
+                                        <div class="sidebar-header">
+                                            <h3 class="sidebar-title">
+                                                <i class="fas fa-user-circle sidebar-icon"></i>
+                                                Customer Info
+                                            </h3>
+                                            <button class="btn-icon-small edit-btn" @click="toggleEdit" :title="isEditing ? 'Cancel edit' : 'Edit customer'">
+                                                <i :class="isEditing ? 'fas fa-times' : 'fas fa-edit'"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        <template x-if="!isEditing">
+                                            <div class="customer-info-enhanced">
+                                                <!-- Customer Info Items -->
+                                                <div class="info-group">
+                                                    <div class="info-item">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-user"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">NAME</div>
+                                                                <div class="info-value" x-text="customer.name"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-flag"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">STATUS</div>
+                                                                <div class="info-value" style="margin-top: 8px; position: relative;">
+                                                                    <span 
+                                                                        class="status-badge" 
+                                                                        :class="getStatusClass(customer.status)" 
+                                                                        x-text="getStatusLabel(customer.status)"
+                                                                        @click="toggleStatusDropdown()"
+                                                                        style="cursor: pointer; transition: all 0.2s ease;"
+                                                                        @mouseover="$el.style.opacity = '0.8'"
+                                                                        @mouseout="$el.style.opacity = '1'"
+                                                                    ></span>
+                                                                    
+                                                                    <!-- Status Dropdown -->
+                                                                    <div 
+                                                                        x-show="showStatusDropdown" 
+                                                                        x-transition:enter="transition ease-out duration-200"
+                                                                        x-transition:enter-start="opacity-0 transform scale-95"
+                                                                        x-transition:enter-end="opacity-100 transform scale-100"
+                                                                        x-transition:leave="transition ease-in duration-150"
+                                                                        x-transition:leave-start="opacity-100 transform scale-100"
+                                                                        x-transition:leave-end="opacity-0 transform scale-95"
+                                                                        class="status-dropdown"
+                                                                        style="position: absolute; top: 100%; left: 0; z-index: 9999; background: var(--sidebar-bg); border: 1px solid var(--border-dark); border-radius: var(--border-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.3); min-width: 200px; margin-top: 8px;"
+                                                                    >
+                                                                        <div style="padding: 8px 12px; border-bottom: 1px solid var(--border-dark); font-size: 0.8rem; color: var(--text-gray);">
+                                                                            Change Status
+                                                                        </div>
+                                                                        <div style="max-height: 300px; overflow-y: auto;">
+                                                                            <template x-for="status in statusOptions" :key="status.value">
+                                                                                <div 
+                                                                                    class="status-option" 
+                                                                                    :class="{ 'active': customer.status === status.value }"
+                                                                                    x-text="status.label"
+                                                                                    @click="updateCustomerStatus(status.value)"
+                                                                                    style="padding: 8px 12px; cursor: pointer; transition: background-color 0.2s ease; border-bottom: 1px solid var(--border-dark);"
+                                                                                    @mouseover="$el.style.backgroundColor = 'var(--border-dark)'"
+                                                                                    @mouseout="$el.style.backgroundColor = 'transparent'"
+                                                                                ></div>
+                                                                            </template>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-bullhorn text-orange"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">LEAD SOURCE</div>
+                                                                <div class="info-value" x-text="getLeadSourceLabel(customer.lead_source) || 'Not set'"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item" x-show="customer.phone">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-phone text-green"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">PHONE</div>
+                                                                <div class="info-value">
+                                                                    <a :href="'tel:' + customer.phone" class="contact-link-enhanced" x-text="customer.phone"></a>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item" x-show="customer.email">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-envelope text-blue"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">EMAIL</div>
+                                                                <div class="info-value">
+                                                                    <a :href="'mailto:' + customer.email" class="contact-link-enhanced" x-text="customer.email"></a>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item" x-show="customer.address">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-map-marker-alt text-orange"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">ADDRESS</div>
+                                                                <div class="info-value" x-text="customer.address"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="info-item">
+                                                        <div class="info-with-icon">
+                                                            <i class="info-icon fas fa-calendar-plus text-gray"></i>
+                                                            <div class="info-content">
+                                                                <div class="info-label">ADDED</div>
+                                                                <div class="info-value fs-0-8 text-gray" x-text="formatDate(customer.created)"></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <template x-if="isEditing">
+                                            <div>
+                                                <div class="form-field">
+                                                    <label>Name</label>
+                                                    <input type="text" x-model="editableCustomer.name" class="input">
+                                                </div>
+                                                <div class="form-field">
+                                                    <label>Status</label>
+                                                    <select x-model="editableCustomer.status" class="input">
+                                                        <option value="new_lead">New Lead</option>
+                                                        <option value="inspection_requested">Inspection Requested</option>
+                                                        <option value="inspection_booked">Inspection Booked</option>
+                                                        <option value="quote_sent">Quote Sent</option>
+                                                        <option value="quote_accepted">Quote Accepted</option>
+                                                        <option value="job_completed">Job Completed</option>
+                                                        <option value="no_reply">No Reply</option>
+                                                        <option value="not_interested">Not Interested</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label>Lead Source</label>
+                                                    <select x-model="editableCustomer.lead_source" class="input">
+                                                        <option value="website">Website</option>
+                                                        <option value="facebook">Facebook</option>
+                                                        <option value="google_ads">Google Ads</option>
+                                                        <option value="referral">Referral</option>
+                                                        <option value="word_of_mouth">Word of Mouth</option>
+                                                        <option value="cold_call">Cold Call</option>
+                                                        <option value="other">Other</option>
+                                                    </select>
+                                                </div>
+                                                <div class="form-field">
+                                                    <label>Phone</label>
+                                                    <input type="tel" x-model="editableCustomer.phone" class="input">
+                                                </div>
+                                                <div class="form-field">
+                                                    <label>Email</label>
+                                                    <input type="email" x-model="editableCustomer.email" class="input">
+                                                </div>
+                                                <div class="form-field">
+                                                    <label>Address</label>
+                                                    <textarea x-model="editableCustomer.address" class="input" rows="3"></textarea>
+                                                </div>
+                                                <div class="flex gap-16 mt-24" style="justify-content: flex-end;">
+                                                    <button class="btn btn-light" @click="cancelEdit">Cancel</button>
+                                                    <button class="btn btn-dark" @click="saveCustomer">Save Changes</button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Main Area - Comments -->
+                            <div class="quotes-main-area">
+                                <div class="card" style="height: 100%;">
+                                    <div style="padding: 24px;">
+                                        <div class="flex gap-16 mb-16" style="align-items: center; justify-content: space-between;">
+                                            <h3 class="fs-1-15">Internal Comments & Updates</h3>
+                                            <button class="btn btn-dark" @click="saveComment">Save</button>
+                                        </div>
+
+                                        <!-- Add Comment Form -->
+                                        <div class="mb-16">
+                                            <div class="form-field">
+                                                <textarea 
+                                                    x-model="newComment" 
+                                                    placeholder="Add a comment or update..."
+                                                    class="input"
+                                                    rows="3"
+                                                    @keydown.cmd.enter="saveComment()"
+                                                    @keydown.ctrl.enter="saveComment()"
+                                                ></textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- Comments List -->
+                                        <div class="comments-list">
+                                            <template x-if="comments.length === 0">
+                                                <div style="text-align: center; padding: 24px;">
+                                                    <div style="color: var(--text-gray); font-size: 2rem; margin-bottom: 12px;">
+                                                        <i class="fas fa-comments"></i>
+                                                    </div>
+                                                    <p class="fs-0-9 text-gray">No comments yet. Add the first note about this customer.</p>
+                                                </div>
+                                            </template>
+
+                                            <template x-for="comment in comments" :key="comment.id">
+                                                <div class="card mb-16" style="padding: 16px;">
+                                                    <div class="flex gap-16 mb-8" style="align-items: center; justify-content: space-between;">
+                                                        <div class="flex gap-16" style="align-items: center;">
+                                                            <div style="width: 32px; height: 32px; background: var(--light-purple); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
+                                                                <i class="fas fa-user" style="font-size: 0.8rem;"></i>
+                                                            </div>
+                                                            <div>
+                                                                <div class="fs-0-9" x-text="comment.expand?.author?.name || comment.expand?.author?.email || 'User'" style="font-weight: 600;"></div>
+                                                                <div class="fs-0-8 text-gray" x-text="formatDateTime(comment.created)"></div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Edit and Delete buttons -->
+                                                        <div x-show="canEditComment(comment)" class="flex gap-8">
+                                                            <button 
+                                                                class="btn-icon-small" 
+                                                                @click="toggleEditComment(comment.id)"
+                                                                :title="editingCommentId === comment.id ? 'Cancel edit' : 'Edit comment'"
+                                                            >
+                                                                <i :class="editingCommentId === comment.id ? 'fas fa-times' : 'fas fa-edit'"></i>
+                                                            </button>
+                                                            <button 
+                                                                class="btn-icon-small" 
+                                                                @click="deleteComment(comment.id)"
+                                                                title="Delete comment"
+                                                                style="color: #dc2626;"
+                                                            >
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Comment content - view mode -->
+                                                    <div x-show="editingCommentId !== comment.id" class="fs-0-9" x-text="comment.comment"></div>
+                                                    
+                                                    <!-- Comment content - edit mode -->
+                                                    <div x-show="editingCommentId === comment.id">
+                                                        <div class="form-field">
+                                                            <textarea 
+                                                                x-model="editingCommentText" 
+                                                                class="input"
+                                                                rows="3"
+                                                                placeholder="Edit your comment..."
+                                                            ></textarea>
+                                                        </div>
+                                                        <div class="flex gap-16 mt-16" style="justify-content: flex-end;">
+                                                            <button class="btn btn-light" @click="cancelEditComment">Cancel</button>
+                                                            <button class="btn btn-dark" @click="saveEditComment(comment.id)">Save</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Standard Quotes Section -->
+                        <div class="comments-full-width">
+                            <div class="card">
+                                <div style="padding: 24px;">
+                                    <div class="flex gap-16 mb-16" style="align-items: center; justify-content: space-between;">
+                                        <h3 class="fs-1-15">Quotes</h3>
+                                        <button class="btn btn-dark" @click="createQuote">
+                                            <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                                            New Quote
+                                        </button>
+                                    </div>
+
+                                    <template x-if="quotes.length === 0">
+                                        <div style="text-align: center; padding: 48px;">
+                                            <div style="color: var(--text-gray); font-size: 3rem; margin-bottom: 16px;">
+                                                <i class="fas fa-file-invoice"></i>
+                                            </div>
+                                            <h4 class="fs-1-15 mb-8">No quotes yet</h4>
+                                            <p class="fs-0-9 text-gray mb-24">Create the first quote for this customer.</p>
+                                            <button class="btn btn-dark" @click="createQuote">
+                                                <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                                                Create First Quote
+                                            </button>
+                                        </div>
+                                    </template>
+
+                                    <template x-if="quotes.length > 0">
+                                        <div class="quote-list-container">
+                                            <!-- Header -->
+                                            <div class="quotes-grid">
+                                                <div class="quotes-col-client">Quote #</div>
+                                                <div class="quotes-col-title">Title</div>
+                                                <div class="quotes-col-amount">Amount</div>
+                                                <div class="quotes-col-status">Status</div>
+                                                <div class="quotes-col-date">Date Created</div>
+                                                <div class="quotes-col-actions"></div>
+                                            </div>
+                                            <!-- Quote Rows -->
+                                            <div class="quote-list-body">
+                                                <template x-for="quote in quotes" :key="quote.id">
+                                                    <div class="quotes-row" @click="openQuote(quote.id)">
+                                                        <div class="quotes-col-client">
+                                                            <div class="fs-0-9" x-text="'#' + quote.quote_number" style="font-weight: 600;"></div>
+                                                        </div>
+                                                        <div class="quotes-col-title">
+                                                            <div class="fs-0-9" x-text="quote.title || 'Untitled Quote'"></div>
+                                                        </div>
+                                                        <div class="quotes-col-amount">
+                                                            <div class="fs-0-9" x-text="formatCurrency(quote.total_inc_vat || quote.total_amount, quote.currency || 'NOK')"></div>
+                                                            <div class="fs-0-8 text-gray">inc. VAT</div>
+                                                        </div>
+                                                        <div class="quotes-col-status">
+                                                            <span class="status-badge" :class="getQuoteStatusClass(quote.status)" x-text="getQuoteStatusLabel(quote.status)"></span>
+                                                        </div>
+                                                        <div class="quotes-col-date">
+                                                            <div class="fs-0-9 text-gray" x-text="formatDate(quote.created)"></div>
+                                                        </div>
+                                                        <div class="quotes-col-actions">
+                                                            <div style="text-align: center; color: var(--text-gray); font-size: 0.8rem;">
+                                                                <i class="fas fa-chevron-right"></i>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function customerApp() {
+            const pb = window.authManager.pb;
+            
+            return {
+                customer: null,
+                quotes: [],
+                comments: [],
+                loading: true,
+                isEditing: false,
+                showStatusDropdown: false,
+
+                editableCustomer: {},
+                newComment: '',
+                editingCommentId: null,
+                editingCommentText: '',
+
+                async init() {
+                    try {
+                        await window.authManager.authenticate();
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const customerId = urlParams.get('id');
+                        
+                        if (customerId) {
+                            // Fetch data sequentially to avoid auto-cancellation
+                            await this.fetchCustomer(customerId);
+                            await this.fetchQuotes(customerId);
+                            await this.fetchComments(customerId);
+                        }
+                        
+                        // Add click outside handler for status dropdown
+                        document.addEventListener('click', (e) => {
+                            const statusContainer = e.target.closest('.info-value');
+                            if (!e.target.closest('.status-dropdown') && !statusContainer) {
+                                this.showStatusDropdown = false;
+                            }
+                        });
+                    } catch (error) {
+                        console.error('Initialization error:', error);
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                // Status dropdown functionality
+                statusOptions: [
+                    { value: 'new_lead', label: 'New Lead' },
+                    { value: 'inspection_requested', label: 'Inspection Requested' },
+                    { value: 'inspection_booked', label: 'Inspection Booked' },
+                    { value: 'quote_sent', label: 'Quote Sent' },
+                    { value: 'quote_accepted', label: 'Quote Accepted' },
+                    { value: 'job_completed', label: 'Job Completed' },
+                    { value: 'no_reply', label: 'No Reply' },
+                    { value: 'not_interested', label: 'Not Interested' }
+                ],
+
+                toggleStatusDropdown() {
+                    this.showStatusDropdown = !this.showStatusDropdown;
+                    console.log('Status dropdown toggled:', this.showStatusDropdown);
+                },
+
+                async updateCustomerStatus(newStatus) {
+                    try {
+                        console.log('Updating customer status to:', newStatus);
+                        
+                        // Update the customer status in the database
+                        const updatedCustomer = await pb.collection('clients').update(this.customer.id, {
+                            status: newStatus
+                        });
+                        
+                        // Update the local customer object
+                        this.customer = updatedCustomer;
+                        
+                        // Close the dropdown
+                        this.showStatusDropdown = false;
+                        
+                        console.log('Customer status updated successfully to:', newStatus);
+                    } catch (error) {
+                        console.error('Failed to update customer status:', error);
+                        alert('Error: Could not update customer status.');
+                    }
+                },
+
+                async fetchCustomer(customerId) {
+                    try {
+                        // Cancel any existing request
+                        if (this.customerAbortController) {
+                            this.customerAbortController.abort();
+                        }
+                        
+                        // Create new abort controller
+                        this.customerAbortController = new AbortController();
+                        
+                        const response = await pb.collection('clients').getOne(customerId, {
+                            requestKey: null,
+                            signal: this.customerAbortController.signal
+                        });
+                        this.customer = response;
+                        console.log('Customer loaded:', this.customer);
+                    } catch (error) {
+                        if (error.name === 'AbortError') {
+                            console.log('Customer fetch was cancelled');
+                            return;
+                        }
+                        console.error('Failed to fetch customer:', error);
+                        this.customer = null;
+                    }
+                },
+
+                async fetchQuotes(customerId) {
+                    try {
+                        const response = await pb.collection('quotes').getFullList({
+                            filter: `client = "${customerId}"`,
+                            sort: '-created'
+                        });
+                        this.quotes = response;
+                    } catch (error) {
+                        console.error('Failed to fetch quotes:', error);
+                        this.quotes = [];
+                    }
+                },
+
+                async fetchComments(customerId) {
+                    try {
+                        const response = await pb.collection('client_comments').getFullList({
+                            filter: `client = "${customerId}"`,
+                            expand: 'author',
+                            sort: '-created'
+                        });
+                        this.comments = response;
+                    } catch (error) {
+                        console.error('Failed to fetch comments:', error);
+                        this.comments = [];
+                    }
+                },
+
+                getStatusClass(status) {
+                    const statusMap = {
+                        'new_lead': 'status-new-lead',
+                        'inspection_requested': 'status-inspection-requested',
+                        'inspection_booked': 'status-inspection-booked',
+                        'quote_sent': 'status-quote-sent',
+                        'quote_accepted': 'status-quote-accepted',
+                        'job_completed': 'status-job-completed',
+                        'no_reply': 'status-no-reply',
+                        'not_interested': 'status-not-interested'
+                    };
+                    return statusMap[status] || 'status-new-lead';
+                },
+
+                getStatusLabel(status) {
+                    const labelMap = {
+                        'new_lead': 'New Lead',
+                        'inspection_requested': 'Inspection Requested',
+                        'inspection_booked': 'Inspection Booked',
+                        'quote_sent': 'Quote Sent',
+                        'quote_accepted': 'Quote Accepted',
+                        'job_completed': 'Job Completed',
+                        'no_reply': 'No Reply',
+                        'not_interested': 'Not Interested'
+                    };
+                    return labelMap[status] || 'New Lead';
+                },
+
+                getLeadSourceLabel(source) {
+                    console.log('getLeadSourceLabel called with:', source);
+                    const sourceMap = {
+                        'website': 'Website',
+                        'facebook': 'Facebook',
+                        'google_ads': 'Google Ads',
+                        'referral': 'Referral',
+                        'word_of_mouth': 'Word of Mouth',
+                        'cold_call': 'Cold Call',
+                        'other': 'Other'
+                    };
+                    const result = sourceMap[source] || source;
+                    console.log('getLeadSourceLabel result:', result);
+                    return result;
+                },
+
+                getQuoteStatusClass(status) {
+                    const statusMap = {
+                        'draft': 'status-planned',
+                        'sent': 'status-quote-sent',
+                        'accepted': 'status-quote-accepted',
+                        'rejected': 'status-no-reply'
+                    };
+                    return statusMap[status] || 'status-planned';
+                },
+
+                getQuoteStatusLabel(status) {
+                    const labelMap = {
+                        'draft': 'Draft',
+                        'sent': 'Sent',
+                        'accepted': 'Accepted',
+                        'rejected': 'Rejected'
+                    };
+                    return labelMap[status] || 'Draft';
+                },
+
+                toggleEdit() {
+                    if (this.isEditing) {
+                        this.isEditing = false;
+                    } else {
+                        console.log('=== EDIT MODE STARTED ===');
+                        console.log('Customer object keys:', Object.keys(this.customer));
+                        console.log('Customer leadSource:', this.customer.leadSource);
+                        this.editableCustomer = { ...this.customer };
+                        console.log('EditableCustomer object keys:', Object.keys(this.editableCustomer));
+                        console.log('EditableCustomer leadSource:', this.editableCustomer.leadSource);
+                        console.log('=== EDIT MODE READY ===');
+                        this.isEditing = true;
+                    }
+                },
+
+                cancelEdit() {
+                    this.isEditing = false;
+                    this.editableCustomer = {};
+                },
+
+                async saveCustomer() {
+                    if (!this.editableCustomer.name) {
+                        alert('Customer name is required.');
+                        return;
+                    }
+
+                    try {
+                        console.log('Saving customer with data:', this.editableCustomer);
+                        console.log('leadSource value being saved:', this.editableCustomer.leadSource);
+                        const record = await pb.collection('clients').update(this.customer.id, this.editableCustomer);
+                        console.log('Updated customer record:', record);
+                        console.log('leadSource in updated record:', record.leadSource);
+                        this.customer = record;
+                        this.isEditing = false;
+                        this.editableCustomer = {};
+                    } catch (error) {
+                        console.error('Failed to update customer:', error);
+                        alert('Error: Could not update customer. Check console.');
+                    }
+                },
+
+                // Comment functionality
+
+                async saveComment() {
+                    if (!this.newComment.trim()) {
+                        alert('Please enter a comment.');
+                        return;
+                    }
+
+                    try {
+                        const newCommentData = {
+                            client: this.customer.id,
+                            comment: this.newComment.trim(),
+                            author: pb.authStore.model.id
+                        };
+                        
+                        const newComment = await pb.collection('client_comments').create(newCommentData, { expand: 'author' });
+                        this.comments.unshift(newComment);
+                        this.newComment = '';
+                    } catch (error) {
+                        console.error('Failed to save comment:', error);
+                        alert('Error: Could not save comment.');
+                    }
+                },
+
+                createQuote() {
+                    window.location.href = `quote?client=${this.customer.id}`;
+                },
+
+                openQuote(quoteId) {
+                    window.location.href = `quote?id=${quoteId}`;
+                },
+
+                formatDate(dateString) {
+                    return new Date(dateString).toLocaleDateString();
+                },
+
+                formatDateTime(dateString) {
+                    return new Date(dateString).toLocaleString();
+                },
+
+                formatCurrency(amount, currency = null) {
+                    if (currency) {
+                        // Use specific currency formatter
+                        return new Intl.NumberFormat('nb-NO', { 
+                            style: 'currency', 
+                            currency: currency 
+                        }).format(amount || 0);
+                    }
+                    
+                    // Use CurrencyManager if available
+                    if (window.currencyManager) {
+                        const formatter = window.currencyManager.createFormatter();
+                        return formatter(amount);
+                    }
+                    
+                    // Fallback to NOK if CurrencyManager not available
+                    return new Intl.NumberFormat('nb-NO', { 
+                        style: 'currency', 
+                        currency: 'NOK' 
+                    }).format(amount || 0).replace('NOK', 'kr').replace(/\s+kr$/, ' kr');
+                },
+
+                canEditComment(comment) {
+                    // Only allow editing comments that belong to the current user
+                    return comment.author === pb.authStore.model.id;
+                },
+
+                toggleEditComment(commentId) {
+                    if (this.editingCommentId === commentId) {
+                        // Cancel editing if already editing this comment
+                        this.cancelEditComment();
+                    } else {
+                        // Start editing this comment
+                        this.editingCommentId = commentId;
+                        this.editingCommentText = this.comments.find(c => c.id === commentId).comment;
+                    }
+                },
+
+                cancelEditComment() {
+                    this.editingCommentId = null;
+                    this.editingCommentText = '';
+                },
+
+                async saveEditComment(commentId) {
+                    if (!this.editingCommentText.trim()) {
+                        alert('Please enter a comment.');
+                        return;
+                    }
+
+                    try {
+                        const updateData = {
+                            comment: this.editingCommentText.trim()
+                        };
+                        
+                        const updatedComment = await pb.collection('client_comments').update(commentId, updateData, { expand: 'author' });
+                        const index = this.comments.findIndex(c => c.id === commentId);
+                        if (index !== -1) {
+                            this.comments[index] = updatedComment;
+                        }
+                        this.editingCommentId = null;
+                        this.editingCommentText = '';
+                    } catch (error) {
+                        console.error('Failed to update comment:', error);
+                        alert('Error: Could not update comment.');
+                    }
+                },
+
+                async deleteComment(commentId) {
+                    if (!confirm('Are you sure you want to delete this comment?')) {
+                        return;
+                    }
+
+                    try {
+                        await pb.collection('client_comments').delete(commentId);
+                        this.comments = this.comments.filter(c => c.id !== commentId);
+                        
+                        // If we were editing this comment, cancel editing
+                        if (this.editingCommentId === commentId) {
+                            this.cancelEditComment();
+                        }
+                    } catch (error) {
+                        console.error('Failed to delete comment:', error);
+                        alert('Error: Could not delete comment.');
+                    }
+                },
+
+                async archiveCustomer() {
+                    if (!confirm('Are you sure you want to archive this customer? They will be hidden from the main client list and their status will be set to "Not Interested".')) {
+                        return;
+                    }
+
+                    try {
+                        const updateData = {
+                            archived: true,
+                            status: 'not_interested'
+                        };
+                        
+                        this.customer = await pb.collection('clients').update(this.customer.id, updateData);
+                    } catch (error) {
+                        console.error('Failed to archive customer:', error);
+                        alert('Error: Could not archive customer.');
+                    }
+                },
+
+                async unarchiveCustomer() {
+                    if (!confirm('Are you sure you want to unarchive this customer? They will be visible in the main client list again.')) {
+                        return;
+                    }
+
+                    try {
+                        const updateData = {
+                            archived: false
+                        };
+                        
+                        this.customer = await pb.collection('clients').update(this.customer.id, updateData);
+                    } catch (error) {
+                        console.error('Failed to unarchive customer:', error);
+                        alert('Error: Could not unarchive customer.');
+                    }
+                }
+            };
+        }
+    </script>
+</body>
+</html> 

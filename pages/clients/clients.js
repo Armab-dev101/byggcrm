@@ -7,7 +7,7 @@ class ClientsPage {
     constructor() {
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
-        this.mainContent = document.getElementById('main-content');
+        this.mainContent = document.getElementById('content-area');
         this.errorMessage = document.getElementById('error-message');
         
         // Data properties (equivalent to Alpine.js reactive data)

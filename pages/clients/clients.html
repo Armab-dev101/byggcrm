@@ -20,33 +20,33 @@
     <div class="app-layout">
         <div id="menu-container"></div>
         <main class="main-content">
-            <!-- Loading State -->
-            <div id="loading-state" class="loading-overlay" style="display: none;">
-                <div class="loading-spinner">
-                    <div class="spinner"></div>
-                    <p>Loading clients...</p>
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-overlay" style="display: none;">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading clients...</p>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Error State -->
-            <div id="error-state" style="display: none;">
-                <div class="error-state">
-                    <div class="card">
-                        <div style="text-align: center; padding: 32px;">
-                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
-                            <h3>Failed to Load Clients</h3>
-                            <p class="text-gray" id="error-message">An error occurred while loading client data.</p>
-                            <button class="btn btn-primary" onclick="window.clientsPage.init()" style="margin-top: 16px;">
-                                <i class="fas fa-redo"></i> Retry
-                            </button>
+                <!-- Error State -->
+                <div id="error-state" style="display: none;">
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Failed to Load Clients</h3>
+                                <p class="text-gray" id="error-message">An error occurred while loading client data.</p>
+                                <button class="btn btn-primary" onclick="window.clientsPage.init()" style="margin-top: 16px;">
+                                    <i class="fas fa-redo"></i> Retry
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Main Content -->
-            <div id="main-content">
-            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Main Content -->
+                <div id="content-area">
                 <!-- Header Section -->
                 <div class="page-header mb-24">
                     <div>
@@ -307,6 +307,7 @@
                     <p class="fs-0-9 text-gray" style="text-align: center;" id="results-text">
                         <!-- Results text will be inserted here -->
                     </p>
+                </div>
                 </div>
             </div>
         </main>

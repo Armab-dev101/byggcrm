@@ -6,6 +6,7 @@
 const express = require('express');
 const cors = require('cors');
 const session = require('express-session');
+const cookieParser = require('cookie-parser');
 const fetch = require('node-fetch');
 const path = require('path');
 require('dotenv').config();
@@ -21,6 +22,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser()); // Add cookie parser middleware
 
 // Session configuration - Simplified for debugging
 app.use(session({
@@ -169,6 +171,8 @@ app.post('/api/auth/login', async (req, res) => {
             maxAge: 24 * 60 * 60 * 1000,
             sameSite: 'none'
         });
+        
+        console.log('🍪 Setting authToken cookie, token length:', data.token.length);
 
         res.json({
             user: data.record,
@@ -236,6 +240,12 @@ app.get('/api/auth/me', async (req, res) => {
     if (!user) {
         // Try to get token from cookie or Authorization header
         token = req.cookies?.authToken || req.headers.authorization?.replace('Bearer ', '');
+        
+        console.log('🔍 Token debugging:');
+        console.log('  - req.cookies:', Object.keys(req.cookies || {}));
+        console.log('  - authToken cookie exists:', !!req.cookies?.authToken);
+        console.log('  - authToken length:', req.cookies?.authToken?.length || 0);
+        console.log('  - Authorization header:', !!req.headers.authorization);
         
         if (token) {
             console.log('🔄 Attempting token-based auth, token exists:', !!token);

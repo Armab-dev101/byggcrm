@@ -16,7 +16,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "node-fetch": "^2.7.0",
-    "express-session": "^1.17.3"
+    "express-session": "^1.17.3",
+    "cookie-parser": "^1.4.6"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"

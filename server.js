@@ -31,7 +31,8 @@ app.use(session({
         secure: process.env.NODE_ENV === 'production' && !process.env.DEVELOPMENT_MODE,
         httpOnly: true,
         maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        sameSite: 'lax' // Important for HTTPS domains
+        sameSite: 'lax', // Important for HTTPS domains
+        domain: process.env.NODE_ENV === 'production' ? '.byggvekst.no' : undefined // Allow subdomain sharing
     }
 }));
 
@@ -150,6 +151,8 @@ app.post('/api/auth/login', async (req, res) => {
         req.session.user = data.record;
         req.session.token = data.token;
         
+        console.log('✅ Login successful - User:', data.record.email, 'SessionID:', req.sessionID);
+        
         res.json({
             user: data.record,
             token: data.token
@@ -190,7 +193,22 @@ app.post('/api/auth/logout', (req, res) => {
     res.json({ message: 'Logged out successfully' });
 });
 
+// Debug endpoint to check environment and session
+app.get('/api/debug', (req, res) => {
+    res.json({
+        environment: process.env.NODE_ENV,
+        pbUrl: process.env.PB_URL,
+        hasSession: !!req.session,
+        hasUser: !!req.session?.user,
+        sessionId: req.sessionID,
+        cookies: req.headers.cookie,
+        timestamp: new Date().toISOString()
+    });
+});
+
 app.get('/api/auth/me', async (req, res) => {
+    console.log('🔍 Auth check - Session:', !!req.session, 'User:', !!req.session?.user, 'SessionID:', req.sessionID);
+    
     if (!req.session.user) {
         return res.status(401).json({ error: 'Not authenticated' });
     }

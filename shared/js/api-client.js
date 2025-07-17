@@ -1,0 +1,135 @@
+/**
+ * API Client for CRM Application
+ * Handles all API requests through the backend proxy
+ */
+
+class ApiClient {
+    constructor() {
+        this.baseUrl = window.location.origin;
+        this.headers = {
+            'Content-Type': 'application/json'
+        };
+    }
+
+    /**
+     * Make API request
+     * @param {string} url - The endpoint URL
+     * @param {object} options - Request options
+     * @returns {Promise} Response data
+     */
+    async request(url, options = {}) {
+        try {
+            const response = await fetch(`${this.baseUrl}${url}`, {
+                ...options,
+                headers: {
+                    ...this.headers,
+                    ...options.headers
+                },
+                credentials: 'include' // Include cookies for session
+            });
+
+            // Handle unauthorized responses
+            if (response.status === 401) {
+                // Don't redirect on auth endpoints
+                if (!url.includes('/api/auth/')) {
+                    // Redirect to login if not authenticated
+                    window.location.href = '/login';
+                    return;
+                }
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || `Request failed: ${response.status}`);
+            }
+
+            return data;
+        } catch (error) {
+            console.error('API request failed:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * GET request
+     */
+    async get(url, params = {}) {
+        const queryString = new URLSearchParams(params).toString();
+        const fullUrl = queryString ? `${url}?${queryString}` : url;
+        return this.request(fullUrl, { method: 'GET' });
+    }
+
+    /**
+     * POST request
+     */
+    async post(url, data = {}) {
+        return this.request(url, {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * PATCH request
+     */
+    async patch(url, data = {}) {
+        return this.request(url, {
+            method: 'PATCH',
+            body: JSON.stringify(data)
+        });
+    }
+
+    /**
+     * DELETE request
+     */
+    async delete(url) {
+        return this.request(url, { method: 'DELETE' });
+    }
+
+    // Authentication methods
+    async login(email, password) {
+        return this.post('/api/auth/login', { email, password });
+    }
+
+    async register(userData) {
+        return this.post('/api/auth/register', userData);
+    }
+
+    async logout() {
+        return this.post('/api/auth/logout');
+    }
+
+    async getCurrentUser() {
+        return this.get('/api/auth/me');
+    }
+
+    // Collection methods
+    async getRecords(collection, params = {}) {
+        return this.get(`/api/collections/${collection}`, params);
+    }
+
+    async getRecord(collection, id, params = {}) {
+        return this.get(`/api/collections/${collection}/${id}`, params);
+    }
+
+    async createRecord(collection, data) {
+        return this.post(`/api/collections/${collection}`, data);
+    }
+
+    async updateRecord(collection, id, data) {
+        return this.patch(`/api/collections/${collection}/${id}`, data);
+    }
+
+    async deleteRecord(collection, id) {
+        return this.delete(`/api/collections/${collection}/${id}`);
+    }
+
+    // Utility methods
+    getFileUrl(collection, recordId, filename) {
+        return `${this.baseUrl}/api/files/${collection}/${recordId}/${filename}`;
+    }
+}
+
+// Create global instance
+window.apiClient = new ApiClient(); 

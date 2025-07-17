@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Handwork CRM</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    <script src="js/auth.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-800 p-8-8" x-data="homeDashboard()" x-init="init()">
+                <!-- Loading State -->
+                <div x-show="loading" x-cloak class="loading-overlay show">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div x-show="error && !loading" x-cloak>
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Error Loading Dashboard</h3>
+                                <p class="text-gray" x-text="error"></p>
+                                <button class="btn btn-primary" @click="retryDataLoad()" style="margin-top: 16px;">
+                                    <i class="fas fa-refresh"></i> Try Again
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Dashboard Content -->
+                <div x-show="!loading && !error" x-cloak>
+                        <!-- Header Section -->
+                        <div class="mb-24">
+                            <div class="flex gap-16 align-items-center" style="justify-content: space-between; flex-wrap: wrap;">
+                                <div>
+                                    <h1 class="fs-1-5" style="margin-bottom: 4px;">Dashboard</h1>
+                                    <p class="fs-0-9 text-gray">Welcome back! Here's a summary of your business.</p>
+                                </div>
+                                <div class="flex gap-16">
+                                    <button class="btn btn-dark" @click="goTo('clients.html')">
+                                        <i class="fas fa-user-plus"></i> New Client
+                                    </button>
+                                    <button class="btn btn-light" @click="goTo('quotes.html')">
+                                        <i class="fas fa-plus-circle"></i> New Quote
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stats Section -->
+                        <h2 class="fs-1-3">Business Overview</h2>
+                        <div class="flex gap-16 mb-48">
+                            <div class="card info-item" style="flex: 1; min-width: 0;">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-users" style="color: var(--light-purple);"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">TOTAL CLIENTS</div>
+                                        <div class="info-value fs-1-3 font-thin">
+                            <span x-show="loading" x-cloak class="loading-text">Loading...</span>
+                            <span x-show="!loading" x-cloak x-text="stats.totalClients || 0">0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card info-item" style="flex: 1; min-width: 0;">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-file-invoice-dollar" style="color: var(--light-purple);"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">ACTIVE QUOTES</div>
+                                        <div class="info-value fs-1-3 font-thin">
+                            <span x-show="loading" x-cloak class="loading-text">Loading...</span>
+                            <span x-show="!loading" x-cloak x-text="stats.activeQuotes || 0">0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card info-item" style="flex: 1; min-width: 0;">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-check-circle" style="color: var(--light-purple);"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">COMPLETED PROJECTS</div>
+                                        <div class="info-value fs-1-3 font-thin">
+                            <span x-show="loading" x-cloak class="loading-text">Loading...</span>
+                            <span x-show="!loading" x-cloak x-text="stats.completedProjects || 0">0</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Divider -->
+                        <div style="height: 1px; background: var(--border-dark); margin: 64px 0;"></div>
+
+                        <!-- Revenue Graph Section -->
+                        <h2 class="fs-1-3" style="margin-bottom: 0;">Monthly Revenue 2025</h2>
+                        <p class="chart-subtitle" style="margin-top: 0; margin-bottom: 16px;">Revenue Overview</p>
+                        <p class="chart-subtitle" style="margin-top: 0; margin-bottom: 32px; font-size: 0.9rem; opacity: 0.8;">Track your monthly revenue performance with detailed breakdown by quote status</p>
+                        
+                        <div class="legend-container" style="justify-content: flex-start; gap: 16px; margin-bottom: 40px; flex-wrap: wrap; align-items: center;">
+                            <button 
+                                class="legend-btn" 
+                                :class="{ 'active': legendState.draft }"
+                                @click="toggleLegend('draft')"
+                                style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--table-bg); border: 2px solid var(--border-dark); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; font-weight: 500; font-size: 0.95rem; color: var(--text-white); box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
+                                :style="legendState.draft ? 'opacity: 1;' : 'opacity: 0.6;'">
+                                <span class="legend-color" style="width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); background: var(--dark-purple);"></span>
+                                <span>Draft</span>
+                            </button>
+                            <button 
+                                class="legend-btn" 
+                                :class="{ 'active': legendState.sent }"
+                                @click="toggleLegend('sent')"
+                                style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--table-bg); border: 2px solid var(--border-dark); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; font-weight: 500; font-size: 0.95rem; color: var(--text-white); box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
+                                :style="legendState.sent ? 'opacity: 1;' : 'opacity: 0.6;'">
+                                <span class="legend-color" style="width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); background: #2196F3;"></span>
+                                <span>Sent</span>
+                            </button>
+                            <button 
+                                class="legend-btn" 
+                                :class="{ 'active': legendState.accepted }"
+                                @click="toggleLegend('accepted')"
+                                style="display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: var(--table-bg); border: 2px solid var(--border-dark); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; font-weight: 500; font-size: 0.95rem; color: var(--text-white); box-shadow: 0 2px 8px rgba(0,0,0,0.1);"
+                                :style="legendState.accepted ? 'opacity: 1;' : 'opacity: 0.6;'">
+                                <span class="legend-color" style="width: 16px; height: 16px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); background: #4CAF50;"></span>
+                                <span>Accepted</span>
+                            </button>
+                            
+                            <div class="graph-stats" style="display: flex; gap: 48px; margin-left: auto; align-items: center;">
+                                <div class="stat-item" style="text-align: center;">
+                                    <div class="stat-value" id="stat-accepted" style="font-size: 1.5rem; font-weight: 700; color: var(--text-white); margin-bottom: 4px;">-</div>
+                                    <div class="stat-label" style="font-size: 0.9rem; color: var(--text-gray); font-weight: 500;">Accepted</div>
+                                </div>
+                                <div class="stat-item" style="text-align: center;">
+                                    <div class="stat-value" id="stat-sent" style="font-size: 1.5rem; font-weight: 700; color: var(--text-white); margin-bottom: 4px;">-</div>
+                                    <div class="stat-label" style="font-size: 0.9rem; color: var(--text-gray); font-weight: 500;">Sent</div>
+                                </div>
+                                <div class="stat-item" style="text-align: center;">
+                                    <div class="stat-value" id="stat-draft" style="font-size: 1.5rem; font-weight: 700; color: var(--text-white); margin-bottom: 4px;">-</div>
+                                    <div class="stat-label" style="font-size: 0.9rem; color: var(--text-gray); font-weight: 500;">Draft</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="graph-card" style="background: var(--table-bg); border-radius: var(--border-radius); padding: 32px; border: 1px solid var(--border-dark); position: relative; overflow: hidden;">
+                            <div class="graph-content" style="position: relative; z-index: 1;">
+                                <div id="revenue-graph"></div>
+                            </div>
+                        </div>
+
+                        <!-- Divider -->
+                        <div style="height: 1px; background: var(--border-dark); margin: 64px 0;"></div>
+
+                        <!-- Recent Activity Section -->
+                        <div class="flex gap-16 align-items-center mb-16" style="justify-content: space-between;">
+                            <h2 class="fs-1-3">Recent Activity</h2>
+                            <div class="flex gap-8" style="align-items: center;">
+                            <div class="flex gap-8">
+                                <button 
+                                    class="filter-btn fs-0-8" 
+                                    :class="{ 'active': activityFilter === 'all' }"
+                                    @click="setActivityFilter('all')">
+                                    All
+                                </button>
+                                    <button 
+                                        class="filter-btn fs-0-8" 
+                                        :class="{ 'active': activityFilter === 'new' }"
+                                        @click="setActivityFilter('new')">
+                                        <i class="fas fa-plus-circle"></i> New
+                                    </button>
+                                <button 
+                                    class="filter-btn fs-0-8" 
+                                    :class="{ 'active': activityFilter === 'clients' }"
+                                    @click="setActivityFilter('clients')">
+                                    <i class="fas fa-users"></i> Clients
+                                </button>
+                                <button 
+                                    class="filter-btn fs-0-8" 
+                                    :class="{ 'active': activityFilter === 'quotes' }"
+                                    @click="setActivityFilter('quotes')">
+                                    <i class="fas fa-file-invoice"></i> Quotes
+                                </button>
+                                    <button 
+                                        class="filter-btn fs-0-8" 
+                                        :class="{ 'active': activityFilter === 'updates' }"
+                                        @click="setActivityFilter('updates')">
+                                        <i class="fas fa-edit"></i> Updates
+                                    </button>
+                                <button 
+                                    class="filter-btn fs-0-8" 
+                                    :class="{ 'active': activityFilter === 'completed' }"
+                                    @click="setActivityFilter('completed')">
+                                    <i class="fas fa-check-circle"></i> Completed
+                                </button>
+                                </div>
+                                <button 
+                                    class="btn-icon-small" 
+                                    @click="showActivityStats()"
+                                    title="View activity statistics"
+                                    style="background: transparent; border: 1px solid var(--border-dark); color: var(--text-gray); padding: 6px 8px; border-radius: 4px;">
+                                    <i class="fas fa-chart-bar"></i>
+                                </button>
+
+                            </div>
+                        </div>
+                        <div class="card">
+                            
+                            <div x-show="filteredRecentActivity.length === 0" x-cloak>
+                                <div class="empty-state">
+                                    <i class="fas fa-clock"></i>
+                                    <p class="fs-0-9 text-gray" x-text="getEmptyStateMessage()"></p>
+                                </div>
+                            </div>
+                            <template x-for="(activity, index) in filteredRecentActivity" :key="activity.id">
+                                <div class="activity-divider" :class="{ 'activity-divider': index < filteredRecentActivity.length - 1 }" 
+                                     @click="handleActivityClick(activity)" 
+                                     style="cursor: pointer; transition: background-color 0.2s ease;" 
+                                     @mouseover="$el.style.backgroundColor = 'var(--border-dark)'" 
+                                     @mouseout="$el.style.backgroundColor = 'transparent'">
+                                    <div class="flex gap-16" style="align-items: center;">
+                                        <div :class="`activity-${activity.type}`" style="font-size: 1rem; width: 20px; text-align: center;">
+                                            <i :class="activity.icon"></i>
+                                        </div>
+                                        <div style="flex: 1;">
+                                            <p class="fs-0-8" x-html="activity.description" style="line-height: 1.3; margin-bottom: 2px;"></p>
+                                            <span class="fs-0-7 text-gray" x-text="activity.time"></span>
+                                        </div>
+                                        <div class="activity-actions" style="display: flex; gap: 4px; align-items: center;">
+                                            <button class="btn-icon-small" 
+                                                    @click.stop="handleQuickAction(activity, 'view')"
+                                                    title="View details"
+                                                    style="background: transparent; border: none; color: var(--text-gray); padding: 2px;">
+                                                View
+                                            </button>
+                                            <button class="btn-icon-small" 
+                                                    @click.stop="handleQuickAction(activity, 'edit')"
+                                                    title="Edit"
+                                                    x-show="activity.recordType === 'client' || activity.recordType === 'quote'"
+                                                    style="background: transparent; border: none; color: var(--text-gray); padding: 2px;">
+                                                Edit
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="js/menu-loader.js" defer></script>
+    <script src="js/currency.js" defer></script>
+    <script src="js/main.js" defer></script>
+
+    <script>
+        function homeDashboard() {
+            // Get PocketBase instance safely
+            const getPocketBase = () => {
+                return window.authManager?.pb;
+            };
+            
+            return {
+                loading: true,
+                error: null,
+                stats: {
+                    totalClients: 0,
+                    activeQuotes: 0,
+                    completedProjects: 0,
+                    totalRevenue: 0
+                },
+                recentActivity: [],
+                chartData: [],
+                activityFilter: 'all',
+                
+                // Ensure reactive updates
+                $nextTick() {
+                    // Force Alpine to re-evaluate after data changes
+                    this.$dispatch('stats-updated');
+                },
+                
+                // Force reactive updates
+                forceUpdate() {
+                    this.$nextTick();
+                },
+                
+                // Ensure data is reactive
+                ensureReactive() {
+                    // Force Alpine to re-evaluate
+                    this.$dispatch('data-updated');
+                },
+                
+                async init() {
+                    try {
+                        this.loading = true;
+                        this.error = null;
+                        
+                        // Initialize stats object to prevent template errors
+                        this.stats = {
+                            totalClients: 0,
+                            activeQuotes: 0,
+                            completedProjects: 0,
+                            totalRevenue: 0
+                        };
+                        
+                        // Add timeout to prevent hanging requests
+                        const timeout = setTimeout(() => {
+                            console.warn("Dashboard initialization timeout");
+                            this.error = "Request timeout. Please try again.";
+                            this.loading = false;
+                        }, 10000); // Reduced to 10 second timeout
+                        
+                        // Run authentication and data fetching in parallel for faster loading
+                        await Promise.all([
+                            this.authenticate(),
+                            this.fetchStats(),
+                            this.fetchRecentActivity()
+                        ]);
+                        
+                        // Update chart after data is loaded
+                        await this.updateChartWithRealData();
+                        
+                        clearTimeout(timeout);
+                    } catch (error) {
+                        console.error("Dashboard initialization failed:", error);
+                        this.error = "Failed to load dashboard data. Please refresh the page.";
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                
+                async authenticate() {
+                    try {
+                        await window.authManager.authenticate();
+                    } catch (error) {
+                        console.error("Authentication failed:", error);
+                        throw error;
+                    }
+                },
+                
+                async fetchStats() {
+                    try {
+                        const pb = getPocketBase();
+                        if (!pb) {
+                            console.error("PocketBase not available");
+                            return;
+                        }
+                        
+
+                        
+                        // Fetch clients count (excluding archived)
+                        let clients = [];
+                        try {
+                            clients = await pb.collection('clients').getFullList({
+                                filter: 'archived != true',
+                                $autoCancel: false // Prevent auto-cancellation
+                            });
+                        } catch (clientError) {
+                            console.warn("Failed to fetch clients, using empty array:", clientError);
+                            clients = [];
+                        }
+                        
+                        this.stats.totalClients = clients.length;
+                        
+                        // Fetch quotes count and revenue
+                        let quotes = [];
+                        try {
+                            quotes = await pb.collection('quotes').getFullList({
+                                $autoCancel: false // Prevent auto-cancellation
+                            });
+                        } catch (quoteError) {
+                            console.warn("Failed to fetch quotes, using empty array:", quoteError);
+                            quotes = [];
+                        }
+                        
+
+                        
+                        this.stats.activeQuotes = quotes.filter(q => 
+                            q.status?.toLowerCase() === 'draft' || 
+                            q.status?.toLowerCase() === 'sent'
+                        ).length;
+                        this.stats.completedProjects = quotes.filter(q => q.status?.toLowerCase() === 'accepted').length;
+                        this.stats.totalRevenue = quotes.reduce((sum, q) => {
+                            // Sjekk flere mulige feltnavn for revenue
+                            const revenue = q.total_inc_vat || q.total_amount || q.total || q.amount || 0;
+                            return sum + revenue;
+                        }, 0);
+                        
+
+                        
+                        // Force Alpine to update the view
+                        this.ensureReactive();
+                        
+                    } catch (error) {
+                        console.error("Failed to fetch stats:", error);
+                        console.error("Error details:", error.message);
+                        // Keep default values (0) when fetch fails
+                    }
+                },
+                
+                async fetchRecentActivity() {
+                    try {
+                        const pb = getPocketBase();
+                        if (!pb) {
+                            console.error("PocketBase not available");
+                            return;
+                        }
+                        
+                        // Fetch recent clients with auto-cancellation disabled (excluding archived)
+                        let clients = [];
+                        try {
+                            clients = await pb.collection('clients').getFullList({ 
+                                sort: '-updated',
+                                perPage: 10,
+                                filter: 'archived != true',
+                                $autoCancel: false
+                            });
+                        } catch (clientError) {
+                            console.warn("Failed to fetch clients for activity, using empty array:", clientError);
+                            clients = [];
+                        }
+                        
+                        // Fetch recent quotes with auto-cancellation disabled
+                        let quotes = [];
+                        try {
+                            quotes = await pb.collection('quotes').getFullList({ 
+                                sort: '-updated',
+                                perPage: 20,
+                                expand: 'client',
+                                $autoCancel: false
+                            });
+                        } catch (quoteError) {
+                            console.warn("Failed to fetch quotes for activity, using empty array:", quoteError);
+                            quotes = [];
+                        }
+                        
+                        // Fetch recent client comments
+                        let comments = [];
+                        try {
+                            comments = await pb.collection('client_comments').getFullList({
+                                sort: '-created',
+                                perPage: 10,
+                                expand: 'client',
+                                $autoCancel: false
+                            });
+                        } catch (commentError) {
+                            console.warn("Failed to fetch comments for activity, using empty array:", commentError);
+                            comments = [];
+                        }
+                        
+
+                        
+                        let activities = [];
+                        
+                        // Add client activities (new and updated customers) - exclude archived
+                        clients.forEach(client => {
+                            try {
+                                const clientName = client.name || `Client #${client.id}`;
+                                
+                                // Skip archived clients
+                                if (client.archived === true) {
+                                    return;
+                                }
+                                
+                                // Always add client as an activity for now
+                            activities.push({
+                                id: `client_${client.id}`,
+                                type: 'client-created',
+                                icon: 'fas fa-user-plus',
+                                    description: `<strong>Client:</strong> ${clientName}`,
+                                time: this.getTimeAgo(client.created),
+                                timestamp: client.created,
+                                    priority: 3,
+                                recordId: client.id,
+                                recordType: 'client',
+                                    clientName: clientName,
+                                    details: {
+                                        clientId: client.id,
+                                        clientName: clientName,
+                                        amount: null
+                                    }
+                                });
+                            } catch (error) {
+                                console.error('Error processing client:', client, error);
+                            }
+                        });
+                        
+                        // Add comment activities - exclude comments from archived clients
+                        comments.forEach(comment => {
+                            try {
+                                const clientName = comment.expand?.client?.name || 'Unknown Client';
+                                const commentText = comment.text || comment.comment || 'No comment text';
+                                const shortText = commentText.substring(0, 50) + (commentText.length > 50 ? '...' : '');
+                                
+                                // Skip comments from archived clients
+                                if (comment.expand?.client?.archived === true) {
+                                    return;
+                                }
+                                
+                                    activities.push({
+                                    id: `comment_${comment.id}`,
+                                    type: 'comment-added',
+                                    icon: 'fas fa-comment',
+                                    description: `<strong>Comment:</strong> "${shortText}" for ${clientName}`,
+                                    time: this.getTimeAgo(comment.created),
+                                    timestamp: comment.created,
+                                    priority: 2,
+                                    recordId: comment.client || comment.expand?.client?.id,
+                                    recordType: 'client',
+                                    clientName: clientName,
+                                    details: {
+                                        commentId: comment.id,
+                                        commentText: commentText,
+                                        clientName: clientName,
+                                        clientId: comment.client || comment.expand?.client?.id
+                                    }
+                                });
+                            } catch (error) {
+                                console.error('Error processing comment:', comment, error);
+                            }
+                        });
+                        
+                        // Add quote activities with enhanced details - exclude quotes from archived clients
+                        quotes.forEach(quote => {
+                            try {
+                                const clientName = quote.expand?.client?.name || 'Unknown Client';
+                                const quoteAmount = quote.total_inc_vat || quote.total_amount || quote.total || 0;
+                                const quoteTitle = quote.title || quote.name || `Quote #${quote.id}`;
+                                
+                                // Skip quotes from archived clients
+                                if (quote.expand?.client?.archived === true) {
+                                    return;
+                                }
+                                
+                                // Simplified quote activity logic
+                                let activityType = 'quote-created';
+                                let icon = 'fas fa-file-invoice';
+                                let description = `<strong>Quote:</strong> "${quoteTitle}" for ${clientName}`;
+                                let timestamp = quote.created;
+                                let priority = 4;
+                                
+                                if (quote.status?.toLowerCase() === 'sent') {
+                                activityType = 'quote-sent';
+                                icon = 'fas fa-paper-plane';
+                                    description = `<strong>Quote sent:</strong> "${quoteTitle}" to ${clientName}`;
+                                timestamp = quote.updated;
+                                    priority = 5;
+                            } else if (quote.status?.toLowerCase() === 'accepted') {
+                                activityType = 'quote-accepted';
+                                icon = 'fas fa-check-circle';
+                                    description = `<strong>Quote accepted:</strong> "${quoteTitle}" by ${clientName}`;
+                                timestamp = quote.updated;
+                                    priority = 6;
+                            } else if (quote.status?.toLowerCase() === 'rejected') {
+                                activityType = 'quote-rejected';
+                                icon = 'fas fa-times-circle';
+                                    description = `<strong>Quote rejected:</strong> "${quoteTitle}" by ${clientName}`;
+                                timestamp = quote.updated;
+                                    priority = 5;
+                            }
+                            
+                            activities.push({
+                                id: `quote_${quote.id}`,
+                                type: activityType,
+                                icon: icon,
+                                description: description,
+                                time: this.getTimeAgo(timestamp),
+                                timestamp: timestamp,
+                                priority: priority,
+                                recordId: quote.id,
+                                recordType: 'quote',
+                                    quoteTitle: quoteTitle,
+                                    clientName: clientName,
+                                    details: {
+                                        quoteId: quote.id,
+                                        quoteTitle: quoteTitle,
+                                        clientName: clientName,
+                                        amount: quoteAmount,
+                                        status: quote.status
+                                    }
+                                });
+                            } catch (error) {
+                                console.error('Error processing quote:', quote, error);
+                            }
+                        });
+                        
+
+                        
+                        // Sort activities by timestamp (newest first) and then by priority
+                        activities.sort((a, b) => {
+                            const timeA = new Date(a.timestamp);
+                            const timeB = new Date(b.timestamp);
+                            if (timeA.getTime() === timeB.getTime()) {
+                                return b.priority - a.priority; // Higher priority first
+                            }
+                            return timeB - timeA; // Newest first
+                        });
+                        
+                        // Take only the 8 most recent activities
+                        this.recentActivity = activities.slice(0, 8);
+                        
+                        if (this.recentActivity.length === 0) {
+                            // Add a dummy activity for testing
+                            this.recentActivity = [{
+                                id: 'dummy_activity',
+                                type: 'test',
+                                icon: 'fas fa-info-circle',
+                                description: '<strong>Test activity:</strong> No real data available',
+                                time: 'Just now',
+                                timestamp: new Date().toISOString(),
+                                priority: 1,
+                                recordId: null,
+                                recordType: null,
+                                clientName: 'Test',
+                                details: {}
+                            }];
+                        }
+                        
+                        // Force Alpine to update the view
+                        this.ensureReactive();
+                        
+                    } catch (error) {
+                        console.error("Failed to fetch recent activity:", error);
+                        // Keep empty array when fetch fails
+                        this.recentActivity = [];
+                    }
+                },
+                
+                async updateChartWithRealData() {
+                    // Update chart with real revenue data if available
+                    const totalRevenue = this.stats?.totalRevenue || 0;
+                    const currentYear = new Date().getFullYear();
+                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    
+                    // Initialize chart data with default values first
+                        this.chartData = months.map(month => ({
+                            label: month,
+                            value: 0,
+                            height: '0'
+                        }));
+                    
+                    if (totalRevenue > 0) {
+                        // Calculate monthly distribution based on actual quote dates
+                        this.chartData = await this.calculateMonthlyRevenue();
+                    }
+                    
+                    // Force Alpine to update the view
+                    this.ensureReactive();
+                },
+                
+                async calculateMonthlyRevenue() {
+                    const pb = getPocketBase();
+                    if (!pb) return [];
+                    
+                    const currentYear = new Date().getFullYear();
+                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    
+                    try {
+                        // Get all quotes for the current year
+                        const quotes = await pb.collection('quotes').getFullList({
+                            filter: `created >= "${currentYear}-01-01" && created <= "${currentYear}-12-31"`,
+                            $autoCancel: false
+                        });
+                        
+                        // Initialize monthly revenue arrays for different quote types
+                        const monthlyRevenue = new Array(12).fill(0);
+                        const monthlySentRevenue = new Array(12).fill(0);
+                        
+                        quotes.forEach(quote => {
+                            const quoteDate = new Date(quote.created);
+                            const monthIndex = quoteDate.getMonth();
+                            const revenue = quote.total_inc_vat || quote.total_amount || quote.total || quote.amount || 0;
+                            
+                            // Check if quote is sent
+                            if (quote.status?.toLowerCase() === 'sent') {
+                                monthlySentRevenue[monthIndex] += revenue;
+                            } else {
+                                monthlyRevenue[monthIndex] += revenue;
+                            }
+                        });
+                        
+                        // Calculate max revenue for height calculation
+                        const maxRevenue = Math.max(...monthlyRevenue, ...monthlySentRevenue);
+                        
+                        // Create chart data with separate bars for sent quotes
+                        return months.map((month, index) => {
+                            const revenue = monthlyRevenue[index];
+                            const sentRevenue = monthlySentRevenue[index];
+                            const totalRevenue = revenue + sentRevenue;
+                            
+                            const height = maxRevenue > 0 ? Math.min(100, Math.max(10, (totalRevenue / maxRevenue) * 100)) : 0;
+                            const sentHeight = maxRevenue > 0 ? Math.min(100, Math.max(10, (sentRevenue / maxRevenue) * 100)) : 0;
+                            
+                            return {
+                                label: month,
+                                value: revenue,
+                                sentValue: sentRevenue,
+                                totalValue: totalRevenue,
+                                height: Math.round(height).toString(),
+                                sentHeight: Math.round(sentHeight).toString(),
+                                hasSentQuotes: sentRevenue > 0
+                            };
+                        });
+                    } catch (error) {
+                        console.error('Failed to calculate monthly revenue:', error);
+                        // Fallback to even distribution
+                        const monthRevenue = Math.floor(this.stats.totalRevenue / 12);
+                        return months.map((month, index) => {
+                            const height = Math.min(100, Math.max(10, (monthRevenue / this.stats.totalRevenue) * 100));
+                            return {
+                                label: month,
+                                value: monthRevenue,
+                                sentValue: 0,
+                                totalValue: monthRevenue,
+                                height: Math.round(height).toString(),
+                                sentHeight: '0',
+                                hasSentQuotes: false
+                            };
+                        });
+                    }
+                },
+                
+                getTimeAgo(dateString) {
+                    const now = new Date();
+                    const date = new Date(dateString);
+                    const diffInMs = now - date;
+                    const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+                    const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
+                    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+                    
+                    if (diffInMinutes < 1) return 'Just now';
+                    if (diffInMinutes < 60) return `${diffInMinutes} minute${diffInMinutes !== 1 ? 's' : ''} ago`;
+                    if (diffInHours < 24) return `${diffInHours} hour${diffInHours !== 1 ? 's' : ''} ago`;
+                    if (diffInDays === 1) return 'Yesterday';
+                    if (diffInDays < 7) return `${diffInDays} days ago`;
+                    
+                    const diffInWeeks = Math.floor(diffInDays / 7);
+                    if (diffInWeeks < 4) return `${diffInWeeks} week${diffInWeeks !== 1 ? 's' : ''} ago`;
+                    
+                    const diffInMonths = Math.floor(diffInDays / 30);
+                    return `${diffInMonths} month${diffInMonths !== 1 ? 's' : ''} ago`;
+                },
+                
+                formatCurrency(amount) {
+                    if (!amount || isNaN(amount)) {
+                        return 'kr 0';
+                    }
+                    return 'kr ' + new Intl.NumberFormat('de-DE').format(Math.round(amount));
+                },
+                
+                goTo(url) {
+                    window.location.href = url;
+                },
+                
+                navigateToActivity(activity) {
+                    this.handleActivityClick(activity);
+                },
+                
+                setActivityFilter(filter) {
+                    this.activityFilter = filter;
+                },
+                
+                handleActivityClick(activity) {
+                    console.log('Activity clicked:', activity);
+                    
+                    // Navigate based on activity type
+                    if (activity.recordType === 'client' || activity.type === 'comment-added') {
+                        // For client activities and comments, go to customer page
+                        window.location.href = `customer.html?id=${activity.recordId}`;
+                        } else if (activity.recordType === 'quote') {
+                        // For quote activities, go to quote page
+                            window.location.href = `quote.html?id=${activity.recordId}`;
+                        }
+                },
+                
+                handleQuickAction(activity, action) {
+                    console.log('Quick action:', action, 'for activity:', activity);
+                    
+                    if (action === 'view') {
+                        this.showActivityDetails(activity);
+                    } else if (action === 'edit') {
+                        if (activity.recordType === 'client' || activity.type === 'comment-added') {
+                            // For client activities and comments, go to customer page
+                            window.location.href = `customer.html?id=${activity.recordId}`;
+                        } else if (activity.recordType === 'quote') {
+                            // For quote activities, go to quote edit page
+                            window.location.href = `quote.html?id=${activity.recordId}&edit=true`;
+                        }
+                    }
+                },
+                
+                getActivityStats() {
+                    if (!this.recentActivity || this.recentActivity.length === 0) {
+                        return {
+                            total: 0,
+                            byType: {},
+                            byDay: {}
+                        };
+                    }
+                    
+                    const stats = {
+                        total: this.recentActivity.length,
+                        byType: {},
+                        byDay: {}
+                    };
+                    
+                    this.recentActivity.forEach(activity => {
+                        // Count by type
+                        stats.byType[activity.type] = (stats.byType[activity.type] || 0) + 1;
+                        
+                        // Count by day
+                        const date = new Date(activity.timestamp).toDateString();
+                        stats.byDay[date] = (stats.byDay[date] || 0) + 1;
+                    });
+                    
+                    return stats;
+                },
+                
+                showActivityStats() {
+                    const stats = this.getActivityStats();
+                    
+                    const modal = document.createElement('div');
+                    modal.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 1000;
+                    `;
+                    
+                    const content = document.createElement('div');
+                    content.style.cssText = `
+                        background: var(--main-bg);
+                        border: 1px solid var(--border-dark);
+                        border-radius: 8px;
+                        padding: 24px;
+                        max-width: 600px;
+                        width: 90%;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    `;
+                    
+                    const header = document.createElement('div');
+                    header.style.cssText = `
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 16px;
+                        padding-bottom: 16px;
+                        border-bottom: 1px solid var(--border-dark);
+                    `;
+                    
+                    const title = document.createElement('h3');
+                    title.style.cssText = `
+                        margin: 0;
+                        color: var(--text-white);
+                        font-size: 1.2rem;
+                    `;
+                    title.innerHTML = '<i class="fas fa-chart-bar"></i> Activity Statistics';
+                    
+                    const closeBtn = document.createElement('button');
+                    closeBtn.innerHTML = '×';
+                    closeBtn.style.cssText = `
+                        background: none;
+                        border: none;
+                        color: var(--text-gray);
+                        font-size: 1.5rem;
+                        cursor: pointer;
+                        padding: 0;
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    `;
+                    
+                    const statsContent = document.createElement('div');
+                    statsContent.style.cssText = `
+                        color: var(--text-white);
+                        line-height: 1.6;
+                    `;
+                    
+                    let statsHtml = `
+                        <p><strong>Total Activities:</strong> ${stats.total}</p>
+                        <div style="margin: 16px 0;">
+                            <h4 style="margin: 0 0 12px 0; color: var(--light-purple);">By Type:</h4>
+                    `;
+                    
+                    Object.entries(stats.byType).forEach(([type, count]) => {
+                        const percentage = ((count / stats.total) * 100).toFixed(1);
+                        statsHtml += `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 8px; background: var(--border-dark); border-radius: 4px;">
+                                <span>${type.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                                <span>${count} (${percentage}%)</span>
+                            </div>
+                        `;
+                    });
+                    
+                    statsHtml += `
+                        </div>
+                        <div style="margin: 16px 0;">
+                            <h4 style="margin: 0 0 12px 0; color: var(--light-purple);">By Day:</h4>
+                    `;
+                    
+                    Object.entries(stats.byDay).forEach(([date, count]) => {
+                        const dayName = new Date(date).toLocaleDateString('en-US', { weekday: 'long' });
+                        const formattedDate = new Date(date).toLocaleDateString();
+                        statsHtml += `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 8px; background: var(--border-dark); border-radius: 4px;">
+                                <span>${dayName}, ${formattedDate}</span>
+                                <span>${count} activities</span>
+                            </div>
+                        `;
+                    });
+                    
+                    statsHtml += '</div>';
+                    statsContent.innerHTML = statsHtml;
+                    
+                    const closeModalBtn = document.createElement('button');
+                    closeModalBtn.textContent = 'Close';
+                    closeModalBtn.style.cssText = `
+                        background: transparent;
+                        color: var(--text-gray);
+                        border: 1px solid var(--border-dark);
+                        padding: 8px 16px;
+                        border-radius: 4px;
+                        cursor: pointer;
+                        font-size: 0.9rem;
+                        margin-top: 16px;
+                    `;
+                    
+                    const closeModal = () => {
+                        document.body.removeChild(modal);
+                    };
+                    
+                    closeBtn.onclick = closeModal;
+                    closeModalBtn.onclick = closeModal;
+                    modal.onclick = (e) => {
+                        if (e.target === modal) closeModal();
+                    };
+                    
+                    header.appendChild(title);
+                    header.appendChild(closeBtn);
+                    content.appendChild(header);
+                    content.appendChild(statsContent);
+                    content.appendChild(closeModalBtn);
+                    modal.appendChild(content);
+                    document.body.appendChild(modal);
+                },
+                
+
+                
+                showActivityDetails(activity) {
+                    // Create a simple modal to show activity details
+                    const modal = document.createElement('div');
+                    modal.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 1000;
+                    `;
+                    
+                    const content = document.createElement('div');
+                    content.style.cssText = `
+                        background: var(--main-bg);
+                        border: 1px solid var(--border-dark);
+                        border-radius: 8px;
+                        padding: 24px;
+                        max-width: 500px;
+                        width: 90%;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    `;
+                    
+                    const header = document.createElement('div');
+                    header.style.cssText = `
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 16px;
+                        padding-bottom: 16px;
+                        border-bottom: 1px solid var(--border-dark);
+                    `;
+                    
+                    const title = document.createElement('h3');
+                    title.style.cssText = `
+                        margin: 0;
+                        color: var(--text-white);
+                        font-size: 1.2rem;
+                    `;
+                    title.innerHTML = `<i class="${activity.icon}"></i> Activity Details`;
+                    
+                    const closeBtn = document.createElement('button');
+                    closeBtn.innerHTML = '×';
+                    closeBtn.style.cssText = `
+                        background: none;
+                        border: none;
+                        color: var(--text-gray);
+                        font-size: 1.5rem;
+                        cursor: pointer;
+                        padding: 0;
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    `;
+                    
+                    const details = document.createElement('div');
+                    details.style.cssText = `
+                        color: var(--text-white);
+                        line-height: 1.6;
+                    `;
+                    
+                    let detailsHtml = `
+                        <p><strong>Type:</strong> ${activity.type.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</p>
+                        <p><strong>Time:</strong> ${activity.time}</p>
+                        <p><strong>Description:</strong></p>
+                        <div style="margin-left: 16px; margin-bottom: 16px;">${activity.description}</div>
+                    `;
+                    
+                    if (activity.details) {
+                        if (activity.details.amount) {
+                            detailsHtml += `<p><strong>Amount:</strong> ${this.formatCurrency(activity.details.amount)}</p>`;
+                        }
+                        if (activity.details.status) {
+                            detailsHtml += `<p><strong>Status:</strong> ${activity.details.status}</p>`;
+                        }
+                        if (activity.details.commentText) {
+                            detailsHtml += `<p><strong>Comment:</strong></p><div style="margin-left: 16px; font-style: italic;">"${activity.details.commentText}"</div>`;
+                        }
+                    }
+                    
+                    details.innerHTML = detailsHtml;
+                    
+                    const actions = document.createElement('div');
+                    actions.style.cssText = `
+                        display: flex;
+                        gap: 8px;
+                        margin-top: 24px;
+                        padding-top: 16px;
+                        border-top: 1px solid var(--border-dark);
+                    `;
+                    
+                    const viewBtn = document.createElement('button');
+                    viewBtn.textContent = 'View Full Details';
+                    viewBtn.style.cssText = `
+                        background: var(--dark-purple);
+                        color: var(--text-white);
+                        border: none;
+                        padding: 8px 16px;
+                        border-radius: 4px;
+                        cursor: pointer;
+                        font-size: 0.9rem;
+                    `;
+                    viewBtn.onclick = () => this.handleActivityClick(activity);
+                    
+                    const closeModalBtn = document.createElement('button');
+                    closeModalBtn.textContent = 'Close';
+                    closeModalBtn.style.cssText = `
+                        background: transparent;
+                        color: var(--text-gray);
+                        border: 1px solid var(--border-dark);
+                        padding: 8px 16px;
+                        border-radius: 4px;
+                        cursor: pointer;
+                        font-size: 0.9rem;
+                    `;
+                    
+                    const closeModal = () => {
+                        document.body.removeChild(modal);
+                    };
+                    
+                    closeBtn.onclick = closeModal;
+                    closeModalBtn.onclick = closeModal;
+                    modal.onclick = (e) => {
+                        if (e.target === modal) closeModal();
+                    };
+                    
+                    header.appendChild(title);
+                    header.appendChild(closeBtn);
+                    actions.appendChild(viewBtn);
+                    actions.appendChild(closeModalBtn);
+                    content.appendChild(header);
+                    content.appendChild(details);
+                    content.appendChild(actions);
+                    modal.appendChild(content);
+                    document.body.appendChild(modal);
+                },
+                
+                getEmptyStateMessage() {
+                    if (this.activityFilter === 'all') {
+                        return 'No recent activity.';
+                    } else if (this.activityFilter === 'clients') {
+                        return 'No recent client activity.';
+                    } else if (this.activityFilter === 'quotes') {
+                        return 'No recent quote activity.';
+                    } else if (this.activityFilter === 'completed') {
+                        return 'No completed projects.';
+                    } else if (this.activityFilter === 'updates') {
+                        return 'No recent updates.';
+                    } else if (this.activityFilter === 'new') {
+                        return 'No new items.';
+                    }
+                    return 'No recent activity.';
+                },
+                
+                get filteredRecentActivity() {
+                    if (!this.recentActivity || this.recentActivity.length === 0) {
+                        return [];
+                    }
+                    
+                    if (this.activityFilter === 'all') {
+                        return this.recentActivity;
+                    } else if (this.activityFilter === 'clients') {
+                        return this.recentActivity.filter(a => 
+                            a.type.startsWith('client-') || 
+                            a.type === 'comment-added'
+                        );
+                    } else if (this.activityFilter === 'quotes') {
+                        return this.recentActivity.filter(a => a.type.startsWith('quote-'));
+                    } else if (this.activityFilter === 'completed') {
+                        return this.recentActivity.filter(a => a.type === 'quote-accepted');
+                    } else if (this.activityFilter === 'updates') {
+                        return this.recentActivity.filter(a => 
+                            a.type === 'quote-updated' || 
+                            a.type === 'client-updated' ||
+                            a.type === 'comment-added'
+                        );
+                    } else if (this.activityFilter === 'new') {
+                        // For 'new' filter, only show activities from the last 7 days
+                        const sevenDaysAgo = new Date();
+                        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                        
+                        console.log('=== NEW FILTER DEBUG ===');
+                        console.log('Seven days ago:', sevenDaysAgo);
+                        console.log('Total activities:', this.recentActivity.length);
+                        console.log('All activities:', this.recentActivity);
+                        
+                        const filtered = this.recentActivity.filter(a => {
+                            const activityDate = new Date(a.timestamp);
+                            const isRecent = activityDate >= sevenDaysAgo;
+                            
+                            console.log(`Activity: ${a.type} - Date: ${activityDate} - Recent: ${isRecent}`);
+                            
+                            return isRecent;
+                        });
+                        
+                        console.log('Filtered activities for NEW:', filtered);
+                        return filtered;
+                    }
+                    return this.recentActivity;
+                },
+                
+                // Retry function for data loading
+                async retryDataLoad() {
+                    console.log("Retrying data load...");
+                    this.loading = true;
+                    this.error = null;
+                    await this.init();
+                },
+                
+                // Graph functionality
+                legendState: {
+                    draft: true,
+                    sent: true,
+                    accepted: true
+                },
+                
+                // Toggle legend visibility
+                toggleLegend(status) {
+                    this.legendState[status] = !this.legendState[status];
+                    this.fetchAndRenderGraph();
+                },
+                
+                // Shared currency cache to avoid multiple calls
+                currencyCache: null,
+                currencyCachePromise: null,
+                
+                // Get currency from user settings with caching
+                async getUserCurrency() {
+                    // If we already have a cached value, return it
+                    if (this.currencyCache) {
+                        return this.currencyCache;
+                    }
+                    
+                    // If there's already a pending request, wait for it
+                    if (this.currencyCachePromise) {
+                        try {
+                            this.currencyCache = await this.currencyCachePromise;
+                            return this.currencyCache;
+                        } catch (error) {
+                            // If the pending request failed, try again
+                            this.currencyCachePromise = null;
+                        }
+                    }
+                    
+                    // Make a new request and cache the promise
+                    this.currencyCachePromise = this.fetchUserCurrency();
+                    
+                    try {
+                        this.currencyCache = await this.currencyCachePromise;
+                        return this.currencyCache;
+                    } catch (error) {
+                        console.error('Failed to get user currency:', error);
+                        this.currencyCache = 'NOK'; // Fallback
+                        return this.currencyCache;
+                    } finally {
+                        this.currencyCachePromise = null;
+                    }
+                },
+                
+                // Actual currency fetch
+                async fetchUserCurrency() {
+                    try {
+                        if (window.currencyManager) {
+                            return await window.currencyManager.getUserCurrency();
+                        }
+                        return 'NOK'; // Fallback
+                    } catch (error) {
+                        console.error('Currency fetch error:', error);
+                        return 'NOK';
+                    }
+                },
+                
+                // Format currency for display
+                formatCurrency(value, currency = 'NOK') {
+                    const symbol = currency === 'NOK' ? 'kr' : currency;
+                    const rounded = Math.round(value);
+                    return `${rounded.toLocaleString('nb-NO')} ${symbol}`;
+                },
+                
+                async fetchAndRenderGraph() {
+                    try {
+                        const pb = getPocketBase();
+                        if (!pb) {
+                            console.error("PocketBase not available");
+                            return;
+                        }
+                        
+                        const currentYear = new Date().getFullYear();
+                        const quotes = await pb.collection('quotes').getFullList({
+                            filter: `created >= \"${currentYear}-01-01\" && created <= \"${currentYear}-12-31\"`,
+                            expand: 'client',
+                            $autoCancel: false
+                        });
+                        
+                        // Summer per måned og status
+                        const monthlyDraft = new Array(12).fill(0);
+                        const monthlySent = new Array(12).fill(0);
+                        const monthlyAccepted = new Array(12).fill(0);
+                        
+                        quotes.forEach(q => {
+                            const date = new Date(q.quote_date || q.created);
+                            const month = date.getMonth();
+                            const amount = q.total_inc_vat || 0;
+                            const status = (q.status || '').toLowerCase();
+                            
+                            if (status === 'sent') {
+                                monthlySent[month] += amount;
+                            } else if (status === 'accepted') {
+                                monthlyAccepted[month] += amount;
+                            } else {
+                                // Alt som ikke er sent eller accepted telles som draft
+                                monthlyDraft[month] += amount;
+                            }
+                        });
+                        
+                        // Finn max for skala (summen av alle for hver måned)
+                        const maxVal = Math.max(...monthlyDraft.map((v,i)=>v+monthlySent[i]+monthlyAccepted[i]), 1);
+                        
+                        // Get user currency
+                        const userCurrency = await this.getUserCurrency();
+                        
+                        // Render grafen
+                        const graph = document.getElementById('revenue-graph');
+                        if (!graph) return;
+                        
+                        let html = '<div class="graph-main-content" style="position: relative; width: 100%;">';
+                        html += '<div class="graph-y-axis" style="position: absolute; left: 0; top: 0; height: 240px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.85rem; color: var(--text-gray); font-weight: 500; z-index: 3; width: 80px;">';
+                        html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal, userCurrency)}</div>`;
+                        html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.75, userCurrency)}</div>`;
+                        html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.5, userCurrency)}</div>`;
+                        html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.25, userCurrency)}</div>`;
+                        html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(0, userCurrency)}</div>`;
+                        html += '</div>';
+                        
+                        html += '<div class="graph-bars-container" style="display: flex; align-items: flex-end; justify-content: center; height: 280px; gap: 20px; margin-bottom: 24px; position: relative; margin-left: 80px;">';
+                        
+                        // Legg til grid-linjer
+                        html += '<div class="graph-grid-lines" style="position: absolute; top: 0; left: 0; right: 0; height: 240px; pointer-events: none; z-index: 1;">';
+                        html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 0;"></div>';
+                        html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 25%;"></div>';
+                        html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 50%;"></div>';
+                        html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 75%;"></div>';
+                        html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 100%;"></div>';
+                        html += '</div>';
+                        
+                        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                        
+                        for (let i = 0; i < 12; i++) {
+                            const total = monthlyDraft[i] + monthlySent[i] + monthlyAccepted[i];
+                            const draftHeight = this.legendState.draft ? Math.round((monthlyDraft[i] / maxVal) * 240) : 0;
+                            const sentHeight = this.legendState.sent ? Math.round((monthlySent[i] / maxVal) * 240) : 0;
+                            const acceptedHeight = this.legendState.accepted ? Math.round((monthlyAccepted[i] / maxVal) * 240) : 0;
+                            
+                            html += '<div class="graph-bar-group" style="flex: 1; display: flex; flex-direction: column; align-items: center; max-width: 60px; position: relative; z-index: 2;">';
+                            html += '<div class="graph-bars" style="display: flex; flex-direction: column-reverse; height: 240px; width: 48px; position: relative;">';
+                            
+                            // Finn øverste synlige del (draft øverst, sent i midten, accepted nederst)
+                            let top = null;
+                            if (draftHeight > 0) top = 'draft';
+                            else if (sentHeight > 0) top = 'sent';
+                            else if (acceptedHeight > 0) top = 'accepted';
+                            
+                            // Accepted nederst
+                            if (acceptedHeight > 0) {
+                                const borderRadius = top === 'accepted' ? '6px 6px 0 0' : '0';
+                                html += `<div class="graph-bar-segment accepted" title="Accepted: ${this.formatCurrency(monthlyAccepted[i], userCurrency)}" style="height:${acceptedHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: #4CAF50; box-shadow: 0 2px 8px rgba(76,175,80,0.4);">`;
+                                if (acceptedHeight > 32) html += this.formatCurrency(monthlyAccepted[i], userCurrency);
+                                html += '</div>';
+                            }
+                            
+                            // Sent i midten
+                            if (sentHeight > 0) {
+                                const borderRadius = top === 'sent' ? '6px 6px 0 0' : '0';
+                                html += `<div class="graph-bar-segment sent" title="Sent: ${this.formatCurrency(monthlySent[i], userCurrency)}" style="height:${sentHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: #2196F3; box-shadow: 0 2px 8px rgba(33,150,243,0.4);">`;
+                                if (sentHeight > 32) html += this.formatCurrency(monthlySent[i], userCurrency);
+                                html += '</div>';
+                            }
+                            
+                            // Draft øverst
+                            if (draftHeight > 0) {
+                                const borderRadius = top === 'draft' ? '6px 6px 0 0' : '0';
+                                html += `<div class="graph-bar-segment draft" title="Draft: ${this.formatCurrency(monthlyDraft[i], userCurrency)}" style="height:${draftHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: var(--dark-purple); box-shadow: 0 2px 8px rgba(116,28,71,0.4);">`;
+                                if (draftHeight > 32) html += this.formatCurrency(monthlyDraft[i], userCurrency);
+                                html += '</div>';
+                            }
+                            
+                            html += '</div>';
+                            html += `<div class="graph-month-label" style="margin-top: 16px; font-size: 0.9rem; color: var(--text-gray); font-weight: 500; text-align: center;">${months[i]}</div>`;
+                            html += '</div>';
+                        }
+                        
+                        html += '</div>';
+                        html += '</div>';
+                        
+                        graph.innerHTML = html;
+                        
+                        // Update statistics based on active legend states
+                        const totalDraft = this.legendState.draft ? monthlyDraft.reduce((a, b) => a + b, 0) : 0;
+                        const totalSent = this.legendState.sent ? monthlySent.reduce((a, b) => a + b, 0) : 0;
+                        const totalAccepted = this.legendState.accepted ? monthlyAccepted.reduce((a, b) => a + b, 0) : 0;
+                        
+                        document.getElementById('stat-accepted').textContent = this.formatCurrency(totalAccepted, userCurrency);
+                        document.getElementById('stat-sent').textContent = this.formatCurrency(totalSent, userCurrency);
+                        document.getElementById('stat-draft').textContent = this.formatCurrency(totalDraft, userCurrency);
+                        
+
+                        
+                    } catch (error) {
+                        console.error("Failed to render graph:", error);
+                    }
+                },
+                
+
+                
+                async updateChartWithRealData() {
+                    await this.fetchAndRenderGraph();
+                }
+            }
+        }
+        
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('homeDashboard', homeDashboard);
+        });
+    </script>
+</body>
+</html>

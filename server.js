@@ -1,0 +1,371 @@
+/**
+ * Express.js server for ByggCRM
+ * Serves static files and proxies API calls to PocketBase
+ */
+
+const express = require('express');
+const cors = require('cors');
+const session = require('express-session');
+const fetch = require('node-fetch');
+const path = require('path');
+require('dotenv').config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors({
+    origin: process.env.NODE_ENV === 'production' ? false : true,
+    credentials: true
+}));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Session configuration
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: process.env.NODE_ENV === 'production',
+        httpOnly: true,
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+}));
+
+// Serve static files from the root directory
+app.use(express.static(path.join(__dirname)));
+
+// PocketBase configuration
+const PB_URL = process.env.PB_URL || 'https://pb.byggvekst.no';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'RHqryY6zfshhYKC';
+
+let adminToken = null;
+
+/**
+ * Get admin token for PocketBase
+ */
+async function getAdminToken() {
+    if (adminToken) return adminToken;
+    
+    try {
+        const response = await fetch(`${PB_URL}/api/admins/auth-with-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                identity: ADMIN_EMAIL,
+                password: ADMIN_PASSWORD
+            })
+        });
+        
+        if (!response.ok) {
+            // In development, log the error but don't fail completely
+            if (process.env.NODE_ENV === 'development') {
+                console.warn(`⚠️  PocketBase admin auth failed: ${response.status}`);
+                console.warn('   Frontend will work, but backend API calls will fail');
+                return null; // Return null instead of throwing
+            }
+            throw new Error('Failed to authenticate with PocketBase');
+        }
+        
+        const data = await response.json();
+        adminToken = data.token;
+        return adminToken;
+    } catch (error) {
+        if (process.env.NODE_ENV === 'development') {
+            console.warn('⚠️  PocketBase connection failed:', error.message);
+            console.warn('   Frontend will work, but backend API calls will fail');
+            return null; // Return null instead of throwing
+        }
+        console.error('Error getting admin token:', error);
+        throw error;
+    }
+}
+
+/**
+ * Make authenticated request to PocketBase
+ */
+async function makePocketBaseRequest(endpoint, options = {}) {
+    const token = await getAdminToken();
+    
+    // If no token in development, return mock response or error
+    if (!token && process.env.NODE_ENV === 'development') {
+        throw new Error('PocketBase not available in development mode');
+    }
+    
+    const response = await fetch(`${PB_URL}${endpoint}`, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            ...options.headers
+        }
+    });
+    
+    if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`PocketBase error: ${response.status} - ${error}`);
+    }
+    
+    return response;
+}
+
+// Authentication endpoints
+app.post('/api/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        
+        const response = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ identity: email, password })
+        });
+        
+        if (!response.ok) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+        
+        const data = await response.json();
+        
+        // Store user info in session
+        req.session.user = data.record;
+        req.session.token = data.token;
+        
+        res.json({
+            user: data.record,
+            token: data.token
+        });
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+    try {
+        const userData = req.body;
+        
+        const response = await fetch(`${PB_URL}/api/collections/users/records`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(userData)
+        });
+        
+        if (!response.ok) {
+            const error = await response.text();
+            return res.status(400).json({ error: error });
+        }
+        
+        const data = await response.json();
+        res.json({ user: data });
+    } catch (error) {
+        console.error('Registration error:', error);
+        res.status(500).json({ error: 'Registration failed' });
+    }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+    req.session.destroy();
+    res.json({ message: 'Logged out successfully' });
+});
+
+app.get('/api/auth/me', async (req, res) => {
+    if (!req.session.user) {
+        return res.status(401).json({ error: 'Not authenticated' });
+    }
+    
+    try {
+        // Try to get fresh user data from PocketBase
+        const response = await makePocketBaseRequest(`/api/collections/users/records/${req.session.user.id}`);
+        const userData = await response.json();
+        
+        res.json(userData);
+    } catch (error) {
+        console.error('Error fetching user data:', error);
+        
+        // In development mode, fallback to session data
+        if (process.env.NODE_ENV === 'development') {
+            console.warn('⚠️  Falling back to session data for /api/auth/me');
+            return res.json(req.session.user);
+        }
+        
+        res.status(500).json({ error: 'Failed to fetch user data' });
+    }
+});
+
+// Collection endpoints (generic CRUD)
+app.get('/api/collections/:collection', async (req, res) => {
+    try {
+        const { collection } = req.params;
+        const queryParams = new URLSearchParams(req.query).toString();
+        const endpoint = `/api/collections/${collection}/records${queryParams ? '?' + queryParams : ''}`;
+        
+        const response = await makePocketBaseRequest(endpoint);
+        const data = await response.json();
+        
+        res.json(data);
+    } catch (error) {
+        console.error('Error fetching collection:', error);
+        res.status(500).json({ error: 'Failed to fetch data' });
+    }
+});
+
+app.get('/api/collections/:collection/:id', async (req, res) => {
+    try {
+        const { collection, id } = req.params;
+        const queryParams = new URLSearchParams(req.query).toString();
+        const endpoint = `/api/collections/${collection}/records/${id}${queryParams ? '?' + queryParams : ''}`;
+        
+        const response = await makePocketBaseRequest(endpoint);
+        const data = await response.json();
+        
+        res.json(data);
+    } catch (error) {
+        console.error('Error fetching record:', error);
+        res.status(500).json({ error: 'Failed to fetch record' });
+    }
+});
+
+app.post('/api/collections/:collection', async (req, res) => {
+    try {
+        const { collection } = req.params;
+        const data = req.body;
+        
+        const response = await makePocketBaseRequest(`/api/collections/${collection}/records`, {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        res.json(result);
+    } catch (error) {
+        console.error('Error creating record:', error);
+        res.status(500).json({ error: 'Failed to create record' });
+    }
+});
+
+app.patch('/api/collections/:collection/:id', async (req, res) => {
+    try {
+        const { collection, id } = req.params;
+        const data = req.body;
+        
+        const response = await makePocketBaseRequest(`/api/collections/${collection}/records/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        res.json(result);
+    } catch (error) {
+        console.error('Error updating record:', error);
+        res.status(500).json({ error: 'Failed to update record' });
+    }
+});
+
+app.delete('/api/collections/:collection/:id', async (req, res) => {
+    try {
+        const { collection, id } = req.params;
+        
+        await makePocketBaseRequest(`/api/collections/${collection}/records/${id}`, {
+            method: 'DELETE'
+        });
+        
+        res.json({ message: 'Record deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting record:', error);
+        res.status(500).json({ error: 'Failed to delete record' });
+    }
+});
+
+// File serving endpoint
+app.get('/api/files/:collection/:record/:filename', async (req, res) => {
+    try {
+        const { collection, record, filename } = req.params;
+        const fileUrl = `${PB_URL}/api/files/${collection}/${record}/${filename}`;
+        
+        const response = await fetch(fileUrl);
+        
+        if (!response.ok) {
+            return res.status(404).json({ error: 'File not found' });
+        }
+        
+        // Forward the file
+        response.body.pipe(res);
+    } catch (error) {
+        console.error('Error serving file:', error);
+        res.status(500).json({ error: 'Failed to serve file' });
+    }
+});
+
+// Clean URL routes for pages
+app.get('/login', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/login/login.html'));
+});
+
+app.get('/register', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/register/register.html'));
+});
+
+app.get('/dashboard', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/dashboard/dashboard.html'));
+});
+
+app.get('/clients', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/clients/clients.html'));
+});
+
+app.get('/quotes', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quotes/quotes.html'));
+});
+
+app.get('/products', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/products/products.html'));
+});
+
+app.get('/settings', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/settings/settings.html'));
+});
+
+// Serve the main application
+app.get('*', (req, res) => {
+    // If it's an API request, return 404
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'API endpoint not found' });
+    }
+    
+    // For all other requests, serve the appropriate HTML file
+    const filePath = path.join(__dirname, req.path);
+    
+    // If the path doesn't end with .html and doesn't have an extension, try to serve the HTML file
+    if (!path.extname(req.path) && !req.path.includes('.')) {
+        const htmlPath = path.join(__dirname, req.path, 'index.html');
+        if (require('fs').existsSync(htmlPath)) {
+            return res.sendFile(htmlPath);
+        }
+    }
+    
+    // Otherwise, serve the file as-is
+    res.sendFile(filePath);
+});
+
+// Error handling middleware
+app.use((error, req, res, next) => {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+});
+
+// Start server
+app.listen(PORT, () => {
+    console.log(`🚀 ByggCRM server running on http://localhost:${PORT}`);
+    console.log(`📁 Serving files from: ${__dirname}`);
+    console.log(`🔗 PocketBase URL: ${PB_URL}`);
+    console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+}); 

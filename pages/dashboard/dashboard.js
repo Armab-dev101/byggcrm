@@ -35,12 +35,10 @@ class DashboardPage {
     
     async init() {
         try {
-            this.showLoading();
-            
             // Load user info
             await this.loadUserInfo();
             
-            // Load data in parallel
+            // Load data in parallel (silently in background)
             await Promise.all([
                 this.fetchStats(),
                 this.fetchRecentActivity(),
@@ -51,7 +49,6 @@ class DashboardPage {
             this.initializeEventListeners();
             this.renderActivityList();
             
-            this.showContent();
         } catch (error) {
             console.error('Dashboard initialization failed:', error);
             this.showError(error.message || 'Failed to load dashboard');

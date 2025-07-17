@@ -38,9 +38,7 @@ class ClientsPage {
     
     async init() {
         try {
-            this.showLoading();
-            
-            // Fetch clients data
+            // Fetch clients data (silently in background)
             await this.fetchClients();
             
             // Initialize event listeners
@@ -50,7 +48,6 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            this.showContent();
         } catch (error) {
             console.error('Failed to initialize clients page:', error);
             
@@ -59,8 +56,6 @@ class ClientsPage {
             this.initializeEventListeners();
             this.applyFilters();
             this.render();
-            
-            this.showContent();
             
             // Show error notification but don't break the page
             Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');

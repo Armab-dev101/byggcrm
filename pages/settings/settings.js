@@ -4,33 +4,20 @@
 
 class SettingsPage {
     constructor() {
-        this.loadingState = document.getElementById('loading-state');
-        this.errorState = document.getElementById('error-state');
-        this.mainContent = document.getElementById('main-content');
-        this.errorMessage = document.getElementById('error-message');
-        
         this.init();
     }
     
-    async init() {
-        try {
-            this.showLoading();
-            
-            // Load user data
-            await this.loadUserData();
-            
-            // Initialize event listeners
-            this.initializeEventListeners();
-            
-            // Show content
-            this.showContent();
-        } catch (error) {
-            console.error('Settings page initialization failed:', error);
-            this.showError(error.message || 'Failed to load settings page');
-        }
+    init() {
+        // Load user data
+        this.loadUserData();
+        
+        // Initialize event listeners
+        this.initializeEventListeners();
+        
+        console.log('Settings page initialized');
     }
     
-    async loadUserData() {
+    loadUserData() {
         const user = window.authManager.getUser();
         if (user) {
             // Populate forms
@@ -41,33 +28,6 @@ class SettingsPage {
             document.getElementById('language').value = user.language || 'no';
             document.getElementById('currency').value = user.currency || 'NOK';
         }
-    }
-    
-    // ========================================
-    // UI STATE METHODS
-    // ========================================
-    
-    showLoading() {
-        this.loadingState.style.display = 'flex';
-        this.errorState.style.display = 'none';
-        this.mainContent.style.display = 'none';
-    }
-    
-    showError(message) {
-        this.loadingState.style.display = 'none';
-        this.errorState.style.display = 'block';
-        this.mainContent.style.display = 'none';
-        this.errorMessage.textContent = message;
-    }
-    
-    showContent() {
-        this.loadingState.style.display = 'none';
-        this.errorState.style.display = 'none';
-        this.mainContent.style.display = 'block';
-    }
-    
-    async retryDataLoad() {
-        await this.init();
     }
     
     // ========================================

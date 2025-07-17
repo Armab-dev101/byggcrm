@@ -344,7 +344,7 @@ class DashboardPage {
     
     navigateToActivity(type, recordId) {
         if (type === 'client') {
-            window.location.href = `../client-detail/client-detail.html?id=${recordId}`;
+                            window.location.href = `/client-detail?id=${recordId}`;
         } else if (type === 'quote') {
             window.location.href = `../quote-detail/quote-detail.html?id=${recordId}`;
         }

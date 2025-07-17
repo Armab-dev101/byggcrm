@@ -39,10 +39,13 @@ app.use(session({
     name: 'byggcrm_session' // Descriptive session name
 }));
 
-// Middleware to suppress common 404 errors that clutter logs
+// Middleware to handle favicon and suppress other 404 errors
 app.use((req, res, next) => {
+    if (req.path === '/favicon.ico') {
+        return res.redirect('/assets/images/favicon.svg');
+    }
+    
     const suppressedPaths = [
-        '/favicon.ico',
         '/.well-known/appspecific/com.chrome.devtools.json'
     ];
     
@@ -538,6 +541,10 @@ app.get('/products', (req, res) => {
 
 app.get('/settings', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/settings/settings.html'));
+});
+
+app.get('/client-detail', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/client-detail/client-detail.html'));
 });
 
 // Serve the main application

@@ -28,9 +28,10 @@ app.use(session({
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: process.env.NODE_ENV === 'production',
+        secure: process.env.NODE_ENV === 'production' && !process.env.DEVELOPMENT_MODE,
         httpOnly: true,
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+        maxAge: 24 * 60 * 60 * 1000, // 24 hours
+        sameSite: 'lax' // Important for HTTPS domains
     }
 }));
 
@@ -51,7 +52,7 @@ async function getAdminToken() {
     if (adminToken) return adminToken;
     
     try {
-        const response = await fetch(`${PB_URL}/api/admins/auth-with-password`, {
+        const response = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -119,13 +120,25 @@ app.post('/api/auth/login', async (req, res) => {
     try {
         const { email, password } = req.body;
         
-        const response = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
+        // Try users collection first
+        let response = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ identity: email, password })
         });
+        
+        // If users authentication fails, try _superusers
+        if (!response.ok) {
+            response = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ identity: email, password })
+            });
+        }
         
         if (!response.ok) {
             return res.status(401).json({ error: 'Invalid credentials' });

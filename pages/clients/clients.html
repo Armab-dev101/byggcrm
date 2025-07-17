@@ -17,144 +17,298 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
+    <!-- Loading State -->
+    <div id="loading-state" class="loading-state show">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p>Loading clients...</p>
+        </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="error-state" class="error-state" style="display: none;">
+        <div class="error-content">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Failed to Load Clients</h3>
+            <p id="error-message">An error occurred while loading client data.</p>
+            <button class="btn btn-primary" onclick="window.clientsPage.init()">
+                <i class="fas fa-redo"></i> Retry
+            </button>
+        </div>
+    </div>
+
     <div class="app-layout">
         <div id="menu-container"></div>
-        <main class="main-content">
-            <div class="container max-w-1400">
+        <main class="main-content" id="main-content" style="display: none;">
+            <div class="container container-center max-w-1400 p-8-8">
                 <!-- Header Section -->
-                <div class="page-header">
+                <div class="page-header mb-24">
                     <div>
-                        <h1>Clients</h1>
-                        <p class="text-gray">Manage your client relationships</p>
+                        <h1 class="fs-1-5">Clients</h1>
+                        <p class="fs-0-9 text-gray">Manage your client database and relationships</p>
                     </div>
-                    <button class="btn btn-primary" onclick="window.clientsPage.showAddClientModal()">
-                        <i class="fas fa-plus"></i> Add New Client
+                    <button class="btn btn-primary" id="new-client-btn">
+                        <i class="fas fa-plus"></i> New Client
                     </button>
                 </div>
 
-                <!-- Search and Filters -->
-                <div class="filters-section">
-                    <div class="search-container">
-                        <i class="fas fa-search"></i>
-                        <input type="text" id="search-input" placeholder="Search clients...">
+
+
+                <!-- Advanced Filter Bar -->
+                <div class="filter-card mb-12">
+                    <div class="sidebar-header">
+                        <h4 class="sidebar-title">
+                            <i class="fas fa-search sidebar-icon"></i>
+                            Search & Filter Clients
+                        </h4>
+                    </div>
+                    <!-- Separator line -->
+                    <div class="separator-line"></div>
+                    <!-- Filter bar -->
+                    <div class="filter-bar">
+                        <div class="filter-group">
+                            <label class="fs-0-85">Search</label>
+                            <div class="search-with-icon">
+                                <i class="fas fa-search"></i>
+                                <input type="text" 
+                                       id="search-input" 
+                                       placeholder="Search clients..." 
+                                       class="input">
+                            </div>
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">Status</label>
+                            <select class="input" id="status-filter">
+                                <option value="">All Status</option>
+                                <option value="new_lead">New Lead</option>
+                                <option value="inspection_requested">Inspection Requested</option>
+                                <option value="inspection_booked">Inspection Booked</option>
+                                <option value="quote_sent">Quote Sent</option>
+                                <option value="quote_accepted">Quote Accepted</option>
+                                <option value="job_completed">Job Completed</option>
+                                <option value="no_reply">No Reply</option>
+                                <option value="not_interested">Not Interested</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">Source</label>
+                            <select class="input" id="lead-source-filter">
+                                <option value="">All Sources</option>
+                                <option value="website">Website</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="google_ads">Google Ads</option>
+                                <option value="referral">Referral</option>
+                                <option value="word_of_mouth">Word of Mouth</option>
+                                <option value="cold_call">Cold Call</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">From</label>
+                            <input type="date" class="input" id="date-from-filter">
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">To</label>
+                            <input type="date" class="input" id="date-to-filter">
+                        </div>
                     </div>
                     
-                    <div class="filter-buttons">
-                        <button class="filter-btn active" data-filter="active">Active</button>
-                        <button class="filter-btn" data-filter="archived">Archived</button>
-                        <button class="filter-btn" data-filter="all">All</button>
+                    <div class="filter-actions">
+                        <div class="flex gap-8">
+                            <button class="btn btn-light" id="clear-filters-btn" style="display: none;">
+                                <i class="fas fa-times"></i> Clear
+                            </button>
+                        </div>
+                        
+                        <!-- Active Filters Display -->
+                        <div class="active-filters" id="active-filters">
+                            <!-- Filter badges will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Client Form -->
+                <div class="add-client-form" id="add-client-form" style="display: none;">
+                    <div class="sidebar-header mb-24">
+                        <h3 class="sidebar-title">
+                            <i class="fas fa-user-plus sidebar-icon"></i>
+                            Add New Client
+                        </h3>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <!-- Row 1: Name and Status -->
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-user"></i>
+                                <div class="info-content">
+                                    <div class="info-label">FULL NAME</div>
+                                    <input type="text" 
+                                           id="new-client-name" 
+                                           placeholder="e.g., John Doe" 
+                                           class="input">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-flag"></i>
+                                <div class="info-content">
+                                    <div class="info-label">STATUS</div>
+                                    <select id="new-client-status" class="input">
+                                        <option value="new_lead">New Lead</option>
+                                        <option value="inspection_requested">Inspection Requested</option>
+                                        <option value="inspection_booked">Inspection Booked</option>
+                                        <option value="quote_sent">Quote Sent</option>
+                                        <option value="quote_accepted">Quote Accepted</option>
+                                        <option value="job_completed">Job Completed</option>
+                                        <option value="no_reply">No Reply</option>
+                                        <option value="not_interested">Not Interested</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Phone and Email -->
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-phone text-green"></i>
+                                <div class="info-content">
+                                    <div class="info-label">PHONE</div>
+                                    <input type="tel" 
+                                           id="new-client-phone" 
+                                           placeholder="e.g., 91234567" 
+                                           class="input">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-envelope text-blue"></i>
+                                <div class="info-content">
+                                    <div class="info-label">EMAIL</div>
+                                    <input type="email" 
+                                           id="new-client-email" 
+                                           placeholder="e.g., john.doe@example.com" 
+                                           class="input">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Lead Source and Address -->
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-bullhorn text-orange"></i>
+                                <div class="info-content">
+                                    <div class="info-label">LEAD SOURCE</div>
+                                    <select id="new-client-lead-source" class="input">
+                                        <option value="">Select source...</option>
+                                        <option value="website">Website</option>
+                                        <option value="facebook">Facebook</option>
+                                        <option value="google_ads">Google Ads</option>
+                                        <option value="referral">Referral</option>
+                                        <option value="word_of_mouth">Word of Mouth</option>
+                                        <option value="cold_call">Cold Call</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-item">
+                            <div class="info-with-icon">
+                                <i class="info-icon fas fa-map-marker-alt text-orange"></i>
+                                <div class="info-content">
+                                    <div class="info-label">ADDRESS</div>
+                                    <input type="text" 
+                                           id="new-client-address" 
+                                           placeholder="e.g., 123 Main St, 1234 Oslo" 
+                                           class="input">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button class="btn btn-light" id="cancel-add-btn">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button class="btn btn-primary" id="save-client-btn">
+                            <i class="fas fa-save"></i> Save Client
+                        </button>
                     </div>
                 </div>
 
                 <!-- Clients Table -->
                 <div class="card">
-                    <div id="loading-state" style="display: none;">
-                        <div class="loading-spinner" style="padding: 48px;">
-                            <div class="spinner"></div>
-                            <p>Loading clients...</p>
+                    <!-- Empty State -->
+                    <div id="empty-state" class="empty-state" style="display: none;">
+                        <i class="fas fa-users"></i>
+                        <h3 class="fs-1-15 mb-8">No clients found</h3>
+                        <p class="fs-0-9 text-gray mb-24" id="empty-message">Get started by adding your first client.</p>
+                        <button class="btn btn-primary" id="add-first-client-btn">
+                            <i class="fas fa-plus"></i> Add First Client
+                        </button>
+                    </div>
+
+                    <!-- Clients List -->
+                    <div class="client-list-container" id="client-list-container" style="display: none;">
+                        <!-- Header -->
+                        <div class="client-list-header client-grid">
+                            <div class="client-col-name" data-sort="name">
+                                Name <i class="fas fa-sort" id="sort-name"></i>
+                            </div>
+                            <div class="client-col-status" data-sort="status">
+                                Status <i class="fas fa-sort" id="sort-status"></i>
+                            </div>
+                            <div class="client-col-source" data-sort="lead_source">
+                                Source <i class="fas fa-sort" id="sort-source"></i>
+                            </div>
+                            <div class="client-col-address" data-sort="address">
+                                Address <i class="fas fa-sort" id="sort-address"></i>
+                            </div>
+                            <div class="client-col-email" data-sort="created">
+                                Created <i class="fas fa-sort" id="sort-created"></i>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <div id="clients-table-container" style="display: none;">
-                        <table class="clients-table">
-                            <thead>
-                                <tr>
-                                    <th>Name</th>
-                                    <th>Email</th>
-                                    <th>Phone</th>
-                                    <th>Company</th>
-                                    <th>Created</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="clients-tbody">
-                                <!-- Clients will be rendered here -->
-                            </tbody>
-                        </table>
-                    </div>
-                    
-                    <div id="empty-state" style="display: none;">
-                        <div class="empty-state">
-                            <i class="fas fa-users"></i>
-                            <h3>No clients found</h3>
-                            <p>Start by adding your first client</p>
-                            <button class="btn btn-primary" onclick="window.clientsPage.showAddClientModal()">
-                                <i class="fas fa-plus"></i> Add Client
-                            </button>
+                        <!-- Client Rows -->
+                        <div class="client-list-body" id="client-list-body">
+                            <!-- Client rows will be inserted here -->
                         </div>
                     </div>
                 </div>
 
-                <!-- Pagination -->
-                <div id="pagination" class="pagination" style="display: none;">
-                    <button id="prev-page" class="pagination-btn" onclick="window.clientsPage.previousPage()">
-                        <i class="fas fa-chevron-left"></i> Previous
-                    </button>
-                    <span id="page-info" class="page-info">Page 1 of 1</span>
-                    <button id="next-page" class="pagination-btn" onclick="window.clientsPage.nextPage()">
-                        Next <i class="fas fa-chevron-right"></i>
-                    </button>
+                <!-- Status Picker (hidden by default) -->
+                <div class="client-status-picker" id="status-picker" style="display: none;">
+                    <div class="status-picker-container">
+                        <div class="status-picker-grid">
+                            <div class="status-badge status-new-lead" data-status="new_lead">New Lead</div>
+                            <div class="status-badge status-inspection-requested" data-status="inspection_requested">Inspection Requested</div>
+                            <div class="status-badge status-inspection-booked" data-status="inspection_booked">Inspection Booked</div>
+                            <div class="status-badge status-quote-sent" data-status="quote_sent">Quote Sent</div>
+                            <div class="status-badge status-quote-accepted" data-status="quote_accepted">Quote Accepted</div>
+                            <div class="status-badge status-job-completed" data-status="job_completed">Job Completed</div>
+                            <div class="status-badge status-no-reply" data-status="no_reply">No Reply</div>
+                            <div class="status-badge status-not-interested" data-status="not_interested">Not Interested</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Summary -->
+                <div class="mt-16" id="results-summary" style="display: none;">
+                    <p class="fs-0-9 text-gray" style="text-align: center;" id="results-text">
+                        <!-- Results text will be inserted here -->
+                    </p>
                 </div>
             </div>
         </main>
     </div>
 
-    <!-- Add/Edit Client Modal -->
-    <div id="client-modal" class="modal-overlay" style="display: none;">
-        <div class="modal">
-            <div class="modal-header">
-                <h3 class="modal-title" id="modal-title">Add New Client</h3>
-                <button class="modal-close" onclick="window.clientsPage.hideModal()">×</button>
-            </div>
-            
-            <form id="client-form">
-                <div class="form-group">
-                    <label for="client-name">Name *</label>
-                    <input type="text" id="client-name" name="name" required>
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="client-email">Email</label>
-                        <input type="email" id="client-email" name="email">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="client-phone">Phone</label>
-                        <input type="tel" id="client-phone" name="phone">
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="client-company">Company</label>
-                    <input type="text" id="client-company" name="company">
-                </div>
-                
-                <div class="form-group">
-                    <label for="client-address">Address</label>
-                    <textarea id="client-address" name="address" rows="3"></textarea>
-                </div>
-                
-                <div class="form-group">
-                    <label for="client-notes">Notes</label>
-                    <textarea id="client-notes" name="notes" rows="3"></textarea>
-                </div>
-                
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="window.clientsPage.hideModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary">
-                        <span id="submit-text">Add Client</span>
-                        <span id="submit-loading" style="display: none;">
-                            <i class="fas fa-spinner fa-spin"></i> Saving...
-                        </span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <script src="/shared/js/api-client.js"></script>
+    <!-- Scripts -->
     <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/api-client.js"></script>
     <script src="/shared/js/utils.js"></script>
     <script src="/shared/js/menu.js"></script>
     <script src="/pages/clients/clients.js"></script>

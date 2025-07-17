@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clients - Handwork CRM</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <!-- Libs -->
+    <script src="https://cdn.jsdelivr.net/npm/pocketbase@latest/dist/pocketbase.umd.js"></script>
+    
+    <!-- Alpine.js (defer ensures it runs after DOM is parsed) -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+    <!-- App scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/menu-loader.js"></script>
+    <script src="js/currency.js"></script>
+    <script src="js/clients.js"></script>
+</head>
+<body x-data="clientsApp()" x-init="init()">
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-800 p-8-8">
+                <!-- Header Section -->
+                <div class="mb-24">
+                    <h1 class="fs-1-5">Clients</h1>
+                    <p class="fs-0-9 text-gray">Manage your client database and relationships</p>
+                </div>
+
+                <!-- Search and Actions -->
+                <div class="mb-24">
+                    <div class="flex gap-16 mb-16" style="align-items: center;">
+                        <button class="btn btn-dark" @click="toggleAddForm()">
+                            <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                            New Client
+                        </button>
+                        <button class="btn btn-light" @click="window.location.href='archived-clients.html'">
+                            <i class="fas fa-archive" style="margin-right: 8px;"></i>
+                            Archived
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Advanced Filter Bar -->
+                <div class="filter-card mb-12">
+                    <div class="sidebar-header">
+                        <h4 class="sidebar-title">
+                            <i class="fas fa-search" style="margin-right: 8px;"></i>
+                            Search & Filter Clients
+                        </h4>
+                    </div>
+                    <!-- Separator line -->
+                    <div class="separator-line"></div>
+                    <!-- Filterbar -->
+                    <div class="flex filter-bar" style="flex-wrap: nowrap; align-items: flex-end; margin-top: 0; margin-bottom: 16px; gap: 16px; justify-content: space-between;">
+                        <div class="filter-group" style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;">
+                            <label class="fs-0-85" style="color: var(--text-gray); font-weight: 500; margin-bottom: 0;">Search</label>
+                            <div style="position: relative;">
+                                <i class="fas fa-search" style="position: absolute; left: 10px; top: 8px; font-size: 0.9em; color: var(--text-gray);"></i>
+                                <input type="text" placeholder="Search clients..." class="input" x-model.debounce.300ms="search" style="padding: 6px 10px 6px 28px; height: 32px; font-size: 0.9em; width: 100%;">
+                            </div>
+                        </div>
+                        <div class="filter-group" style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;">
+                            <label class="fs-0-85" style="color: var(--text-gray); font-weight: 500; margin-bottom: 0;">Status</label>
+                            <select class="input" style="padding: 6px 10px; height: 32px; font-size: 0.9em;" x-model="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="new_lead">New Lead</option>
+                                <option value="inspection_requested">Inspection Requested</option>
+                                <option value="inspection_booked">Inspection Booked</option>
+                                <option value="quote_sent">Quote Sent</option>
+                                <option value="quote_accepted">Quote Accepted</option>
+                                <option value="job_completed">Job Completed</option>
+                                <option value="no_reply">No Reply</option>
+                                <option value="not_interested">Not Interested</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;">
+                            <label class="fs-0-85" style="color: var(--text-gray); font-weight: 500; margin-bottom: 0;">Source</label>
+                            <select class="input" style="padding: 6px 10px; height: 32px; font-size: 0.9em;" x-model="leadSourceFilter">
+                                <option value="">All Sources</option>
+                                <option value="website">Website</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="google_ads">Google Ads</option>
+                                <option value="referral">Referral</option>
+                                <option value="word_of_mouth">Word of Mouth</option>
+                                <option value="cold_call">Cold Call</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;">
+                            <label class="fs-0-85" style="color: var(--text-gray); font-weight: 500; margin-bottom: 0;">From</label>
+                            <input type="date" class="input" style="padding: 6px 10px; height: 32px; font-size: 0.9em;" x-model="dateFromFilter">
+                        </div>
+                        <div class="filter-group" style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;">
+                            <label class="fs-0-85" style="color: var(--text-gray); font-weight: 500; margin-bottom: 0;">To</label>
+                            <input type="date" class="input" style="padding: 6px 10px; height: 32px; font-size: 0.9em;" x-model="dateToFilter">
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-8" style="justify-content: space-between; align-items: center;">
+                        <div class="flex gap-8">
+                            <button class="btn btn-light" style="padding: 6px 12px; font-size: 0.8rem;" @click="clearFilters" x-show="hasActiveFilters">
+                                <i class="fas fa-times" style="margin-right: 4px;"></i>
+                                Clear
+                            </button>
+                        </div>
+                        
+                        <!-- Active Filters Display -->
+                        <div x-show="hasActiveFilters" class="flex gap-8">
+                            <span x-show="statusFilter" class="status-badge" style="background: var(--light-purple); color: white; font-size: 0.7rem;">
+                                <i class="fas fa-flag" style="margin-right: 4px;"></i>
+                                <span x-text="getStatusLabel(statusFilter)"></span>
+                                <i class="fas fa-times" style="margin-left: 4px; cursor: pointer;" @click="statusFilter = ''"></i>
+                            </span>
+                            <span x-show="leadSourceFilter" class="status-badge" style="background: var(--dark-purple); color: white; font-size: 0.7rem;">
+                                <i class="fas fa-bullhorn" style="margin-right: 4px;"></i>
+                                <span x-text="getLeadSourceLabel(leadSourceFilter)"></span>
+                                <i class="fas fa-times" style="margin-left: 4px; cursor: pointer;" @click="leadSourceFilter = ''"></i>
+                            </span>
+                            <span x-show="dateFromFilter || dateToFilter" class="status-badge" style="background: var(--text-gray); color: white; font-size: 0.7rem;">
+                                <i class="fas fa-calendar" style="margin-right: 4px;"></i>
+                                <span x-text="formatDateRange(dateFromFilter, dateToFilter)"></span>
+                                <i class="fas fa-times" style="margin-left: 4px; cursor: pointer;" @click="dateFromFilter = ''; dateToFilter = ''"></i>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Client Form -->
+                <div x-show="isAdding" class="card mb-24" x-transition>
+                    <div style="padding: 24px;">
+                        <div class="sidebar-header mb-24">
+                            <h3 class="sidebar-title">
+                                <i class="fas fa-user-plus sidebar-icon"></i>
+                                Add New Client
+                            </h3>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                            <!-- Row 1: Name and Status -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-user"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">FULL NAME</div>
+                                        <input type="text" 
+                                               x-model="newClient.name" 
+                                               placeholder="e.g., John Doe" 
+                                               class="input" 
+                                               style="margin-top: 8px; width: 100%;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-flag"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">STATUS</div>
+                                        <select x-model="newClient.status" 
+                                                class="input" 
+                                                style="margin-top: 8px; width: 100%;">
+                                            <option value="new_lead">New Lead</option>
+                                            <option value="inspection_requested">Inspection Requested</option>
+                                            <option value="inspection_booked">Inspection Booked</option>
+                                            <option value="quote_sent">Quote Sent</option>
+                                            <option value="quote_accepted">Quote Accepted</option>
+                                            <option value="job_completed">Job Completed</option>
+                                            <option value="no_reply">No Reply</option>
+                                            <option value="not_interested">Not Interested</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Row 2: Phone and Email -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-phone text-green"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">PHONE</div>
+                                        <input type="tel" 
+                                               x-model="newClient.phone" 
+                                               placeholder="e.g., 91234567" 
+                                               class="input" 
+                                               style="margin-top: 8px; width: 100%;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-envelope text-blue"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">EMAIL</div>
+                                        <input type="email" 
+                                               x-model="newClient.email" 
+                                               placeholder="e.g., john.doe@example.com" 
+                                               class="input" 
+                                               style="margin-top: 8px; width: 100%;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Row 3: Lead Source and Address -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-bullhorn text-orange"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">LEAD SOURCE</div>
+                                        <select x-model="newClient.leadSource" 
+                                                class="input" 
+                                                style="margin-top: 8px; width: 100%;">
+                                            <option value="">Select source...</option>
+                                            <option value="website">Website</option>
+                                            <option value="facebook">Facebook</option>
+                                            <option value="google_ads">Google Ads</option>
+                                            <option value="referral">Referral</option>
+                                            <option value="word_of_mouth">Word of Mouth</option>
+                                            <option value="cold_call">Cold Call</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-map-marker-alt text-orange"></i>
+                                    <div class="info-content" style="width: 100%;">
+                                        <div class="info-label">ADDRESS</div>
+                                        <input type="text" 
+                                               x-model="newClient.address" 
+                                               placeholder="e.g., 123 Main St, 1234 Oslo" 
+                                               class="input" 
+                                               style="margin-top: 8px; width: 100%;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-16 mt-24" style="justify-content: flex-end;">
+                            <button class="btn btn-light" @click="cancelAdd">
+                                <i class="fas fa-times" style="margin-right: 8px;"></i>
+                                Cancel
+                            </button>
+                            <button class="btn btn-dark" @click="saveNewClient">
+                                <i class="fas fa-save" style="margin-right: 8px;"></i>
+                                Save Client
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clients Table -->
+                <div class="card">
+                    <!-- Empty State -->
+                    <template x-if="filteredClients.length === 0 && !isAdding">
+                        <div style="padding: 48px 24px; text-align: center;">
+                            <div style="color: var(--text-gray); font-size: 3rem; margin-bottom: 16px;">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h3 class="fs-1-15 mb-8">No clients found</h3>
+                            <p class="fs-0-9 text-gray mb-24" x-text="search ? 'No clients match your search criteria.' : 'Get started by adding your first client.'"></p>
+                            <button class="btn btn-dark" @click="toggleAddForm()" x-show="!search">
+                                <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                                Add First Client
+                            </button>
+                        </div>
+                    </template>
+
+                    <!-- Clients List -->
+                    <template x-if="filteredClients.length > 0">
+                        <div class="client-list-container">
+                            <!-- Header -->
+                            <div class="client-list-header client-grid">
+                                <div class="client-col-name" @click="sortBy('name')" style="cursor: pointer;">
+                                    Name
+                                    <i class="fas" :class="getSortIcon('name')" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                                </div>
+                                <div class="client-col-status" @click="sortBy('status')" style="cursor: pointer;">
+                                    Status
+                                    <i class="fas" :class="getSortIcon('status')" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                                </div>
+                                <div class="client-col-source" @click="sortBy('leadSource')" style="cursor: pointer;">
+                                    Source
+                                    <i class="fas" :class="getSortIcon('leadSource')" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                                </div>
+                                <div class="client-col-address" @click="sortBy('address')" style="cursor: pointer;">
+                                    Address
+                                    <i class="fas" :class="getSortIcon('address')" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                                </div>
+                                <div class="client-col-email" @click="sortBy('created')" style="cursor: pointer;">
+                                    Created
+                                    <i class="fas" :class="getSortIcon('created')" style="margin-left: 8px; font-size: 0.8rem;"></i>
+                                </div>
+                            </div>
+                            <!-- Client Rows -->
+                            <div class="client-list-body">
+                                <template x-for="client in filteredClients" :key="client.id">
+                                    <div class="client-item-group">
+                                        <div class="client-list-row client-grid" @click="openCustomerPage(client.id)">
+                                            <div class="client-col-name">
+                                                <div class="fs-0-9" x-text="client.name"></div>
+                                            </div>
+                                            <div class="client-col-status">
+                                                <span class="status-badge" :class="getStatusClass(client.status)" 
+                                                      x-text="getStatusLabel(client.status)" 
+                                                      @click.stop="toggleStatusPicker(client.id)"></span>
+                                            </div>
+                                            <div class="client-col-source">
+                                                <div class="fs-0-9 text-gray" x-text="getLeadSourceLabel(client.lead_source) || '-'"></div>
+                                            </div>
+                                            <div class="client-col-address">
+                                                <div class="fs-0-9 text-gray" x-text="client.address || '-'"></div>
+                                            </div>
+                                            <div class="client-col-email">
+                                                <div class="fs-0-9 text-gray" x-text="formatDate(client.created)"></div>
+                                            </div>
+                                        </div>
+                                        <!-- Inline Status Picker -->
+                                        <div x-show="statusPickerClientId === client.id" class="client-status-picker" x-transition>
+                                            <div class="status-picker-container">
+                                                <div class="status-picker-grid">
+                                                    <div class="status-badge status-new-lead" :class="{ active: client.status === 'new_lead' }" 
+                                                         @click="updateClientStatus(client.id, 'new_lead')">New Lead</div>
+                                                    <div class="status-badge status-inspection-requested" :class="{ active: client.status === 'inspection_requested' }" 
+                                                         @click="updateClientStatus(client.id, 'inspection_requested')">Inspection Requested</div>
+                                                    <div class="status-badge status-inspection-booked" :class="{ active: client.status === 'inspection_booked' }" 
+                                                         @click="updateClientStatus(client.id, 'inspection_booked')">Inspection Booked</div>
+                                                    <div class="status-badge status-quote-sent" :class="{ active: client.status === 'quote_sent' }" 
+                                                         @click="updateClientStatus(client.id, 'quote_sent')">Quote Sent</div>
+                                                    <div class="status-badge status-quote-accepted" :class="{ active: client.status === 'quote_accepted' }" 
+                                                         @click="updateClientStatus(client.id, 'quote_accepted')">Quote Accepted</div>
+                                                    <div class="status-badge status-job-completed" :class="{ active: client.status === 'job_completed' }" 
+                                                         @click="updateClientStatus(client.id, 'job_completed')">Job Completed</div>
+                                                    <div class="status-badge status-no-reply" :class="{ active: client.status === 'no_reply' }" 
+                                                         @click="updateClientStatus(client.id, 'no_reply')">No Reply</div>
+                                                    <div class="status-badge status-not-interested" :class="{ active: client.status === 'not_interested' }" 
+                                                         @click="updateClientStatus(client.id, 'not_interested')">Not Interested</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Results Summary -->
+                <div x-show="filteredClients.length > 0" class="mt-16">
+                    <p class="fs-0-9 text-gray" style="text-align: center;">
+                        Showing <span x-text="filteredClients.length"></span> of <span x-text="clients.length"></span> clients
+                        <span x-show="search || hasActiveFilters" x-text="' with active filters'"></span>
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html> 

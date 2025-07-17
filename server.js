@@ -24,11 +24,12 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
 
-// Session configuration - Production ready
+// Session configuration - Production ready with session persistence fix
 app.use(session({
     secret: process.env.SESSION_SECRET || 'your-secret-key-change-this-in-production',
     resave: false, // Don't force save unchanged sessions
-    saveUninitialized: false, // Only create sessions when data is stored
+    saveUninitialized: true, // Create sessions for all requests to fix session persistence
+    rolling: true, // Reset maxAge on each request
     cookie: {
         secure: process.env.NODE_ENV === 'production', // HTTPS only in production
         httpOnly: true, // Prevent XSS
@@ -68,6 +69,11 @@ async function getAdminToken() {
     if (adminToken) return adminToken;
     
     try {
+        console.log('🔐 Attempting admin auth:');
+        console.log('  - PB_URL:', PB_URL);
+        console.log('  - ADMIN_EMAIL:', ADMIN_EMAIL);
+        console.log('  - Password length:', ADMIN_PASSWORD?.length || 0);
+        
         const response = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
             method: 'POST',
             headers: {
@@ -79,14 +85,43 @@ async function getAdminToken() {
             })
         });
         
+        console.log('🔐 Admin auth response:', response.status, response.statusText);
+        
         if (!response.ok) {
+            const errorText = await response.text();
+            console.log('🔐 Admin auth error details:', errorText);
+            
+            // Try regular users collection as fallback
+            console.log('🔄 Trying regular users collection as fallback...');
+            try {
+                const userResponse = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        identity: ADMIN_EMAIL,
+                        password: ADMIN_PASSWORD
+                    })
+                });
+                
+                if (userResponse.ok) {
+                    const userData = await userResponse.json();
+                    adminToken = userData.token;
+                    console.log('✅ Admin auth successful via users collection');
+                    return adminToken;
+                }
+            } catch (fallbackError) {
+                console.log('❌ Fallback auth also failed:', fallbackError.message);
+            }
+            
             // In development, log the error but don't fail completely
             if (process.env.NODE_ENV === 'development') {
                 console.warn(`⚠️  PocketBase admin auth failed: ${response.status}`);
                 console.warn('   Frontend will work, but backend API calls will fail');
                 return null; // Return null instead of throwing
             }
-            throw new Error('Failed to authenticate with PocketBase');
+            throw new Error(`Failed to authenticate with PocketBase: ${response.status} - ${errorText}`);
         }
         
         const data = await response.json();
@@ -232,8 +267,24 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
-    req.session.destroy();
-    res.json({ message: 'Logged out successfully' });
+    console.log('🚪 Logout request - SessionID:', req.sessionID);
+    
+    // Clear auth cookie
+    res.clearCookie('authToken', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax'
+    });
+    
+    // Destroy session
+    req.session.destroy((err) => {
+        if (err) {
+            console.error('❌ Session destroy error:', err);
+            return res.status(500).json({ error: 'Logout failed' });
+        }
+        console.log('✅ Session destroyed and cookie cleared');
+        res.json({ message: 'Logged out successfully' });
+    });
 });
 
 // Debug endpoint to check environment and session

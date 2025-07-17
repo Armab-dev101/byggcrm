@@ -17,29 +17,35 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
-    <!-- Loading State -->
-    <div id="loading-state" class="loading-state show">
-        <div class="loading-content">
-            <div class="loading-spinner"></div>
-            <p>Loading clients...</p>
-        </div>
-    </div>
-
-    <!-- Error State -->
-    <div id="error-state" class="error-state" style="display: none;">
-        <div class="error-content">
-            <i class="fas fa-exclamation-triangle"></i>
-            <h3>Failed to Load Clients</h3>
-            <p id="error-message">An error occurred while loading client data.</p>
-            <button class="btn btn-primary" onclick="window.clientsPage.init()">
-                <i class="fas fa-redo"></i> Retry
-            </button>
-        </div>
-    </div>
-
     <div class="app-layout">
         <div id="menu-container"></div>
-        <main class="main-content" id="main-content" style="display: none;">
+        <main class="main-content">
+            <!-- Loading State -->
+            <div id="loading-state" class="loading-overlay show">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading clients...</p>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" style="display: none;">
+                <div class="error-state">
+                    <div class="card">
+                        <div style="text-align: center; padding: 32px;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                            <h3>Failed to Load Clients</h3>
+                            <p class="text-gray" id="error-message">An error occurred while loading client data.</p>
+                            <button class="btn btn-primary" onclick="window.clientsPage.init()" style="margin-top: 16px;">
+                                <i class="fas fa-redo"></i> Retry
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div id="main-content" style="display: none;">
             <div class="container container-center max-w-1400 p-8-8">
                 <!-- Header Section -->
                 <div class="page-header mb-24">
@@ -74,8 +80,8 @@
                                        id="search-input" 
                                        placeholder="Search clients..." 
                                        class="input">
-                            </div>
-                        </div>
+                    </div>
+                </div>
                         <div class="filter-group">
                             <label class="fs-0-85">Status</label>
                             <select class="input" id="status-filter">
@@ -180,9 +186,9 @@
                                            id="new-client-phone" 
                                            placeholder="e.g., 91234567" 
                                            class="input">
-                                </div>
-                            </div>
-                        </div>
+                </div>
+            </div>
+    </div>
 
                         <div class="info-item">
                             <div class="info-with-icon">
@@ -195,8 +201,8 @@
                                            class="input">
                                 </div>
                             </div>
-                        </div>
-
+            </div>
+            
                         <!-- Row 3: Lead Source and Address -->
                         <div class="info-item">
                             <div class="info-with-icon">
@@ -215,8 +221,8 @@
                                     </select>
                                 </div>
                             </div>
-                        </div>
-
+                </div>
+                
                         <div class="info-item">
                             <div class="info-with-icon">
                                 <i class="info-icon fas fa-map-marker-alt text-orange"></i>
@@ -230,7 +236,7 @@
                             </div>
                         </div>
                     </div>
-
+                    
                     <div class="modal-footer">
                         <button class="btn btn-light" id="cancel-add-btn">
                             <i class="fas fa-times"></i> Cancel
@@ -240,7 +246,7 @@
                         </button>
                     </div>
                 </div>
-
+                
                 <!-- Clients Table -->
                 <div class="card">
                     <!-- Empty State -->
@@ -251,8 +257,8 @@
                         <button class="btn btn-primary" id="add-first-client-btn">
                             <i class="fas fa-plus"></i> Add First Client
                         </button>
-                    </div>
-
+                </div>
+                
                     <!-- Clients List -->
                     <div class="client-list-container" id="client-list-container" style="display: none;">
                         <!-- Header -->
@@ -279,7 +285,7 @@
                         </div>
                     </div>
                 </div>
-
+                
                 <!-- Status Picker (hidden by default) -->
                 <div class="client-status-picker" id="status-picker" style="display: none;">
                     <div class="status-picker-container">
@@ -295,7 +301,7 @@
                         </div>
                     </div>
                 </div>
-
+                
                 <!-- Results Summary -->
                 <div class="mt-16" id="results-summary" style="display: none;">
                     <p class="fs-0-9 text-gray" style="text-align: center;" id="results-text">
@@ -307,8 +313,8 @@
     </div>
 
     <!-- Scripts -->
-    <script src="/shared/js/auth.js"></script>
     <script src="/shared/js/api-client.js"></script>
+    <script src="/shared/js/auth.js"></script>
     <script src="/shared/js/utils.js"></script>
     <script src="/shared/js/menu.js"></script>
     <script src="/pages/clients/clients.js"></script>

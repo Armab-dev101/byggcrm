@@ -50,8 +50,7 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            this.hideLoading();
-            this.showMainContent();
+            this.showContent();
         } catch (error) {
             console.error('Failed to initialize clients page:', error);
             
@@ -61,8 +60,7 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            this.hideLoading();
-            this.showMainContent();
+            this.showContent();
             
             // Show error notification but don't break the page
             Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
@@ -110,6 +108,9 @@ class ClientsPage {
                 company: companyId
             };
             
+            // Debug logging to check if lead_source is included
+            console.log('Saving client with data:', clientData);
+            
             await window.apiClient.createRecord('clients', clientData);
             
             // Reset form and refresh data
@@ -154,21 +155,22 @@ class ClientsPage {
     // ========================================
     
     showLoading() {
-        this.loadingState.classList.add('show');
-    }
-    
-    hideLoading() {
-        this.loadingState.classList.remove('show');
-    }
-    
-    showMainContent() {
-        this.mainContent.style.display = 'block';
+        this.loadingState.style.display = 'flex';
+        this.errorState.style.display = 'none';
+        this.mainContent.style.display = 'none';
     }
     
     showError(message) {
-        this.errorMessage.textContent = message;
+        this.loadingState.style.display = 'none';
         this.errorState.style.display = 'block';
-        this.loadingState.classList.remove('show');
+        this.mainContent.style.display = 'none';
+        this.errorMessage.textContent = message;
+    }
+    
+    showContent() {
+        this.loadingState.style.display = 'none';
+        this.errorState.style.display = 'none';
+        this.mainContent.style.display = 'block';
     }
     
 

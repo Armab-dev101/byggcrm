@@ -21,26 +21,205 @@
     <div class="app-layout">
         <div id="menu-container"></div>
         <main class="main-content">
-            <!-- Main Content -->
-                <div class="container container-center max-w-1400 p-8-8">
-                    <div class="page-header">
-                        <div>
-                            <h1>Quotes</h1>
-                            <p class="text-gray">Manage your quotes and proposals</p>
-                        </div>
-                        <button class="btn btn-primary">
-                            <i class="fas fa-plus"></i> New Quote
-                        </button>
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Page Header -->
+                <div class="page-header mb-24">
+                    <div>
+                        <h1 class="fs-1-5">Quotes</h1>
+                        <p class="fs-0-9 text-gray">Manage your quotes and proposals</p>
                     </div>
-                    
-                    <div class="card">
-                        <div class="empty-state">
-                            <i class="fas fa-file-invoice"></i>
-                            <h3>Quotes Coming Soon</h3>
-                            <p>This feature is under development</p>
+                    <button class="btn btn-dark" id="create-quote-btn">
+                        <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                        New Quote
+                    </button>
+                </div>
+
+                <!-- Quote Summary Statistics -->
+                <div class="card mb-24">
+                    <div style="padding: 24px;">
+                        <div class="sidebar-header mb-24">
+                            <h3 class="sidebar-title">
+                                <i class="fas fa-chart-bar sidebar-icon"></i>
+                                Quote Summary
+                            </h3>
+                        </div>
+                        
+                        <div class="summary-grid">
+                            <!-- Draft Quotes -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-file-alt text-blue"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">DRAFT</div>
+                                        <div class="info-value">
+                                            <div class="fs-1-15" id="draft-count" style="font-weight: 600;">0</div>
+                                            <div class="fs-0-9 text-gray" id="draft-sum">kr 0,00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Sent Quotes -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-paper-plane text-orange"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">SENT</div>
+                                        <div class="info-value">
+                                            <div class="fs-1-15" id="sent-count" style="font-weight: 600;">0</div>
+                                            <div class="fs-0-9 text-gray" id="sent-sum">kr 0,00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Viewed Quotes -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-eye text-gray"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">VIEWED</div>
+                                        <div class="info-value">
+                                            <div class="fs-1-15" id="viewed-count" style="font-weight: 600;">0</div>
+                                            <div class="fs-0-9 text-gray" id="viewed-sum">kr 0,00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Accepted Quotes -->
+                            <div class="info-item">
+                                <div class="info-with-icon">
+                                    <i class="info-icon fas fa-check-circle text-green"></i>
+                                    <div class="info-content">
+                                        <div class="info-label">ACCEPTED</div>
+                                        <div class="info-value">
+                                            <div class="fs-1-15" id="accepted-count" style="font-weight: 600;">0</div>
+                                            <div class="fs-0-9 text-gray" id="accepted-sum">kr 0,00</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Advanced Filter Bar -->
+                <div class="filter-card mb-12">
+                    <div class="sidebar-header">
+                        <h4 class="sidebar-title">
+                            <i class="fas fa-search" style="margin-right: 8px;"></i>
+                            Search & Filter Quotes
+                        </h4>
+                    </div>
+                    <div class="separator-line"></div>
+                    <div class="filter-bar">
+                        <!-- Search Field -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Search</label>
+                            <input type="text" placeholder="Search quotes..." id="search-input">
+                        </div>
+                        
+                        <!-- Status Filter -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Status</label>
+                            <select id="status-filter">
+                                <option value="">All Status</option>
+                                <option value="draft">Draft</option>
+                                <option value="sent">Sent</option>
+                                <option value="accepted">Accepted</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Viewed Filter -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Viewed</label>
+                            <select id="viewed-filter">
+                                <option value="">All</option>
+                                <option value="viewed">Viewed</option>
+                                <option value="not_viewed">Not viewed</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Date Range Filters -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">From</label>
+                            <input type="date" id="date-from-filter">
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">To</label>
+                            <input type="date" id="date-to-filter">
+                        </div>
+                    </div>
+                    
+                    <!-- Active Filters Display -->
+                    <div id="active-filters" class="active-filters" style="display: none;">
+                        <span id="status-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-flag"></i>
+                            <span id="status-label"></span>
+                            <i class="fas fa-times" id="clear-status"></i>
+                        </span>
+                        <span id="viewed-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-eye"></i>
+                            <span id="viewed-label"></span>
+                            <i class="fas fa-times" id="clear-viewed"></i>
+                        </span>
+                        <span id="date-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-calendar"></i>
+                            <span id="date-label"></span>
+                            <i class="fas fa-times" id="clear-date"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Quotes Table -->
+                <div class="card">
+                    <div class="quote-list-container">
+                        <!-- Header -->
+                        <div class="quote-list-header quote-grid">
+                            <div class="sortable-header" data-sort="title">
+                                Title
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="client">
+                                Client
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="status">
+                                Status
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="amount">
+                                Amount
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="date">
+                                Date
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div>Actions</div>
+                        </div>
+                        
+                        <!-- Rows -->
+                        <div class="quote-list-body" id="quotes-table-body">
+                            <!-- Quotes will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="card" style="display: none;">
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice"></i>
+                        <h3>No Quotes Found</h3>
+                        <p>Create your first quote to get started</p>
+                        <button class="btn btn-primary" id="create-first-quote">
+                            <i class="fas fa-plus"></i> Create Quote
+                        </button>
+                    </div>
+                </div>
+            </div>
         </main>
     </div>
 

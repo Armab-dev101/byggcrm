@@ -27,6 +27,9 @@
   --gray-light: #BBBBBB;
   --gray-bg: #f4f4f4;
   --card-border: #2B2A32;
+  --text-primary: #FFFFFF;
+  --input-bg: #1E1E1E;
+  --table-header-bg: #2B2A32;
   
   /* Spacing */
   --spacing-xs: 4px;
@@ -74,6 +77,9 @@
   --gray-light: #555555;
   --gray-bg: #F8F9FA;
   --card-border: #E5E7EB;
+  --text-primary: #1A1A1A;
+  --input-bg: #FFFFFF;
+  --table-header-bg: #F8F9FA;
   
   /* Status badge colors for light mode */
   --status-new-lead-bg: #1E40AF;

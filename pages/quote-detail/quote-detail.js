@@ -45,9 +45,14 @@ class QuoteDetailPage {
     
     async init() {
         try {
-            // Get quote ID from URL
-            const urlParams = new URLSearchParams(window.location.search);
-            this.quoteId = urlParams.get('id');
+            // Get quote ID from URL path (clean URLs)
+            const pathParts = window.location.pathname.split('/');
+            this.quoteId = pathParts[pathParts.length - 1] || null;
+            
+            // If the last part is empty or 'quote-detail', it's a new quote
+            if (!this.quoteId || this.quoteId === 'quote-detail') {
+                this.quoteId = null;
+            }
             
             // Set default dates
             this.setDefaultDates();
@@ -196,7 +201,7 @@ class QuoteDetailPage {
     
     async fetchClients() {
         try {
-            const response = await apiClient.get('/api/collections/clients/records', {
+            const response = await window.apiClient.getRecords('clients', {
                 sort: 'name',
                 filter: 'status != "archived"'
             });
@@ -211,7 +216,7 @@ class QuoteDetailPage {
     
     async fetchProducts() {
         try {
-            const response = await apiClient.get('/api/collections/products/records', {
+            const response = await window.apiClient.getRecords('products', {
                 sort: 'name'
             });
             
@@ -225,7 +230,7 @@ class QuoteDetailPage {
     
     async fetchQuote() {
         try {
-            const quote = await apiClient.getById('quotes', this.quoteId, {
+            const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
                 expand: 'client,lineItems,attachments'
             });
             
@@ -246,7 +251,7 @@ class QuoteDetailPage {
     async generateQuoteNumber() {
         try {
             // Get the latest quote number
-            const response = await apiClient.get('/api/collections/quotes/records', {
+            const response = await window.apiClient.getRecords('quotes', {
                 sort: '-created',
                 perPage: 1
             });
@@ -820,15 +825,15 @@ class QuoteDetailPage {
             let savedQuote;
             if (this.quoteId) {
                 // Update existing quote
-                savedQuote = await apiClient.update('quotes', this.quoteId, quoteData);
+                savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
             } else {
                 // Create new quote
-                savedQuote = await apiClient.create('quotes', quoteData);
+                savedQuote = await window.apiClient.createRecord('quotes', quoteData);
                 this.quoteId = savedQuote.id;
                 this.quote = savedQuote;
                 
-                // Update URL without refresh
-                const newUrl = `${window.location.pathname}?id=${this.quoteId}`;
+                // Update URL without refresh (clean URLs)
+                const newUrl = `/quote-detail/${this.quoteId}/`;
                 window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
                 
                 // Show delete button
@@ -884,12 +889,12 @@ class QuoteDetailPage {
         
         // Delete existing line items
         try {
-            const existingItems = await apiClient.get('/api/collections/quote_line_items/records', {
+            const existingItems = await window.apiClient.getRecords('quote_line_items', {
                 filter: `quote = "${this.quoteId}"`
             });
             
             for (const item of existingItems.items || []) {
-                await apiClient.delete('quote_line_items', item.id);
+                await window.apiClient.deleteRecord('quote_line_items', item.id);
             }
         } catch (error) {
             console.error('Error deleting existing line items:', error);
@@ -898,7 +903,7 @@ class QuoteDetailPage {
         // Create new line items
         for (const item of this.lineItems) {
             try {
-                await apiClient.create('quote_line_items', {
+                await window.apiClient.createRecord('quote_line_items', {
                     quote: this.quoteId,
                     name: item.name,
                     description: item.description,
@@ -928,7 +933,7 @@ class QuoteDetailPage {
                     formData.append('file', attachment.file);
                     formData.append('name', attachment.name);
                     
-                    await apiClient.create('quote_attachments', formData);
+                    await window.apiClient.createRecord('quote_attachments', formData);
                     attachment.uploaded = true;
                     
                 } catch (error) {
@@ -946,10 +951,10 @@ class QuoteDetailPage {
         }
         
         try {
-            await apiClient.delete('quotes', this.quoteId);
+            await window.apiClient.deleteRecord('quotes', this.quoteId);
             
             // Redirect to quotes list
-            window.location.href = '/pages/quotes/quotes.html';
+            window.location.href = '/quotes/';
             
         } catch (error) {
             console.error('Error deleting quote:', error);
@@ -959,7 +964,7 @@ class QuoteDetailPage {
     
     cancelQuote() {
         if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
-            window.location.href = '/pages/quotes/quotes.html';
+            window.location.href = '/quotes/';
         }
     }
     
@@ -1094,7 +1099,7 @@ class QuoteDetailPage {
                 address: formData.get('address') || document.getElementById('new-client-address').value
             };
             
-            const newClient = await apiClient.create('clients', clientData);
+            const newClient = await window.apiClient.createRecord('clients', clientData);
             
             // Add to clients list
             this.clients.push(newClient);

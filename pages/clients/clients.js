@@ -469,9 +469,6 @@ class ClientsPage {
         return `
             <div class="client-status-picker">
                 <div class="status-picker-container">
-                    <div class="status-picker-header" style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-dark);">
-                        <span style="font-size: 0.8rem; color: var(--text-gray); font-weight: 600;">Change Status</span>
-                    </div>
                     <div class="status-picker-grid">
                         ${statusOptions.map(option => `
                             <span class="status-badge ${this.getStatusClass(option.value)} ${client.status === option.value ? 'active' : ''}" 

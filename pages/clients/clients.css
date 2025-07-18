@@ -311,16 +311,16 @@
    ======================================== */
 
 .client-status-picker {
-    background: var(--card-bg);
-    border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    padding: 16px;
-    margin: 8px 16px 0 16px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 16px;
+    margin: 0;
     position: relative;
     z-index: 100;
     animation: slideDown 0.2s ease-out;
-    border-top: 2px solid var(--light-purple);
+    border-bottom: 1px solid var(--border-dark);
 }
 
 @keyframes slideDown {
@@ -343,6 +343,9 @@
     flex-wrap: wrap;
     gap: 8px;
     justify-content: flex-start;
+    align-items: center;
+    padding: 0;
+    margin: 0;
 }
 
 .status-picker-grid .status-badge {
@@ -355,24 +358,23 @@
     text-transform: capitalize;
     cursor: pointer;
     transition: all 0.2s ease;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     white-space: nowrap;
-    /* Dynamic width based on content */
     width: auto;
     min-width: auto;
     text-align: center;
+    margin: 2px;
 }
 
 .status-picker-grid .status-badge:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transform: scale(1.02);
     filter: brightness(1.1);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
 .status-picker-grid .status-badge.active {
     border-color: var(--light-purple);
     box-shadow: 0 0 0 1px var(--light-purple);
-    transform: scale(1.02);
 }
 
 /* ========================================

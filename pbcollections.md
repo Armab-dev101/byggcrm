@@ -88,6 +88,7 @@ Fields:
 ├── quote_number (Text) - Nonempty
 ├── client (Relation) → clients [Single, Nonempty]
 ├── title (Text)
+├── status (Select) - draft, sent, viewed, accepted, rejected [Single]
 ├── currency (Select) - NOK, SEK, DKK, EUR, USD, GB [Single]
 ├── vat_amount (Number)
 ├── quote_date (Date) - Nonempty

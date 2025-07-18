@@ -7,14 +7,14 @@
    ======================================== */
 .btn, button {
   background: var(--light-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important; /* Force white text */
   border: none;
-  padding: 10px 18px;
+  padding: 10px 18px; /* Standardized height matching dashboard */
   border-radius: var(--border-radius);
   cursor: pointer;
   font-size: var(--font-size-sm);
   font-weight: 500;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s ease; /* Simplified transition - only background color */
   position: relative;
   overflow: hidden;
   display: inline-flex;
@@ -25,22 +25,13 @@
   font-family: inherit;
 }
 
-.btn::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  transition: width 0.3s ease, height 0.3s ease;
+.btn i, button i {
+  color: #FFFFFF !important; /* Force white icons */
 }
 
-.btn:hover::before {
-  width: 300px;
-  height: 300px;
+/* Remove ripple effect */
+.btn::before {
+  display: none; /* Remove ripple animation */
 }
 
 .btn:active {
@@ -48,60 +39,123 @@
 }
 
 .btn:hover {
-  background: var(--dark-purple);
-  transform: translateY(-2px);
+  background: var(--dark-purple); /* Light pink buttons go to dark purple on hover */
+  color: #FFFFFF !important; /* Force white text on hover */
+  /* Removed transform: translateY(-2px) lift animation */
+}
+
+.btn:hover i {
+  color: #FFFFFF !important; /* Force white icons on hover */
 }
 
 /* Button Variants */
 .btn-primary {
   background-color: var(--light-purple);
+  color: #FFFFFF !important;
 }
 
 .btn-primary:hover {
-  background-color: var(--dark-purple);
+  background-color: var(--dark-purple); /* Light purple to dark purple */
+  color: #FFFFFF !important;
+}
+
+.btn-primary i {
+  color: #FFFFFF !important;
+}
+
+.btn-primary:hover i {
+  color: #FFFFFF !important;
 }
 
 .btn-dark {
   background: var(--dark-purple);
+  color: #FFFFFF !important;
 }
 
 .btn-dark:hover {
-  background: var(--light-purple);
+  background: var(--light-purple); /* Dark purple to light purple (dashboard behavior) */
+  color: #FFFFFF !important;
+}
+
+.btn-dark i {
+  color: #FFFFFF !important;
+}
+
+.btn-dark:hover i {
+  color: #FFFFFF !important;
 }
 
 .btn-light {
   background: var(--light-purple);
+  color: #FFFFFF !important;
 }
 
 .btn-light:hover {
-  background: var(--table-hover-bg);
-  border-color: var(--light-purple);
-  color: var(--light-purple);
+  background: var(--dark-purple); /* Light purple to dark purple (dashboard behavior) */
+  color: #FFFFFF !important;
+}
+
+.btn-light i {
+  color: #FFFFFF !important;
+}
+
+.btn-light:hover i {
+  color: #FFFFFF !important;
 }
 
 .btn-danger {
   background-color: #dc2626;
+  color: #FFFFFF !important;
 }
 
 .btn-danger:hover {
   background-color: #b91c1c;
+  color: #FFFFFF !important;
+}
+
+.btn-danger i {
+  color: #FFFFFF !important;
+}
+
+.btn-danger:hover i {
+  color: #FFFFFF !important;
 }
 
 .btn-success {
   background-color: #22c55e;
+  color: #FFFFFF !important;
 }
 
 .btn-success:hover {
   background-color: #16a34a;
+  color: #FFFFFF !important;
+}
+
+.btn-success i {
+  color: #FFFFFF !important;
+}
+
+.btn-success:hover i {
+  color: #FFFFFF !important;
 }
 
 .btn-secondary {
   background: var(--table-hover-bg);
   border: 1px solid var(--border-light);
+  color: #FFFFFF !important;
 }
 
 .btn-secondary:hover {
   background: var(--border-light);
+  color: #FFFFFF !important;
+}
+
+.btn-secondary i {
+  color: #FFFFFF !important;
+}
+
+.btn-secondary:hover i {
+  color: #FFFFFF !important;
 }
 
 /* Button Sizes */
@@ -154,13 +208,14 @@
   margin-bottom: var(--spacing-md);
   border: 1px solid var(--border-dark);
   overflow: visible;
-  transition: all 0.3s ease;
+  transition: none; /* Remove transitions */
   max-width: 100%;
   box-sizing: border-box;
 }
 
+/* Remove hover effects */
 .card:hover {
-  box-shadow: 0 4px 20px rgba(116, 28, 71, 0.1);
+  box-shadow: none;
 }
 
 .card-header {

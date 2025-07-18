@@ -349,36 +349,23 @@ h4 {
    COMPONENTS
    ======================================== */
 
-/* Buttons */
+/* Buttons - Updated to match components.css */
 .btn {
   background: var(--light-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border: none;
   padding: 10px 18px;
   border-radius: var(--border-radius);
   cursor: pointer;
   font-size: var(--font-size-sm);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s ease; /* Simplified transition */
   position: relative;
   overflow: hidden;
 }
 
+/* Remove ripple effect */
 .btn::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  transition: width 0.3s ease, height 0.3s ease;
-}
-
-.btn:hover::before {
-  width: 300px;
-  height: 300px;
+  display: none;
 }
 
 .btn:active {
@@ -387,19 +374,19 @@ h4 {
 
 .btn:hover {
   background: var(--dark-purple);
-  transform: translateY(-2px);
+  /* Removed lift animation */
 }
 
 button, .button {
   background: var(--light-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border: none;
   border-radius: var(--border-radius);
   padding: 10px 18px;
-  font-size: var(--font-size-base);
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s ease;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -707,26 +694,32 @@ button:disabled, .button:disabled {
 
 .btn-dark {
   background: var(--dark-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border: none;
-  padding: 8px 16px;
+  padding: 10px 18px; /* Standardized padding */
   border-radius: var(--border-radius);
   cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-dark:hover {
+  background: var(--light-purple); /* Dark purple to light purple hover */
+  color: #FFFFFF !important;
 }
 
 .btn-light {
   background: var(--light-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border: none;
-  padding: 8px 16px;
+  padding: 10px 18px; /* Standardized padding */
   border-radius: var(--border-radius);
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .btn-light:hover {
-  background: var(--table-hover-bg);
-  border-color: var(--light-purple);
-  color: var(--light-purple);
+  background: var(--dark-purple); /* Light purple to dark purple hover */
+  color: #FFFFFF !important;
 }
 
 .btn-nowrap {
@@ -1026,7 +1019,7 @@ label {
   margin-bottom: var(--spacing-md);
   border: 1px solid var(--border-dark);
   overflow: visible !important;
-  transition: all 0.3s ease;
+  transition: none; /* Remove transitions */
   max-width: 100%;
   box-sizing: border-box;
 }
@@ -1034,7 +1027,7 @@ label {
 /* Removed hover animation for quotes-main-area .card */
 
 .comments-full-width .card:hover {
-  box-shadow: 0 4px 20px rgba(116, 28, 71, 0.1);
+  /* Removed box-shadow hover effect */
 }
 
 .add-form {
@@ -2541,11 +2534,12 @@ th {
    ======================================== */
 .dashboard-stats .card {
   padding: 20px;
-  transition: transform 0.2s ease;
+  transition: none; /* Remove transitions */
 }
 
+/* Removed hover effect */
 .dashboard-stats .card:hover {
-  transform: translateY(-2px);
+  /* Removed transform hover effect */
 }
 
 .empty-state {
@@ -3281,7 +3275,7 @@ tbody tr:hover {
 .quick-action-btn:hover {
   background: var(--light-purple);
   color: var(--text-white);
-  transform: translateY(-2px);
+  /* Removed lift animation */
   box-shadow: 0 4px 12px rgba(166, 77, 121, 0.3);
 }
 
@@ -3303,7 +3297,7 @@ tbody tr:hover {
 }
 
 .btn-primary-action:hover {
-  transform: translateY(-2px);
+  /* Removed lift animation */
   box-shadow: 0 6px 20px rgba(116, 28, 71, 0.4);
 }
 
@@ -3313,9 +3307,9 @@ tbody tr:hover {
   transition: all 0.3s ease;
 }
 
+/* Removed hover effect */
 .customer-info-card:hover {
-  border-color: rgba(166, 77, 121, 0.4);
-  box-shadow: 0 4px 20px rgba(116, 28, 71, 0.1);
+  /* Removed border and box-shadow hover effects */
 }
 
 .sidebar-header {
@@ -3563,13 +3557,13 @@ table tbody tr:hover::before {
     font-size: 0.85rem;
   }
 
-  /* Disable hover transforms on mobile */
+  /* Removed hover transforms */
   /* .comment-bubble:hover, */
   table tbody tr:hover,
   .customer-info-card:hover,
   .quotes-main-area .card:hover,
   .comments-full-width .card:hover {
-    transform: none;
+    /* Removed all transform hover effects */
   }
 
   /* Keep only subtle background changes on mobile */
@@ -4171,7 +4165,7 @@ table tbody tr:hover::before {
 .btn-primary-action:hover {
   background: rgba(255, 255, 255, 0.3);
   border-color: rgba(255, 255, 255, 0.5);
-  transform: translateY(-1px);
+  /* Removed lift animation */
 }
 
 .signature-status-enhanced {
@@ -4713,12 +4707,12 @@ table tbody tr:hover::before {
   border: 1px solid var(--border-light);
   border-radius: var(--border-radius);
   padding: 20px;
-  transition: all 0.2s ease;
+  transition: none; /* Remove transitions */
 }
 
+/* Removed hover effect */
 .line-item-card:hover {
-  border-color: var(--light-purple);
-  box-shadow: 0 4px 12px rgba(166, 77, 121, 0.1);
+  /* Removed border and box-shadow hover effects */
 }
 
 /* ========================================
@@ -5535,7 +5529,7 @@ table tbody tr:hover::before {
   background: var(--dark-purple);
   border-color: var(--dark-purple);
   color: var(--text-white);
-  transform: translateY(-1px);
+  /* Removed lift animation */
 }
 
 .selected-client-info {
@@ -7196,7 +7190,7 @@ table tbody tr:hover::before {
 }
 
 .legend-btn:hover {
-    transform: translateY(-2px);
+    /* Removed lift animation */
     box-shadow: 0 4px 16px rgba(0,0,0,0.2);
     border-color: var(--light-purple);
 }

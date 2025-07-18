@@ -45,7 +45,7 @@
 
 .btn-call:hover {
     background: var(--dark-purple);
-    transform: translateY(-1px);
+    /* Removed lift animation */
 }
 
 .btn-email {
@@ -55,7 +55,7 @@
 
 .btn-email:hover {
     background: var(--dark-purple);
-    transform: translateY(-1px);
+    /* Removed lift animation */
 }
 
 .btn-quote {
@@ -65,7 +65,7 @@
 
 .btn-quote:hover {
     background: var(--dark-purple);
-    transform: translateY(-1px);
+    /* Removed lift animation */
 }
 
 /* Main Layout */
@@ -74,11 +74,29 @@
     grid-template-columns: 280px 1fr;
     gap: 32px;
     margin-bottom: 32px;
+    align-items: start; /* This ensures grid items start at the same level */
 }
 
-/* Sidebar Styles */
+/* Sidebar Styles - Remove fixed height */
 .client-sidebar {
-    height: 400px;
+    height: auto; /* Changed from fixed 400px to auto */
+}
+
+.client-sidebar .card {
+    height: 100%; /* Make card fill available height */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Main area - ensure it matches sidebar height */
+.client-main-area {
+    height: auto; /* Changed from fit-content */
+}
+
+.client-main-area .card {
+    height: 100%; /* Make card fill available height */
+    display: flex;
+    flex-direction: column;
 }
 
 .card-header {
@@ -295,7 +313,7 @@
 
 .btn-add-note:hover {
     background: var(--dark-purple);
-    transform: translateY(-1px);
+    /* Removed lift animation */
 }
 
 .add-comment-form {

@@ -253,12 +253,24 @@ class ClientDetailPage {
         const emptyComments = document.getElementById('empty-comments');
         
         if (this.comments.length === 0) {
-            emptyComments.style.display = 'block';
-            commentsList.innerHTML = emptyComments.outerHTML;
+            if (emptyComments) {
+                emptyComments.style.display = 'block';
+            }
+            commentsList.innerHTML = `
+                <div class="empty-comments" id="empty-comments">
+                    <div class="empty-state">
+                        <i class="fas fa-comments"></i>
+                        <h4>No comments yet</h4>
+                        <p class="text-gray">Add the first note about this customer.</p>
+                    </div>
+                </div>
+            `;
             return;
         }
         
-        emptyComments.style.display = 'none';
+        if (emptyComments) {
+            emptyComments.style.display = 'none';
+        }
         
         const commentsHtml = this.comments.map(comment => {
             const author = comment.expand?.author || { name: 'User', email: 'unknown' };

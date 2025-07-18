@@ -71,8 +71,8 @@
 /* Main Layout */
 .client-detail-layout {
     display: grid;
-    grid-template-columns: 350px 1fr;
-    gap: 24px;
+    grid-template-columns: 280px 1fr;
+    gap: 32px;
     margin-bottom: 32px;
 }
 
@@ -555,11 +555,11 @@
     }
     
     .client-sidebar {
-        order: 2;
+        order: 1;
     }
     
     .client-main-area {
-        order: 1;
+        order: 2;
     }
     
     .card-content {

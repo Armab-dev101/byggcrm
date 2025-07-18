@@ -527,4 +527,31 @@ tr:hover td {
   background: rgba(59, 130, 246, 0.1);
   border: 1px solid #3b82f6;
   color: #3b82f6;
+}
+
+/* ========================================
+   LIGHT MODE BUTTON FIXES
+   ======================================== */
+[data-theme="light"] .btn-primary,
+[data-theme="light"] .btn-dark,
+[data-theme="light"] .btn-light {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-primary:hover,
+[data-theme="light"] .btn-dark:hover,
+[data-theme="light"] .btn-light:hover {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-primary i,
+[data-theme="light"] .btn-dark i,
+[data-theme="light"] .btn-light i {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-primary:hover i,
+[data-theme="light"] .btn-dark:hover i,
+[data-theme="light"] .btn-light:hover i {
+  color: #FFFFFF !important;
 } 

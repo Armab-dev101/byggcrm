@@ -2894,7 +2894,8 @@ tbody tr:hover {
    COMMENTS SECTION
    ======================================== */
 .comments-list {
-  max-height: 350px;
+  max-height: 400px;
+  height: 400px;
   overflow-y: auto;
   padding-right: 8px;
 }
@@ -3097,6 +3098,7 @@ tbody tr:hover {
 
   .comments-list {
     max-height: 300px; /* Slightly smaller on mobile */
+    height: 300px;
   }
 
   /* Show edit buttons on mobile without hover */

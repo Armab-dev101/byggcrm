@@ -451,15 +451,6 @@ class QuoteDetailPage {
                     <div class="line-item-name-editable" onclick="window.quoteDetailPage.editLineItemName(${index})">
                         ${item.name || 'Click to add item name'}
                     </div>
-                    ${item.description ? `
-                        <div class="line-item-description line-item-description-editable" onclick="window.quoteDetailPage.editLineItemDescription(${index})">
-                            ${item.description}
-                        </div>
-                    ` : `
-                        <div class="line-item-description line-item-description-editable" onclick="window.quoteDetailPage.editLineItemDescription(${index})">
-                            Click to add description
-                        </div>
-                    `}
                 </div>
                 <div class="line-col-qty">
                     <div class="qty-unit-compact">
@@ -494,6 +485,9 @@ class QuoteDetailPage {
                 </div>
                 <div class="line-col-actions">
                     <div class="line-item-actions-compact">
+                        <button type="button" class="line-action-btn" onclick="window.quoteDetailPage.editLineItemSettings(${index})" title="Edit item">
+                            <i class="fas fa-cog"></i>
+                        </button>
                         <button type="button" class="line-action-btn" onclick="window.quoteDetailPage.moveLineItem(${index}, ${index - 1})" 
                                 ${index === 0 ? 'disabled' : ''} title="Move up">
                             <i class="fas fa-chevron-up"></i>
@@ -882,13 +876,13 @@ class QuoteDetailPage {
         const expiryTimeSelect = document.getElementById('expiryTime');
         
         return {
-            quote_number: this.quoteNumber || document.getElementById('quote-number').textContent,
-            job_title: this.jobTitleInput.value,
-            client: this.customerSelect.value,
-            issue_date: this.issueDateInput.value,
-            expiry_date: this.expiryDateInput.value,
+            quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'Draft',
+            job_title: this.jobTitleInput?.value || '',
+            client: this.customerSelect?.value || '',
+            issue_date: this.issueDateInput?.value || '',
+            expiry_date: this.expiryDateInput?.value || '',
             expiry_time: expiryTimeSelect?.value || '30',
-            currency: this.currencySelect.value,
+            currency: this.currencySelect?.value || 'NOK',
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',
             subtotal: this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0),
@@ -1102,14 +1096,13 @@ class QuoteDetailPage {
         event.preventDefault();
         
         try {
-            const formData = new FormData(event.target);
             const clientData = {
-                name: formData.get('name') || document.getElementById('new-client-name').value,
-                status: formData.get('status') || document.getElementById('new-client-status').value,
-                phone: formData.get('phone') || document.getElementById('new-client-phone').value,
-                email: formData.get('email') || document.getElementById('new-client-email').value,
-                lead_source: formData.get('lead_source') || document.getElementById('new-client-lead-source').value,
-                address: formData.get('address') || document.getElementById('new-client-address').value
+                name: document.getElementById('new-client-name').value,
+                status: document.getElementById('new-client-status').value,
+                phone: document.getElementById('new-client-phone').value,
+                email: document.getElementById('new-client-email').value,
+                lead_source: document.getElementById('new-client-lead-source').value,
+                address: document.getElementById('new-client-address').value
             };
             
             const newClient = await window.apiClient.createRecord('clients', clientData);
@@ -1229,6 +1222,133 @@ class QuoteDetailPage {
         textarea.focus();
     }
     
+    editLineItemSettings(index) {
+        const item = this.lineItems[index];
+        const modal = document.getElementById('create-client-modal');
+        const modalTitle = modal.querySelector('.modal-title');
+        const modalBody = modal.querySelector('.modal-body');
+        const submitBtn = modal.querySelector('button[type="submit"]');
+        
+        // Change modal content for line item editing
+        modalTitle.innerHTML = '<i class="fas fa-cog"></i> Edit Line Item';
+        submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+        
+        modalBody.innerHTML = `
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="edit-item-name">Item Name</label>
+                    <input type="text" id="edit-item-name" class="input" value="${item.name || ''}" required>
+                </div>
+                <div class="form-field">
+                    <label for="edit-item-description">Description</label>
+                    <textarea id="edit-item-description" class="input" rows="3" placeholder="Enter description...">${item.description || ''}</textarea>
+                </div>
+                <div class="form-field">
+                    <label for="edit-item-quantity">Quantity</label>
+                    <input type="number" id="edit-item-quantity" class="input" value="${item.quantity || 1}" min="1" step="1">
+                </div>
+                <div class="form-field">
+                    <label for="edit-item-unit">Unit</label>
+                    <select id="edit-item-unit" class="input">
+                        <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>stk</option>
+                        <option value="timer" ${item.unit === 'timer' ? 'selected' : ''}>timer</option>
+                        <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
+                        <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label for="edit-item-price">Unit Price</label>
+                    <input type="number" id="edit-item-price" class="input" value="${item.unitPrice || 0}" min="0" step="0.01">
+                </div>
+                <div class="form-field">
+                    <label for="edit-item-discount">Discount (%)</label>
+                    <input type="number" id="edit-item-discount" class="input" value="${item.discount || 0}" min="0" max="100" step="0.01">
+                </div>
+            </div>
+        `;
+        
+        // Show modal
+        modal.style.display = 'flex';
+        
+        // Handle form submission
+        const form = document.getElementById('create-client-form');
+        const originalSubmitHandler = form.onsubmit;
+        
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            
+            // Update line item with form data
+            this.lineItems[index].name = document.getElementById('edit-item-name').value;
+            this.lineItems[index].description = document.getElementById('edit-item-description').value;
+            this.lineItems[index].quantity = parseFloat(document.getElementById('edit-item-quantity').value) || 1;
+            this.lineItems[index].unit = document.getElementById('edit-item-unit').value;
+            this.lineItems[index].unitPrice = parseFloat(document.getElementById('edit-item-price').value) || 0;
+            this.lineItems[index].discount = parseFloat(document.getElementById('edit-item-discount').value) || 0;
+            
+            // Re-render and update summary
+            this.renderLineItems();
+            this.updateSummary();
+            
+            // Hide modal
+            modal.style.display = 'none';
+            
+            // Reset modal to original state
+            modalTitle.innerHTML = '<i class="fas fa-user-plus"></i> Add New Client';
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Client';
+            modalBody.innerHTML = `
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="new-client-name">Full Name</label>
+                        <input type="text" id="new-client-name" class="input" placeholder="e.g., John Doe" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="new-client-status">Status</label>
+                        <select id="new-client-status" class="input">
+                            <option value="new_lead">New Lead</option>
+                            <option value="inspection_requested">Inspection Requested</option>
+                            <option value="inspection_booked">Inspection Booked</option>
+                            <option value="quote_sent">Quote Sent</option>
+                            <option value="quote_accepted">Quote Accepted</option>
+                            <option value="job_completed">Job Completed</option>
+                            <option value="no_reply">No Reply</option>
+                            <option value="not_interested">Not Interested</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="new-client-phone">Phone</label>
+                        <input type="tel" id="new-client-phone" class="input" placeholder="e.g., 91234567">
+                    </div>
+                    <div class="form-field">
+                        <label for="new-client-email">Email</label>
+                        <input type="email" id="new-client-email" class="input" placeholder="e.g., john.doe@example.com">
+                    </div>
+                    <div class="form-field">
+                        <label for="new-client-lead-source">Lead Source</label>
+                        <select id="new-client-lead-source" class="input">
+                            <option value="">Select source...</option>
+                            <option value="website">Website</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="google_ads">Google Ads</option>
+                            <option value="referral">Referral</option>
+                            <option value="word_of_mouth">Word of Mouth</option>
+                            <option value="cold_call">Cold Call</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="new-client-address">Address</label>
+                        <input type="text" id="new-client-address" class="input" placeholder="e.g., 123 Main St, 1234 Oslo">
+                    </div>
+                </div>
+            `;
+            
+            // Restore original handler
+            form.onsubmit = originalSubmitHandler;
+            
+            this.showSuccessMessage('Line item updated successfully!');
+        };
+    }
+    
     // Edit selected client
     editSelectedClient() {
         if (!this.selectedClient) {
@@ -1267,14 +1387,13 @@ class QuoteDetailPage {
     
     async updateClient(event) {
         try {
-            const formData = new FormData(event.target);
             const clientData = {
-                name: formData.get('name') || document.getElementById('new-client-name').value,
-                status: formData.get('status') || document.getElementById('new-client-status').value,
-                phone: formData.get('phone') || document.getElementById('new-client-phone').value,
-                email: formData.get('email') || document.getElementById('new-client-email').value,
-                lead_source: formData.get('lead_source') || document.getElementById('new-client-lead-source').value,
-                address: formData.get('address') || document.getElementById('new-client-address').value
+                name: document.getElementById('new-client-name').value,
+                status: document.getElementById('new-client-status').value,
+                phone: document.getElementById('new-client-phone').value,
+                email: document.getElementById('new-client-email').value,
+                lead_source: document.getElementById('new-client-lead-source').value,
+                address: document.getElementById('new-client-address').value
             };
             
             const updatedClient = await window.apiClient.updateRecord('clients', this.selectedClient.id, clientData);
@@ -1293,6 +1412,11 @@ class QuoteDetailPage {
             
             // Hide modal
             this.hideCreateClientModal();
+            
+            // Reset modal title and button
+            document.querySelector('.modal-title').innerHTML = '<i class="fas fa-user-plus"></i> Add New Client';
+            const submitBtn = document.querySelector('#create-client-form button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Client';
             
             this.showSuccessMessage('Client updated successfully!');
             

@@ -547,6 +547,10 @@ app.get('/client-detail', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/client-detail/client-detail.html'));
 });
 
+app.get('/quote-detail', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
+});
+
 // Serve the main application
 app.get('*', (req, res) => {
     // If it's an API request, return 404

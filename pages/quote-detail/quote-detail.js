@@ -131,6 +131,9 @@ class QuoteDetailPage {
         // Currency change
         this.currencySelect?.addEventListener('change', () => this.onCurrencyChange());
         
+        // Expiry time change
+        document.getElementById('expiryTime')?.addEventListener('change', () => this.onExpiryTimeChange());
+        
         // Form inputs for auto-save
         this.jobTitleInput?.addEventListener('input', () => this.updateQuoteTitle());
         
@@ -288,6 +291,12 @@ class QuoteDetailPage {
         if (this.expiryDateInput) this.expiryDateInput.value = quote.expiry_date || '';
         if (this.currencySelect) this.currencySelect.value = quote.currency || 'NOK';
         
+        // Set expiry time if available
+        const expiryTimeSelect = document.getElementById('expiryTime');
+        if (expiryTimeSelect && quote.expiry_time) {
+            expiryTimeSelect.value = quote.expiry_time;
+        }
+        
         // Quote number and status
         document.getElementById('quote-number').textContent = quote.quote_number || 'Draft';
         document.getElementById('quote-status').textContent = quote.status || 'draft';
@@ -398,11 +407,9 @@ class QuoteDetailPage {
     }
     
     removeLineItem(index) {
-        if (confirm('Are you sure you want to remove this item?')) {
-            this.lineItems.splice(index, 1);
-            this.renderLineItems();
-            this.updateSummary();
-        }
+        this.lineItems.splice(index, 1);
+        this.renderLineItems();
+        this.updateSummary();
     }
     
     moveLineItem(fromIndex, toIndex) {
@@ -612,17 +619,42 @@ class QuoteDetailPage {
     }
     
     formatCurrency(amount) {
-        return new Intl.NumberFormat('nb-NO', {
-            style: 'currency',
-            currency: this.currentCurrency,
-            minimumFractionDigits: 2
+        const formattedAmount = new Intl.NumberFormat('nb-NO', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         }).format(amount || 0);
+        
+        // Return Norwegian format: "31,25 kr" instead of "NOK 31,25"
+        if (this.currentCurrency === 'NOK') {
+            return `${formattedAmount} kr`;
+        } else {
+            // For other currencies, use standard format
+            return new Intl.NumberFormat('nb-NO', {
+                style: 'currency',
+                currency: this.currentCurrency,
+                minimumFractionDigits: 2
+            }).format(amount || 0);
+        }
     }
     
     onCurrencyChange() {
         this.currentCurrency = this.currencySelect.value;
         this.renderLineItems();
         this.updateSummary();
+    }
+    
+    onExpiryTimeChange() {
+        const expiryTimeSelect = document.getElementById('expiryTime');
+        const expiryDateInput = document.getElementById('expiryDate');
+        
+        if (!expiryTimeSelect || !expiryDateInput) return;
+        
+        const days = parseInt(expiryTimeSelect.value);
+        const issueDate = new Date(this.issueDateInput.value || new Date());
+        const expiryDate = new Date(issueDate);
+        expiryDate.setDate(issueDate.getDate() + days);
+        
+        expiryDateInput.value = expiryDate.toISOString().split('T')[0];
     }
     
     updateQuoteTitle() {
@@ -829,12 +861,15 @@ class QuoteDetailPage {
     }
     
     gatherQuoteData() {
+        const expiryTimeSelect = document.getElementById('expiryTime');
+        
         return {
             quote_number: this.quoteNumber || document.getElementById('quote-number').textContent,
             job_title: this.jobTitleInput.value,
             client: this.customerSelect.value,
             issue_date: this.issueDateInput.value,
             expiry_date: this.expiryDateInput.value,
+            expiry_time: expiryTimeSelect?.value || '30',
             currency: this.currencySelect.value,
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',

@@ -95,11 +95,42 @@
                                 </div>
                             </div>
                             <div class="card-content">
-                                <div class="quote-details-grid">
+                                <!-- First row: Job Title and Client side by side -->
+                                <div class="form-row">
                                     <div class="form-field">
                                         <label for="jobTitle">Job Title</label>
                                         <input id="jobTitle" type="text" placeholder="E.g., Bathroom renovation" class="input">
                                     </div>
+                                    <div class="form-field">
+                                        <label for="customer">Client</label>
+                                        <div class="client-select-container">
+                                            <select id="customer" class="client-select">
+                                                <option value="">Select a client...</option>
+                                            </select>
+                                            <button type="button" id="new-client-btn" class="btn-new-client" title="Create new client">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                        <div id="selected-client-info" class="selected-client-info" style="display: none;">
+                                            <div class="client-info-inline">
+                                                <div class="client-info-item" id="client-email-item">
+                                                    <i class="fas fa-envelope"></i>
+                                                    <span id="client-email"></span>
+                                                </div>
+                                                <div class="client-info-item" id="client-phone-item">
+                                                    <i class="fas fa-phone"></i>
+                                                    <span id="client-phone"></span>
+                                                </div>
+                                                <div class="client-info-item" id="client-address-item">
+                                                    <i class="fas fa-map-marker-alt"></i>
+                                                    <span id="client-address"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Second row: Dates, expiry time, and currency -->
+                                <div class="quote-details-grid">
                                     <div class="form-field">
                                         <label for="issueDate">Issue Date</label>
                                         <input id="issueDate" type="date" class="input">
@@ -109,51 +140,21 @@
                                         <input id="expiryDate" type="date" class="input">
                                     </div>
                                     <div class="form-field">
+                                        <label for="expiryTime">Expiry Time</label>
+                                        <select id="expiryTime" class="input">
+                                            <option value="7">7 days</option>
+                                            <option value="30" selected>1 month</option>
+                                            <option value="60">2 months</option>
+                                            <option value="90">3 months</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-field">
                                         <label for="quoteCurrency">Currency</label>
                                         <select id="quoteCurrency" class="input">
                                             <option value="NOK">NOK</option>
                                             <option value="USD">USD</option>
                                             <option value="EUR">EUR</option>
                                         </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Client Selection Card -->
-                        <div class="card mb-32">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-user"></i>
-                                    <span>Client Information</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <div class="form-field">
-                                    <label for="customer">Client</label>
-                                    <div class="client-select-container">
-                                        <select id="customer" class="client-select">
-                                            <option value="">Select a client...</option>
-                                        </select>
-                                        <button type="button" id="new-client-btn" class="btn-new-client" title="Create new client">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                    </div>
-                                    <div id="selected-client-info" class="selected-client-info" style="display: none;">
-                                        <div class="client-info-grid">
-                                            <div class="client-info-item" id="client-email-item">
-                                                <i class="fas fa-envelope"></i>
-                                                <span id="client-email"></span>
-                                            </div>
-                                            <div class="client-info-item" id="client-phone-item">
-                                                <i class="fas fa-phone"></i>
-                                                <span id="client-phone"></span>
-                                            </div>
-                                            <div class="client-info-item" id="client-address-item">
-                                                <i class="fas fa-map-marker-alt"></i>
-                                                <span id="client-address"></span>
-                                            </div>
-                                        </div>
                                     </div>
                                 </div>
                             </div>

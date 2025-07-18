@@ -52,13 +52,28 @@
 }
 
 /* ========================================
-   QUOTE DETAILS GRID
+   FORM LAYOUTS
    ======================================== */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
 .quote-details-grid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr 1fr;
     gap: 20px;
     margin-bottom: 24px;
+}
+
+/* Client info inline display */
+.client-info-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 8px 0;
 }
 
 /* ========================================
@@ -748,6 +763,11 @@
         flex-wrap: wrap;
     }
     
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
     .quote-details-grid {
         grid-template-columns: 1fr;
         gap: 16px;
@@ -755,6 +775,11 @@
     
     .client-info-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .client-info-inline {
+        flex-direction: column;
+        gap: 8px;
     }
     
     .add-line-buttons {

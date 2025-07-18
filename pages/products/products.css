@@ -168,12 +168,12 @@
 
 .markup-btn:hover {
     background: var(--table-hover-bg);
-    color: var(--text-white);
+    color: #FFFFFF; /* Always white text on hover for better visibility */
 }
 
 .markup-btn.active {
     background: var(--light-purple);
-    color: var(--text-white);
+    color: #FFFFFF; /* Always white text for better contrast on purple background */
 }
 
 /* ========================================
@@ -186,7 +186,7 @@
 
 .price-breakdown-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    grid-template-columns: repeat(3, 1fr);
     gap: 12px;
 }
 

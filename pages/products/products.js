@@ -375,16 +375,14 @@ class ProductsPage {
     updatePriceBreakdown() {
         if (!this.isAdding) return;
         
-        const sellingPrice = this.calculateSellingPrice(this.newProduct);
+        const cost = parseFloat(this.newProduct.cost_price) || 0;
         const profit = this.calculateProfit(this.newProduct);
-        const vatAmount = this.calculateVatAmount(this.newProduct);
         const finalPrice = this.calculatePriceIncVat(this.newProduct);
         
         // Update display elements
-        document.getElementById('selling-price-display').textContent = this.formatNOK(sellingPrice);
+        document.getElementById('cost-display').textContent = this.formatNOK(cost);
         document.getElementById('profit-display').textContent = this.formatNOK(profit);
-        document.getElementById('vat-amount-display').textContent = this.formatNOK(vatAmount);
-        document.getElementById('final-price-display').textContent = this.formatNOK(finalPrice);
+        document.getElementById('vat-price-display').textContent = this.formatNOK(finalPrice);
     }
     
     // ========================================

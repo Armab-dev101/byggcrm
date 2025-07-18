@@ -181,7 +181,7 @@
    ======================================== */
 
 .price-breakdown-card {
-    --section-bg: #181820;
+    /* Let theme-based --section-bg variable handle the background color */
 }
 
 .price-breakdown-grid {

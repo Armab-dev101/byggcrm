@@ -280,7 +280,7 @@
    ======================================== */
 
 .inline-edit-form {
-    padding: 16px;
+    padding: 12px 16px;
     background: var(--section-bg);
     border-top: 1px solid var(--border-dark);
     animation: slideDown 0.2s ease-out;
@@ -299,15 +299,61 @@
 
 .inline-edit-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    margin-bottom: 16px;
+    grid-template-columns: 2fr 1fr 1.5fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: end;
 }
 
 .inline-edit-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
+}
+
+/* Compact form fields for inline editing */
+.inline-edit-form .form-field {
+    gap: 4px;
+}
+
+.inline-edit-form .form-field label {
+    font-size: 0.75rem;
+    margin-bottom: 2px;
+}
+
+.inline-edit-form .input {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    height: auto;
+}
+
+.inline-edit-form .input-with-suffix input {
+    padding-right: 30px;
+}
+
+.inline-edit-form .input-with-suffix span {
+    right: 8px;
+    font-size: 0.8rem;
+}
+
+.inline-edit-form .markup-container input {
+    margin-right: 4px;
+}
+
+.inline-edit-form .markup-btn {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    min-width: 24px;
+}
+
+/* Compact buttons */
+.inline-edit-actions .btn {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+}
+
+.inline-edit-actions .btn i {
+    margin-right: 4px;
 }
 
 /* ========================================
@@ -473,8 +519,8 @@
     }
     
     .inline-edit-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
     }
 }
 
@@ -494,6 +540,11 @@
     
     .form-actions {
         flex-direction: column;
+        gap: 8px;
+    }
+    
+    .inline-edit-grid {
+        grid-template-columns: 1fr;
         gap: 8px;
     }
     

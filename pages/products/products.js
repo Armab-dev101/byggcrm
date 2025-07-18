@@ -612,16 +612,18 @@ class ProductsPage {
                         <input type="text" 
                                value="${Utils.escapeHtml(product.name || '')}" 
                                onchange="window.productsPage.updateEditableProduct('name', this.value)"
-                               class="input">
+                               class="input"
+                               placeholder="Product name">
                     </div>
                     <div class="form-field">
-                        <label>Cost Price</label>
+                        <label>Cost</label>
                         <div class="input-with-suffix">
                             <input type="number" 
                                    value="${product.cost_price || 0}" 
                                    onchange="window.productsPage.updateEditableProduct('cost_price', this.value)"
                                    class="input"
-                                   step="0.01">
+                                   step="0.01"
+                                   placeholder="0">
                             <span>kr</span>
                         </div>
                     </div>
@@ -632,7 +634,8 @@ class ProductsPage {
                                    value="${product.markup_value || 0}" 
                                    onchange="window.productsPage.updateEditableProduct('markup_value', this.value)"
                                    class="input"
-                                   step="0.01">
+                                   step="0.01"
+                                   placeholder="25">
                             <div class="markup-toggle">
                                 <button type="button" 
                                         onclick="window.productsPage.updateEditableProduct('markup_type', 'percent')"
@@ -644,33 +647,35 @@ class ProductsPage {
                         </div>
                     </div>
                     <div class="form-field">
-                        <label>VAT Rate</label>
+                        <label>VAT</label>
                         <div class="input-with-suffix">
                             <input type="number" 
                                    value="${product.vat_rate || 25}" 
                                    onchange="window.productsPage.updateEditableProduct('vat_rate', this.value)"
                                    class="input"
-                                   step="0.1">
+                                   step="0.1"
+                                   placeholder="25">
                             <span>%</span>
                         </div>
                     </div>
-                    <div class="form-field">
-                        <label>Description</label>
-                        <input type="text" 
-                               value="${Utils.escapeHtml(product.description || '')}" 
-                               onchange="window.productsPage.updateEditableProduct('description', this.value)"
-                               class="input">
-                    </div>
+                </div>
+                <div class="form-field" style="margin-bottom: 12px;">
+                    <label>Description</label>
+                    <input type="text" 
+                           value="${Utils.escapeHtml(product.description || '')}" 
+                           onchange="window.productsPage.updateEditableProduct('description', this.value)"
+                           class="input"
+                           placeholder="Optional description">
                 </div>
                 <div class="inline-edit-actions">
                     <button class="btn btn-light" onclick="window.productsPage.cancelEdit()">
                         <i class="fas fa-times"></i> Cancel
                     </button>
-                    <button class="btn btn-danger" onclick="if(confirm('Delete this product?')) window.productsPage.deleteProduct('${product.id}')">
+                    <button class="btn btn-danger" onclick="window.productsPage.deleteProduct('${product.id}')">
                         <i class="fas fa-trash"></i> Delete
                     </button>
                     <button class="btn btn-dark" onclick="window.productsPage.saveEdit()">
-                        <i class="fas fa-save"></i> Save Changes
+                        <i class="fas fa-save"></i> Save
                     </button>
                 </div>
             </div>

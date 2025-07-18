@@ -848,11 +848,15 @@ class QuoteDetailPage {
                 if (deleteBtn) deleteBtn.style.display = 'block';
             }
             
-            // Save line items
-            await this.saveLineItems();
+            // Save line items (only if we have line items and a quote ID)
+            if (this.lineItems.length > 0 && this.quoteId) {
+                await this.saveLineItems();
+            }
             
-            // Upload attachments
-            await this.uploadAttachments();
+            // Upload attachments (only if we have attachments and a quote ID)
+            if (this.attachments.length > 0 && this.quoteId) {
+                await this.uploadAttachments();
+            }
             
             // Update UI
             this.updatePageTitle();
@@ -868,14 +872,14 @@ class QuoteDetailPage {
             
         } catch (error) {
             console.error('Error saving quote:', error);
-            this.showError('Failed to save quote');
+            this.showError('Failed to save quote: ' + error.message);
         }
     }
     
     gatherQuoteData() {
         const expiryTimeSelect = document.getElementById('expiryTime');
         
-        return {
+        const quoteData = {
             quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'Draft',
             job_title: this.jobTitleInput?.value || '',
             client: this.customerSelect?.value || '',
@@ -889,6 +893,9 @@ class QuoteDetailPage {
             vat_total: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
             total: this.lineItems.reduce((sum, item) => sum + this.calculateLineTotal(item), 0)
         };
+        
+        console.log('Quote data being saved:', quoteData);
+        return quoteData;
     }
     
     async saveLineItems() {
@@ -1223,130 +1230,107 @@ class QuoteDetailPage {
     }
     
     editLineItemSettings(index) {
+        // Close any existing inline editor
+        this.closeInlineEditor();
+        
+        const row = document.querySelectorAll('.line-items-table-row')[index];
         const item = this.lineItems[index];
-        const modal = document.getElementById('create-client-modal');
-        const modalTitle = modal.querySelector('.modal-title');
-        const modalBody = modal.querySelector('.modal-body');
-        const submitBtn = modal.querySelector('button[type="submit"]');
         
-        // Change modal content for line item editing
-        modalTitle.innerHTML = '<i class="fas fa-cog"></i> Edit Line Item';
-        submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
-        
-        modalBody.innerHTML = `
-            <div class="form-grid">
-                <div class="form-field">
-                    <label for="edit-item-name">Item Name</label>
-                    <input type="text" id="edit-item-name" class="input" value="${item.name || ''}" required>
+        // Create inline editor HTML
+        const inlineEditor = document.createElement('div');
+        inlineEditor.className = 'line-item-inline-editor';
+        inlineEditor.innerHTML = `
+            <div class="inline-editor-content">
+                <div class="inline-editor-grid">
+                    <div class="inline-field">
+                        <label>Item Name</label>
+                        <input type="text" class="inline-input" id="inline-name-${index}" value="${item.name || ''}" placeholder="Enter item name">
+                    </div>
+                    <div class="inline-field">
+                        <label>Description</label>
+                        <textarea class="inline-textarea" id="inline-description-${index}" placeholder="Enter description...">${item.description || ''}</textarea>
+                    </div>
+                    <div class="inline-field">
+                        <label>Quantity</label>
+                        <input type="number" class="inline-input" id="inline-quantity-${index}" value="${item.quantity || 1}" min="1" step="1">
+                    </div>
+                    <div class="inline-field">
+                        <label>Unit</label>
+                        <select class="inline-select" id="inline-unit-${index}">
+                            <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>stk</option>
+                            <option value="timer" ${item.unit === 'timer' ? 'selected' : ''}>timer</option>
+                            <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
+                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
+                        </select>
+                    </div>
+                    <div class="inline-field">
+                        <label>Unit Price</label>
+                        <input type="number" class="inline-input" id="inline-price-${index}" value="${item.unitPrice || 0}" min="0" step="0.01">
+                    </div>
+                    <div class="inline-field">
+                        <label>Discount (%)</label>
+                        <input type="number" class="inline-input" id="inline-discount-${index}" value="${item.discount || 0}" min="0" max="100" step="0.01">
+                    </div>
                 </div>
-                <div class="form-field">
-                    <label for="edit-item-description">Description</label>
-                    <textarea id="edit-item-description" class="input" rows="3" placeholder="Enter description...">${item.description || ''}</textarea>
-                </div>
-                <div class="form-field">
-                    <label for="edit-item-quantity">Quantity</label>
-                    <input type="number" id="edit-item-quantity" class="input" value="${item.quantity || 1}" min="1" step="1">
-                </div>
-                <div class="form-field">
-                    <label for="edit-item-unit">Unit</label>
-                    <select id="edit-item-unit" class="input">
-                        <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>stk</option>
-                        <option value="timer" ${item.unit === 'timer' ? 'selected' : ''}>timer</option>
-                        <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
-                        <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label for="edit-item-price">Unit Price</label>
-                    <input type="number" id="edit-item-price" class="input" value="${item.unitPrice || 0}" min="0" step="0.01">
-                </div>
-                <div class="form-field">
-                    <label for="edit-item-discount">Discount (%)</label>
-                    <input type="number" id="edit-item-discount" class="input" value="${item.discount || 0}" min="0" max="100" step="0.01">
+                <div class="inline-editor-actions">
+                    <button type="button" class="btn btn-success btn-sm" onclick="window.quoteDetailPage.saveInlineEdit(${index})">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-light btn-sm" onclick="window.quoteDetailPage.cancelInlineEdit()">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
                 </div>
             </div>
         `;
         
-        // Show modal
-        modal.style.display = 'flex';
+        // Insert after the current row
+        row.parentNode.insertBefore(inlineEditor, row.nextSibling);
         
-        // Handle form submission
-        const form = document.getElementById('create-client-form');
-        const originalSubmitHandler = form.onsubmit;
+        // Store reference to current editor
+        this.currentInlineEditor = inlineEditor;
+        this.currentEditingIndex = index;
         
-        form.onsubmit = async (e) => {
-            e.preventDefault();
-            
+        // Focus on first input
+        setTimeout(() => {
+            const firstInput = inlineEditor.querySelector('input');
+            if (firstInput) firstInput.focus();
+        }, 100);
+    }
+    
+    saveInlineEdit(index) {
+        try {
             // Update line item with form data
-            this.lineItems[index].name = document.getElementById('edit-item-name').value;
-            this.lineItems[index].description = document.getElementById('edit-item-description').value;
-            this.lineItems[index].quantity = parseFloat(document.getElementById('edit-item-quantity').value) || 1;
-            this.lineItems[index].unit = document.getElementById('edit-item-unit').value;
-            this.lineItems[index].unitPrice = parseFloat(document.getElementById('edit-item-price').value) || 0;
-            this.lineItems[index].discount = parseFloat(document.getElementById('edit-item-discount').value) || 0;
+            this.lineItems[index].name = document.getElementById(`inline-name-${index}`).value;
+            this.lineItems[index].description = document.getElementById(`inline-description-${index}`).value;
+            this.lineItems[index].quantity = parseFloat(document.getElementById(`inline-quantity-${index}`).value) || 1;
+            this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`).value;
+            this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`).value) || 0;
+            this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`).value) || 0;
+            
+            // Close editor
+            this.closeInlineEditor();
             
             // Re-render and update summary
             this.renderLineItems();
             this.updateSummary();
             
-            // Hide modal
-            modal.style.display = 'none';
-            
-            // Reset modal to original state
-            modalTitle.innerHTML = '<i class="fas fa-user-plus"></i> Add New Client';
-            submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Client';
-            modalBody.innerHTML = `
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="new-client-name">Full Name</label>
-                        <input type="text" id="new-client-name" class="input" placeholder="e.g., John Doe" required>
-                    </div>
-                    <div class="form-field">
-                        <label for="new-client-status">Status</label>
-                        <select id="new-client-status" class="input">
-                            <option value="new_lead">New Lead</option>
-                            <option value="inspection_requested">Inspection Requested</option>
-                            <option value="inspection_booked">Inspection Booked</option>
-                            <option value="quote_sent">Quote Sent</option>
-                            <option value="quote_accepted">Quote Accepted</option>
-                            <option value="job_completed">Job Completed</option>
-                            <option value="no_reply">No Reply</option>
-                            <option value="not_interested">Not Interested</option>
-                        </select>
-                    </div>
-                    <div class="form-field">
-                        <label for="new-client-phone">Phone</label>
-                        <input type="tel" id="new-client-phone" class="input" placeholder="e.g., 91234567">
-                    </div>
-                    <div class="form-field">
-                        <label for="new-client-email">Email</label>
-                        <input type="email" id="new-client-email" class="input" placeholder="e.g., john.doe@example.com">
-                    </div>
-                    <div class="form-field">
-                        <label for="new-client-lead-source">Lead Source</label>
-                        <select id="new-client-lead-source" class="input">
-                            <option value="">Select source...</option>
-                            <option value="website">Website</option>
-                            <option value="facebook">Facebook</option>
-                            <option value="google_ads">Google Ads</option>
-                            <option value="referral">Referral</option>
-                            <option value="word_of_mouth">Word of Mouth</option>
-                            <option value="cold_call">Cold Call</option>
-                            <option value="other">Other</option>
-                        </select>
-                    </div>
-                    <div class="form-field">
-                        <label for="new-client-address">Address</label>
-                        <input type="text" id="new-client-address" class="input" placeholder="e.g., 123 Main St, 1234 Oslo">
-                    </div>
-                </div>
-            `;
-            
-            // Restore original handler
-            form.onsubmit = originalSubmitHandler;
-            
             this.showSuccessMessage('Line item updated successfully!');
-        };
+        } catch (error) {
+            console.error('Error saving inline edit:', error);
+            this.showError('Failed to save line item');
+        }
+    }
+    
+    cancelInlineEdit() {
+        this.closeInlineEditor();
+    }
+    
+    closeInlineEditor() {
+        if (this.currentInlineEditor) {
+            this.currentInlineEditor.remove();
+            this.currentInlineEditor = null;
+            this.currentEditingIndex = null;
+        }
     }
     
     // Edit selected client

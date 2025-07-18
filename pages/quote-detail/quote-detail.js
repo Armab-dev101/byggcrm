@@ -146,6 +146,9 @@ class QuoteDetailPage {
         document.getElementById('close-client-modal')?.addEventListener('click', () => this.hideCreateClientModal());
         document.getElementById('cancel-client-btn')?.addEventListener('click', () => this.hideCreateClientModal());
         document.getElementById('create-client-form')?.addEventListener('submit', (e) => this.createClient(e));
+        
+        // Edit client button
+        document.getElementById('edit-client-btn')?.addEventListener('click', () => this.editSelectedClient());
     }
     
     initRichEditors() {
@@ -445,8 +448,18 @@ class QuoteDetailPage {
         container.innerHTML = this.lineItems.map((item, index) => `
             <div class="line-items-table-row">
                 <div class="line-col-name">
-                    <input type="text" placeholder="Item name" value="${item.name}" 
-                           class="line-item-input" onchange="window.quoteDetailPage.updateLineItem(${index}, 'name', this.value)">
+                    <div class="line-item-name-editable" onclick="window.quoteDetailPage.editLineItemName(${index})">
+                        ${item.name || 'Click to add item name'}
+                    </div>
+                    ${item.description ? `
+                        <div class="line-item-description line-item-description-editable" onclick="window.quoteDetailPage.editLineItemDescription(${index})">
+                            ${item.description}
+                        </div>
+                    ` : `
+                        <div class="line-item-description line-item-description-editable" onclick="window.quoteDetailPage.editLineItemDescription(${index})">
+                            Click to add description
+                        </div>
+                    `}
                 </div>
                 <div class="line-col-qty">
                     <div class="qty-unit-compact">
@@ -1148,6 +1161,145 @@ class QuoteDetailPage {
     showSuccessMessage(message) {
         // You could implement a toast notification system here
         alert(message); // Simple implementation for now
+    }
+    
+    // Inline editing methods
+    editLineItemName(index) {
+        const row = document.querySelectorAll('.line-items-table-row')[index];
+        const nameCell = row.querySelector('.line-col-name');
+        const nameElement = nameCell.querySelector('.line-item-name-editable');
+        const descriptionElement = nameCell.querySelector('.line-item-description');
+        
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'line-item-name-input';
+        input.value = this.lineItems[index].name || '';
+        input.placeholder = 'Enter item name';
+        
+        const saveEdit = () => {
+            const newValue = input.value.trim();
+            this.lineItems[index].name = newValue;
+            this.renderLineItems();
+        };
+        
+        input.addEventListener('blur', saveEdit);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                saveEdit();
+            } else if (e.key === 'Escape') {
+                this.renderLineItems();
+            }
+        });
+        
+        nameElement.style.display = 'none';
+        if (descriptionElement) descriptionElement.style.display = 'none';
+        nameCell.insertBefore(input, nameElement);
+        input.focus();
+    }
+    
+    editLineItemDescription(index) {
+        const row = document.querySelectorAll('.line-items-table-row')[index];
+        const nameCell = row.querySelector('.line-col-name');
+        const nameElement = nameCell.querySelector('.line-item-name-editable');
+        const descriptionElement = nameCell.querySelector('.line-item-description');
+        
+        const textarea = document.createElement('textarea');
+        textarea.className = 'line-item-description-input';
+        textarea.value = this.lineItems[index].description || '';
+        textarea.placeholder = 'Enter description';
+        
+        const saveEdit = () => {
+            const newValue = textarea.value.trim();
+            this.lineItems[index].description = newValue;
+            this.renderLineItems();
+        };
+        
+        textarea.addEventListener('blur', saveEdit);
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                saveEdit();
+            } else if (e.key === 'Escape') {
+                this.renderLineItems();
+            }
+        });
+        
+        nameElement.style.display = 'none';
+        descriptionElement.style.display = 'none';
+        nameCell.insertBefore(textarea, descriptionElement);
+        textarea.focus();
+    }
+    
+    // Edit selected client
+    editSelectedClient() {
+        if (!this.selectedClient) {
+            this.showError('No client selected');
+            return;
+        }
+        
+        // Populate the create client modal with existing data
+        document.getElementById('new-client-name').value = this.selectedClient.name || '';
+        document.getElementById('new-client-status').value = this.selectedClient.status || 'new_lead';
+        document.getElementById('new-client-phone').value = this.selectedClient.phone || '';
+        document.getElementById('new-client-email').value = this.selectedClient.email || '';
+        document.getElementById('new-client-lead-source').value = this.selectedClient.lead_source || '';
+        document.getElementById('new-client-address').value = this.selectedClient.address || '';
+        
+        // Change modal title and button
+        document.querySelector('.modal-title').innerHTML = '<i class="fas fa-user-edit"></i> Edit Client';
+        const submitBtn = document.querySelector('#create-client-form button[type="submit"]');
+        submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Client';
+        
+        // Show modal
+        this.showCreateClientModal();
+        
+        // Update form submission to handle edit
+        const form = document.getElementById('create-client-form');
+        const originalSubmitHandler = form.onsubmit;
+        
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            await this.updateClient(e);
+            
+            // Restore original handler
+            form.onsubmit = originalSubmitHandler;
+        };
+    }
+    
+    async updateClient(event) {
+        try {
+            const formData = new FormData(event.target);
+            const clientData = {
+                name: formData.get('name') || document.getElementById('new-client-name').value,
+                status: formData.get('status') || document.getElementById('new-client-status').value,
+                phone: formData.get('phone') || document.getElementById('new-client-phone').value,
+                email: formData.get('email') || document.getElementById('new-client-email').value,
+                lead_source: formData.get('lead_source') || document.getElementById('new-client-lead-source').value,
+                address: formData.get('address') || document.getElementById('new-client-address').value
+            };
+            
+            const updatedClient = await window.apiClient.updateRecord('clients', this.selectedClient.id, clientData);
+            
+            // Update in clients list
+            const clientIndex = this.clients.findIndex(c => c.id === this.selectedClient.id);
+            if (clientIndex !== -1) {
+                this.clients[clientIndex] = updatedClient;
+            }
+            
+            // Update selected client
+            this.selectedClient = updatedClient;
+            
+            // Update display
+            this.updateClientInfoDisplay(updatedClient);
+            
+            // Hide modal
+            this.hideCreateClientModal();
+            
+            this.showSuccessMessage('Client updated successfully!');
+            
+        } catch (error) {
+            console.error('Error updating client:', error);
+            this.showError('Failed to update client');
+        }
     }
 }
 

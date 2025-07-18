@@ -74,6 +74,7 @@
     flex-wrap: wrap;
     gap: 16px;
     padding: 8px 0;
+    flex: 1;
 }
 
 /* ========================================
@@ -130,6 +131,10 @@
     background: var(--table-hover-bg);
     border: 1px solid var(--border-light);
     border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
 
 .client-info-grid {
@@ -149,6 +154,25 @@
 .client-info-item i {
     color: var(--light-purple);
     width: 16px;
+}
+
+.btn-edit-client {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--light-purple);
+    color: var(--text-white);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.btn-edit-client:hover {
+    background: var(--dark-purple);
 }
 
 /* ========================================
@@ -361,13 +385,13 @@
 
 .line-items-table-header {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
-    gap: 16px;
-    padding: 12px 16px;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr 120px;
+    gap: 12px;
+    padding: 10px 16px;
     background: var(--table-hover-bg);
     border-bottom: 1px solid var(--border-light);
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     color: var(--text-gray);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -379,9 +403,9 @@
 
 .line-items-table-row {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
-    gap: 16px;
-    padding: 16px;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr 120px;
+    gap: 12px;
+    padding: 12px 16px;
     border-bottom: 1px solid var(--border-light);
     align-items: center;
 }
@@ -392,12 +416,12 @@
 
 .line-item-input {
     width: 100%;
-    padding: 8px 12px;
+    padding: 6px 10px;
     border: 1px solid var(--border-light);
     border-radius: 4px;
     background: var(--section-bg);
     color: var(--text-white);
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     transition: border-color 0.2s ease;
 }
 
@@ -498,6 +522,60 @@
 .line-action-btn.delete-btn:hover {
     background: #dc2626;
     color: var(--text-white);
+}
+
+/* Inline editing styles */
+.line-item-description {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    margin-top: 4px;
+    line-height: 1.3;
+}
+
+.line-item-description-editable {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.line-item-description-editable:hover {
+    background: var(--table-hover-bg);
+}
+
+.line-item-description-input {
+    width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--light-purple);
+    border-radius: 4px;
+    background: var(--section-bg);
+    color: var(--text-white);
+    font-size: 0.8rem;
+    resize: vertical;
+    min-height: 40px;
+}
+
+.line-item-name-editable {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+    font-weight: 500;
+}
+
+.line-item-name-editable:hover {
+    background: var(--table-hover-bg);
+}
+
+.line-item-name-input {
+    width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--light-purple);
+    border-radius: 4px;
+    background: var(--section-bg);
+    color: var(--text-white);
+    font-size: 0.85rem;
+    font-weight: 500;
 }
 
 /* Line Items Summary */

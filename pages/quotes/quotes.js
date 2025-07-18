@@ -282,7 +282,6 @@ class QuotesPage {
                 </div>
                 <div>
                     <div class="client-name">${this.escapeHtml(client.name || 'Unknown Client')}</div>
-                    <div class="client-email">${this.escapeHtml(client.email || '')}</div>
                 </div>
                 <div>
                     <span class="status-badge-quote ${this.getStatusClass(status)}">

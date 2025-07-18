@@ -42,7 +42,7 @@ app.use(session({
 // Middleware to handle favicon and suppress other 404 errors
 app.use((req, res, next) => {
     if (req.path === '/favicon.ico') {
-        return res.redirect('/assets/images/favicon.svg');
+        return res.redirect('/assets/images/BV Icon.svg');
     }
     
     const suppressedPaths = [
@@ -547,7 +547,15 @@ app.get('/client-detail', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/client-detail/client-detail.html'));
 });
 
+app.get('/client-detail/:id', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/client-detail/client-detail.html'));
+});
+
 app.get('/quote-detail', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
+});
+
+app.get('/quote-detail/:id', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
 });
 

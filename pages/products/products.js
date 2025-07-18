@@ -316,6 +316,13 @@ class ProductsPage {
     // ========================================
     
     showAddForm() {
+        // Toggle functionality - if already adding, close the form
+        if (this.isAdding) {
+            this.isAdding = false;
+            this.render();
+            return;
+        }
+        
         this.isAdding = true;
         this.editingProductId = null;
         this.resetNewProductForm();
@@ -414,9 +421,36 @@ class ProductsPage {
     updateEditableProduct(field, value) {
         this.editableProduct[field] = value;
         
-        // If it's a price-related field, recalculate
+        // If it's a price-related field, recalculate and update display
         if (['cost_price', 'markup_value', 'markup_type', 'vat_rate'].includes(field)) {
             this.editableProduct.price = this.calculatePriceIncVat(this.editableProduct);
+            
+            // Update the price display in real-time
+            this.updateInlineEditPrices();
+        }
+    }
+    
+    updateInlineEditPrices() {
+        if (!this.editingProductId) return;
+        
+        const productRow = document.querySelector(`[data-product-id="${this.editingProductId}"]`);
+        if (!productRow) return;
+        
+        // Update the main row display
+        const costDisplay = productRow.querySelector('.products-col-cost .product-cost');
+        const markupDisplay = productRow.querySelector('.products-col-markup .product-markup');
+        const priceDisplay = productRow.querySelector('.products-col-price .product-price');
+        
+        if (costDisplay) {
+            costDisplay.textContent = this.formatNOK(this.editableProduct.cost_price);
+        }
+        
+        if (markupDisplay) {
+            markupDisplay.textContent = this.formatMarkup(this.editableProduct);
+        }
+        
+        if (priceDisplay) {
+            priceDisplay.textContent = this.formatNOK(this.editableProduct.price);
         }
     }
     

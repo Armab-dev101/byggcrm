@@ -57,6 +57,46 @@
     margin-bottom: 24px;
 }
 
+/* Compact add form grid */
+.add-form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+/* Compact styling for add form */
+.add-product-form .form-field {
+    gap: 4px;
+}
+
+.add-product-form .form-field label {
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+
+.add-product-form .input {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    height: auto;
+}
+
+.add-product-form .input-with-suffix input {
+    padding-right: 30px;
+}
+
+.add-product-form .input-with-suffix span {
+    right: 10px;
+    font-size: 0.85rem;
+}
+
+.add-product-form .markup-btn {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    min-width: 28px;
+}
+
 .form-field {
     display: flex;
     flex-direction: column;
@@ -146,18 +186,18 @@
 
 .price-breakdown-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
 }
 
 .price-item {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .price-label {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: var(--text-gray);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -165,13 +205,13 @@
 }
 
 .price-value {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 600;
     color: var(--text-white);
 }
 
 .price-final {
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     color: var(--light-purple) !important;
 }
 
@@ -179,10 +219,16 @@
 .form-actions {
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
-    padding-top: 16px;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 12px;
     border-top: 1px solid var(--border-dark);
+}
+
+/* Compact form actions for add form */
+.add-product-form .form-actions .btn {
+    padding: 8px 16px;
+    font-size: 0.9rem;
 }
 
 /* ========================================
@@ -446,6 +492,11 @@
         grid-template-columns: 1fr;
     }
     
+    .add-form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    
     .price-breakdown-grid {
         grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     }
@@ -464,6 +515,11 @@
     .form-grid {
         grid-template-columns: 1fr;
         gap: 16px;
+    }
+    
+    .add-form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
     }
     
     .price-breakdown-grid {
@@ -532,6 +588,11 @@
     .add-product-form .card {
         margin: 0 -8px 24px;
         border-radius: 0;
+    }
+    
+    .add-form-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
     }
     
     .price-breakdown-grid {

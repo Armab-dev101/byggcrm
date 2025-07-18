@@ -754,13 +754,25 @@ button:disabled, .button:disabled {
 [data-theme="light"] .btn-primary,
 [data-theme="light"] .btn-dark,
 [data-theme="light"] .btn-light {
-  color: #FFFFFF; /* Always white text on all button variants in light mode */
+  color: #FFFFFF !important; /* Always white text on all button variants in light mode */
 }
 
 [data-theme="light"] .btn-primary:hover,
 [data-theme="light"] .btn-dark:hover,
 [data-theme="light"] .btn-light:hover {
-  color: #FFFFFF; /* Always white text on hover for all button variants in light mode */
+  color: #FFFFFF !important; /* Always white text on hover for all button variants in light mode */
+}
+
+[data-theme="light"] .btn-primary i,
+[data-theme="light"] .btn-dark i,
+[data-theme="light"] .btn-light i {
+  color: #FFFFFF !important; /* Always white icons on all button variants in light mode */
+}
+
+[data-theme="light"] .btn-primary:hover i,
+[data-theme="light"] .btn-dark:hover i,
+[data-theme="light"] .btn-light:hover i {
+  color: #FFFFFF !important; /* Always white icons on hover for all button variants in light mode */
 }
 
 /* Light mode override for legend buttons - use dark text */

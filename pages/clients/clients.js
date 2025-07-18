@@ -363,6 +363,7 @@ class ClientsPage {
     }
     
     getLeadSourceLabel(source) {
+        if (!source) return '-';
         const labels = {
             'website': 'Website',
             'facebook': 'Facebook',
@@ -372,7 +373,7 @@ class ClientsPage {
             'cold_call': 'Cold Call',
             'other': 'Other'
         };
-        return labels[source] || source;
+        return labels[source] || source || '-';
     }
     
     getStatusClass(status) {
@@ -439,7 +440,7 @@ class ClientsPage {
                                   onclick="event.stopPropagation(); window.clientsPage.toggleStatusPicker('${client.id}')">${this.getStatusLabel(client.status)}</span>
                         </div>
                         <div class="client-col-source">
-                            <div class="fs-0-9 text-gray">${this.getLeadSourceLabel(client.lead_source) || '-'}</div>
+                            <div class="fs-0-9 text-gray">${this.getLeadSourceLabel(client.lead_source)}</div>
                         </div>
                         <div class="client-col-address">
                             <div class="fs-0-9 text-gray">${client.address || '-'}</div>

@@ -289,6 +289,7 @@ class ArchivedClientsPage {
     }
     
     getLeadSourceLabel(source) {
+        if (!source) return '-';
         const labels = {
             'website': 'Website',
             'facebook': 'Facebook',
@@ -298,7 +299,7 @@ class ArchivedClientsPage {
             'cold_call': 'Cold Call',
             'other': 'Other'
         };
-        return labels[source] || source;
+        return labels[source] || source || '-';
     }
     
     getStatusClass(status) {

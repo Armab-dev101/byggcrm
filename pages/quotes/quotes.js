@@ -276,10 +276,9 @@ class QuotesPage {
         const amount = parseFloat(quote.total_inc_vat) || 0;
         
         return `
-            <div class="quote-list-row">
+            <div class="quote-list-row" onclick="quotesPage.editQuote('${quote.id}')" style="cursor: pointer;">
                 <div>
                     <div class="quote-title">${this.escapeHtml(quote.title || 'Untitled Quote')}</div>
-                    <div class="quote-id">${quote.id}</div>
                 </div>
                 <div>
                     <div class="client-name">${this.escapeHtml(client.name || 'Unknown Client')}</div>
@@ -298,13 +297,7 @@ class QuotesPage {
                 <div class="quote-date">
                     ${Utils.formatDate(quote.created, 'short')}
                 </div>
-                <div class="quote-actions">
-                    <button class="btn-action" onclick="quotesPage.viewQuote('${quote.id}')" title="View Quote">
-                        <i class="fas fa-eye"></i>
-                    </button>
-                    <button class="btn-action" onclick="quotesPage.editQuote('${quote.id}')" title="Edit Quote">
-                        <i class="fas fa-edit"></i>
-                    </button>
+                <div class="quote-actions" onclick="event.stopPropagation();">
                     <button class="btn-action" onclick="quotesPage.duplicateQuote('${quote.id}')" title="Duplicate Quote">
                         <i class="fas fa-copy"></i>
                     </button>

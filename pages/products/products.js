@@ -551,9 +551,15 @@ class ProductsPage {
         const tableContainer = document.getElementById('products-table-container');
         const tableBody = document.getElementById('products-table-body');
         
+        // Always show the table container (headers)
+        tableContainer.style.display = 'block';
+        
         if (this.filteredProducts.length === 0) {
+            // Show empty state inside table body or as separate section
             emptyState.style.display = 'block';
-            tableContainer.style.display = 'none';
+            
+            // Clear table body when no products
+            tableBody.innerHTML = '';
             
             const emptyMessage = document.getElementById('empty-message');
             if (this.products.length === 0) {
@@ -563,8 +569,8 @@ class ProductsPage {
             }
         } else {
             emptyState.style.display = 'none';
-            tableContainer.style.display = 'block';
             
+            // Render products in table body
             tableBody.innerHTML = this.filteredProducts.map(product => this.renderProductRow(product)).join('');
         }
     }

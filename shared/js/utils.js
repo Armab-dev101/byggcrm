@@ -211,6 +211,21 @@ const Utils = {
     },
 
     /**
+     * Escape HTML to prevent XSS
+     * @param {string} text
+     * @returns {string}
+     */
+    escapeHtml(text) {
+        if (text === null || text === undefined) {
+            return '';
+        }
+        
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    },
+
+    /**
      * Deep clone object
      * @param {object} obj
      * @returns {object}

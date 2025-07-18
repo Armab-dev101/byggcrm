@@ -346,7 +346,7 @@ class DashboardPage {
         if (type === 'client') {
                             window.location.href = `/client-detail?id=${recordId}`;
         } else if (type === 'quote') {
-            window.location.href = `../quote-detail/quote-detail.html?id=${recordId}`;
+            window.location.href = `/quote-detail/?id=${recordId}`;
         }
     }
     

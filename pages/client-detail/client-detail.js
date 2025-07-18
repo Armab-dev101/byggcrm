@@ -564,11 +564,11 @@ class ClientDetailPage {
     }
     
     createQuote() {
-        window.location.href = `/pages/quote-detail/quote-detail.html?client=${this.clientId}`;
+        window.location.href = `/quote-detail/?client=${this.clientId}`;
     }
     
     openQuote(quoteId) {
-        window.location.href = `/pages/quote-detail/quote-detail.html?id=${quoteId}`;
+        window.location.href = `/quote-detail/?id=${quoteId}`;
     }
     
     // ========================================

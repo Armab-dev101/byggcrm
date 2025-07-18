@@ -878,20 +878,24 @@ class QuoteDetailPage {
     
     gatherQuoteData() {
         const expiryTimeSelect = document.getElementById('expiryTime');
+        const currentUser = window.authManager?.getUser();
         
         const quoteData = {
             quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'Draft',
-            job_title: this.jobTitleInput?.value || '',
+            title: this.jobTitleInput?.value || '',
             client: this.customerSelect?.value || '',
-            issue_date: this.issueDateInput?.value || '',
+            quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
             expiry_date: this.expiryDateInput?.value || '',
-            expiry_time: expiryTimeSelect?.value || '30',
             currency: this.currencySelect?.value || 'NOK',
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',
-            subtotal: this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0),
-            vat_total: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
-            total: this.lineItems.reduce((sum, item) => sum + this.calculateLineTotal(item), 0)
+            line_items: this.lineItems,
+            total_ex_vat: this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0),
+            total_inc_vat: this.lineItems.reduce((sum, item) => sum + this.calculateLineTotal(item), 0),
+            vat_amount: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
+            status: 'draft',
+            company: currentUser?.company?.[0] || '', // First company from user's companies
+            created_by: currentUser?.id || ''
         };
         
         console.log('Quote data being saved:', quoteData);
@@ -899,62 +903,15 @@ class QuoteDetailPage {
     }
     
     async saveLineItems() {
-        if (!this.quoteId) return;
-        
-        // Delete existing line items
-        try {
-            const existingItems = await window.apiClient.getRecords('quote_line_items', {
-                filter: `quote = "${this.quoteId}"`
-            });
-            
-            for (const item of existingItems.items || []) {
-                await window.apiClient.deleteRecord('quote_line_items', item.id);
-            }
-        } catch (error) {
-            console.error('Error deleting existing line items:', error);
-        }
-        
-        // Create new line items
-        for (const item of this.lineItems) {
-            try {
-                await window.apiClient.createRecord('quote_line_items', {
-                    quote: this.quoteId,
-                    name: item.name,
-                    description: item.description,
-                    quantity: item.quantity,
-                    unit: item.unit,
-                    unit_price: item.unitPrice,
-                    discount: item.discount,
-                    vat_rate: item.vatRate,
-                    cost_price: item.costPrice,
-                    markup_type: item.markupType,
-                    markup_value: item.markupValue
-                });
-            } catch (error) {
-                console.error('Error saving line item:', error);
-            }
-        }
+        // Line items are stored as JSON in the quotes collection
+        // No need for separate API calls since they're included in the quote data
+        console.log('Line items are stored as JSON in quote data');
     }
     
     async uploadAttachments() {
-        if (!this.quoteId) return;
-        
-        for (const attachment of this.attachments) {
-            if (attachment.file && !attachment.uploaded) {
-                try {
-                    const formData = new FormData();
-                    formData.append('quote', this.quoteId);
-                    formData.append('file', attachment.file);
-                    formData.append('name', attachment.name);
-                    
-                    await window.apiClient.createRecord('quote_attachments', formData);
-                    attachment.uploaded = true;
-                    
-                } catch (error) {
-                    console.error('Error uploading attachment:', error);
-                }
-            }
-        }
+        // Attachments are stored as File fields in the quotes collection
+        // They should be uploaded when the quote is created/updated
+        console.log('Attachments are stored as File fields in quote data');
     }
     
     async deleteQuote() {

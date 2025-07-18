@@ -49,197 +49,158 @@
 
                 <!-- Main Content -->
                 <div id="content-area">
-                    <!-- Header Section -->
-                    <div class="page-header mb-24">
-                        <div>
-                            <h1 class="fs-1-5">Products</h1>
-                            <p class="fs-0-9 text-gray">Manage your product catalog and pricing</p>
-                        </div>
-                        <div class="flex gap-16">
-                            <button class="btn btn-dark" id="new-product-btn">
-                                <i class="fas fa-plus"></i> New Product
-                            </button>
-                            <button class="btn btn-light" id="import-products-btn">
-                                <i class="fas fa-upload"></i> Import
-                            </button>
-                        </div>
+                    <!-- Page Header -->
+                    <div class="mb-24">
+                        <h1 class="fs-1-5">Products</h1>
+                        <p class="fs-0-9 text-gray">Manage your product catalog and pricing</p>
                     </div>
 
-                    <!-- Advanced Filter Bar -->
-                    <div class="filter-card mb-12">
-                        <div class="sidebar-header">
-                            <h4 class="sidebar-title">
-                                <i class="fas fa-search sidebar-icon"></i>
-                                Search & Filter Products
-                            </h4>
-                        </div>
-                        <!-- Separator line -->
-                        <div class="separator-line"></div>
-                        <!-- Filter bar -->
-                        <div class="filter-bar">
-                            <div class="filter-group">
-                                <label class="fs-0-85">Search</label>
-                                <div class="search-with-icon">
-                                    <i class="fas fa-search"></i>
-                                    <input type="text" 
-                                           id="search-input" 
-                                           placeholder="Search products..." 
-                                           class="input">
-                                </div>
-                            </div>
-                            <div class="filter-group">
-                                <label class="fs-0-85">Category</label>
-                                <select class="input" id="category-filter">
-                                    <option value="">All Categories</option>
-                                    <option value="materials">Materials</option>
-                                    <option value="tools">Tools</option>
-                                    <option value="labor">Labor</option>
-                                    <option value="equipment">Equipment</option>
-                                    <option value="services">Services</option>
-                                    <option value="other">Other</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <label class="fs-0-85">Status</label>
-                                <select class="input" id="status-filter">
-                                    <option value="">All Status</option>
-                                    <option value="active">Active</option>
-                                    <option value="inactive">Inactive</option>
-                                </select>
-                            </div>
-                            <div class="filter-group">
-                                <label class="fs-0-85">Price From</label>
-                                <input type="number" class="input" id="price-from-filter" placeholder="0" min="0" step="0.01">
-                            </div>
-                            <div class="filter-group">
-                                <label class="fs-0-85">Price To</label>
-                                <input type="number" class="input" id="price-to-filter" placeholder="1000" min="0" step="0.01">
-                            </div>
-                        </div>
-                        
-                        <div class="filter-actions">
-                            <div class="flex gap-8">
-                                <button class="btn btn-light" id="clear-filters-btn" style="display: none;">
-                                    <i class="fas fa-times"></i> Clear
-                                </button>
+                    <!-- Search and Actions Bar -->
+                    <div class="mb-24">
+                        <div class="flex gap-16 mb-16" style="align-items: center;">
+                            <!-- Search Container -->
+                            <div class="search-container" style="flex: 1;">
+                                <i class="fas fa-search"></i>
+                                <input type="text" 
+                                       placeholder="Search products..." 
+                                       class="search-input" 
+                                       id="search-input">
                             </div>
                             
-                            <!-- Active Filters Display -->
-                            <div class="active-filters" id="active-filters">
-                                <!-- Filter badges will be inserted here -->
-                            </div>
+                            <!-- Import Button -->
+                            <input type="file" 
+                                   id="csv-input" 
+                                   accept=".csv" 
+                                   class="hidden" 
+                                   style="display: none;">
+                            <button class="btn btn-light" id="import-btn">
+                                <i class="fas fa-upload" style="margin-right: 8px;"></i>
+                                Import
+                            </button>
+                            
+                            <!-- New Product Button -->
+                            <button class="btn btn-dark" id="new-product-btn">
+                                <i class="fas fa-plus" style="margin-right: 8px;"></i>
+                                New Product
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Add Product Form -->
+                    <!-- Add Product Form (Collapsible) -->
                     <div class="add-product-form" id="add-product-form" style="display: none;">
-                        <div class="sidebar-header mb-24">
-                            <h3 class="sidebar-title">
-                                <i class="fas fa-plus sidebar-icon"></i>
-                                Add New Product
-                            </h3>
-                        </div>
-                        
-                        <div class="form-grid">
-                            <!-- Row 1: Name and Category -->
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-box"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">PRODUCT NAME</div>
+                        <div class="card" style="margin-bottom: 24px;">
+                            <div style="padding: 24px;">
+                                <h3 class="fs-1-15 mb-24">Add New Product</h3>
+                                
+                                <!-- Form Grid -->
+                                <div class="form-grid">
+                                    <!-- Name -->
+                                    <div class="form-field">
+                                        <label>Name</label>
                                         <input type="text" 
                                                id="new-product-name" 
-                                               placeholder="e.g., Premium Tiles" 
+                                               placeholder="e.g., Standard Painting Work" 
                                                class="input">
                                     </div>
-                                </div>
-                            </div>
-
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-tags"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">CATEGORY</div>
-                                        <select id="new-product-category" class="input">
-                                            <option value="">Select category...</option>
-                                            <option value="materials">Materials</option>
-                                            <option value="tools">Tools</option>
-                                            <option value="labor">Labor</option>
-                                            <option value="equipment">Equipment</option>
-                                            <option value="services">Services</option>
-                                            <option value="other">Other</option>
-                                        </select>
+                                    
+                                    <!-- Cost Price -->
+                                    <div class="form-field">
+                                        <label>Cost Price</label>
+                                        <div class="input-with-suffix">
+                                            <input type="number" 
+                                                   id="new-product-cost-price" 
+                                                   placeholder="0" 
+                                                   class="input"
+                                                   min="0"
+                                                   step="0.01">
+                                            <span>kr</span>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-
-                            <!-- Row 2: Price and Unit -->
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-money-bill-wave text-green"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">PRICE</div>
-                                        <input type="number" 
-                                               id="new-product-price" 
-                                               placeholder="0.00" 
-                                               class="input"
-                                               min="0"
-                                               step="0.01">
+                                    
+                                    <!-- Markup/Profit -->
+                                    <div class="form-field">
+                                        <label>Markup/Profit</label>
+                                        <div class="markup-container">
+                                            <input type="number" 
+                                                   id="new-product-markup-value" 
+                                                   placeholder="25" 
+                                                   class="input"
+                                                   min="0"
+                                                   step="0.01">
+                                            <div class="markup-toggle">
+                                                <button type="button" 
+                                                        id="markup-percent-btn" 
+                                                        class="markup-btn active">%</button>
+                                                <button type="button" 
+                                                        id="markup-fixed-btn" 
+                                                        class="markup-btn">kr</button>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-ruler text-blue"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">UNIT</div>
-                                        <input type="text" 
-                                               id="new-product-unit" 
-                                               placeholder="e.g., m², pcs, hours" 
-                                               class="input">
+                                    
+                                    <!-- VAT Rate -->
+                                    <div class="form-field">
+                                        <label>VAT Rate</label>
+                                        <div class="input-with-suffix">
+                                            <input type="number" 
+                                                   id="new-product-vat-rate" 
+                                                   value="25" 
+                                                   class="input"
+                                                   min="0"
+                                                   max="100"
+                                                   step="0.1">
+                                            <span>%</span>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Row 3: Status and Description -->
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-toggle-on text-green"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">STATUS</div>
-                                        <select id="new-product-status" class="input">
-                                            <option value="active">Active</option>
-                                            <option value="inactive">Inactive</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="info-item">
-                                <div class="info-with-icon">
-                                    <i class="info-icon fas fa-file-alt text-orange"></i>
-                                    <div class="info-content">
-                                        <div class="info-label">DESCRIPTION</div>
+                                    
+                                    <!-- Description -->
+                                    <div class="form-field form-field-full">
+                                        <label>Description</label>
                                         <input type="text" 
                                                id="new-product-description" 
-                                               placeholder="Brief product description" 
+                                               placeholder="Optional product description" 
                                                class="input">
                                     </div>
                                 </div>
+                                
+                                <!-- Price Breakdown Card -->
+                                <div class="card price-breakdown-card" style="background: var(--section-bg); margin-top: 24px;">
+                                    <div style="padding: 16px;">
+                                        <h4 class="mb-16">Price Breakdown</h4>
+                                        <div class="price-breakdown-grid">
+                                            <div class="price-item">
+                                                <div class="price-label">Selling Price (ex. VAT)</div>
+                                                <div class="price-value" id="selling-price-display">0,00 kr</div>
+                                            </div>
+                                            <div class="price-item">
+                                                <div class="price-label">Profit</div>
+                                                <div class="price-value text-green" id="profit-display">0,00 kr</div>
+                                            </div>
+                                            <div class="price-item">
+                                                <div class="price-label">VAT Amount</div>
+                                                <div class="price-value text-orange" id="vat-amount-display">0,00 kr</div>
+                                            </div>
+                                            <div class="price-item">
+                                                <div class="price-label">Final Price (inc. VAT)</div>
+                                                <div class="price-value price-final" id="final-price-display">0,00 kr</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Form Actions -->
+                                <div class="form-actions">
+                                    <button class="btn btn-light" id="cancel-add-btn">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>
+                                    <button class="btn btn-dark" id="save-product-btn">
+                                        <i class="fas fa-save"></i> Save Product
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                        
-                        <div class="modal-footer">
-                            <button class="btn btn-light" id="cancel-add-btn">
-                                <i class="fas fa-times"></i> Cancel
-                            </button>
-                            <button class="btn btn-primary" id="save-product-btn">
-                                <i class="fas fa-save"></i> Save Product
-                            </button>
-                        </div>
                     </div>
-                    
+
                     <!-- Products Table -->
                     <div class="card">
                         <!-- Empty State -->
@@ -247,46 +208,38 @@
                             <i class="fas fa-box"></i>
                             <h3 class="fs-1-15 mb-8">No products found</h3>
                             <p class="fs-0-9 text-gray mb-24" id="empty-message">Get started by adding your first product.</p>
-                            <button class="btn btn-primary" id="add-first-product-btn">
+                            <button class="btn btn-dark" id="add-first-product-btn">
                                 <i class="fas fa-plus"></i> Add First Product
                             </button>
                         </div>
                         
                         <!-- Products List -->
-                        <div class="product-list-container" id="product-list-container" style="display: none;">
-                            <!-- Header -->
-                            <div class="product-list-header product-grid">
-                                <div class="product-col-name" data-sort="name">
-                                    Name <i class="fas fa-sort" id="sort-name"></i>
+                        <div class="products-table-container" id="products-table-container" style="display: none;">
+                            <!-- Table Header -->
+                            <div class="products-table-header products-grid">
+                                <div class="products-col-name" data-sort="name">
+                                    Name 
+                                    <i class="fas fa-sort sort-icon" id="sort-name"></i>
                                 </div>
-                                <div class="product-col-category" data-sort="category">
-                                    Category <i class="fas fa-sort" id="sort-category"></i>
+                                <div class="products-col-cost" data-sort="cost_price">
+                                    Cost Price 
+                                    <i class="fas fa-sort sort-icon" id="sort-cost"></i>
                                 </div>
-                                <div class="product-col-price" data-sort="price">
-                                    Price <i class="fas fa-sort" id="sort-price"></i>
+                                <div class="products-col-markup" data-sort="markup_value">
+                                    Markup/Profit 
+                                    <i class="fas fa-sort sort-icon" id="sort-markup"></i>
                                 </div>
-                                <div class="product-col-unit" data-sort="unit">
-                                    Unit <i class="fas fa-sort" id="sort-unit"></i>
-                                </div>
-                                <div class="product-col-status" data-sort="status">
-                                    Status <i class="fas fa-sort" id="sort-status"></i>
-                                </div>
-                                <div class="product-col-created" data-sort="created">
-                                    Created <i class="fas fa-sort" id="sort-created"></i>
+                                <div class="products-col-price" data-sort="price">
+                                    Price (inc. VAT) 
+                                    <i class="fas fa-sort sort-icon" id="sort-price"></i>
                                 </div>
                             </div>
-                            <!-- Product Rows -->
-                            <div class="product-list-body" id="product-list-body">
+                            
+                            <!-- Table Body -->
+                            <div class="products-table-body" id="products-table-body">
                                 <!-- Product rows will be inserted here -->
                             </div>
                         </div>
-                    </div>
-                    
-                    <!-- Results Summary -->
-                    <div class="mt-16" id="results-summary" style="display: none;">
-                        <p class="fs-0-9 text-gray" style="text-align: center;" id="results-text">
-                            <!-- Results text will be inserted here -->
-                        </p>
                     </div>
                 </div>
             </div>

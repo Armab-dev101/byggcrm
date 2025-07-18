@@ -1,6 +1,6 @@
 /**
- * Products Page JavaScript - Advanced Implementation
- * Based on clients.js structure but adapted for product management
+ * Products Page JavaScript - Based on Old Specification
+ * Implements pricing calculations, markup toggles, inline editing, and CSV import
  */
 
 class ProductsPage {
@@ -14,23 +14,26 @@ class ProductsPage {
         this.products = [];
         this.filteredProducts = [];
         this.search = '';
-        this.categoryFilter = '';
-        this.statusFilter = '';
-        this.priceFromFilter = '';
-        this.priceToFilter = '';
+        this.sortField = 'name';
+        this.sortDirection = 'asc';
         this.isAdding = false;
-        this.sortField = 'created';
-        this.sortDirection = 'desc';
+        this.editingProductId = null;
         
-        // New product form data
-        this.newProduct = {
-            name: '',
-            category: '',
-            price: '',
-            unit: '',
-            status: 'active',
-            description: ''
+        // Default product structure based on collection schema
+        this.defaultProduct = { 
+            id: null, 
+            name: '', 
+            description: '', 
+            cost_price: 0, 
+            markup_value: 25, 
+            markup_type: 'percent', 
+            vat_rate: 25,
+            price: 0
         };
+        
+        // Form data
+        this.newProduct = { ...this.defaultProduct };
+        this.editableProduct = { ...this.defaultProduct };
         
         this.init();
     }
@@ -62,6 +65,39 @@ class ProductsPage {
     }
     
     // ========================================
+    // PRICE CALCULATION METHODS
+    // ========================================
+    
+    calculateSellingPrice(product) {
+        const cost = parseFloat(product.cost_price) || 0;
+        const markup = parseFloat(product.markup_value) || 0;
+        
+        if (product.markup_type === 'fixed') {
+            return cost + markup;
+        }
+        // Percentage markup
+        return cost * (1 + markup / 100);
+    }
+    
+    calculatePriceIncVat(product) {
+        const sellingPrice = this.calculateSellingPrice(product);
+        const vat = parseFloat(product.vat_rate) || 0;
+        return sellingPrice * (1 + vat / 100);
+    }
+    
+    calculateProfit(product) {
+        const cost = parseFloat(product.cost_price) || 0;
+        const sellingPrice = this.calculateSellingPrice(product);
+        return sellingPrice - cost;
+    }
+    
+    calculateVatAmount(product) {
+        const sellingPrice = this.calculateSellingPrice(product);
+        const vat = parseFloat(product.vat_rate) || 0;
+        return sellingPrice * (vat / 100);
+    }
+    
+    // ========================================
     // API METHODS
     // ========================================
     
@@ -83,8 +119,8 @@ class ProductsPage {
     async saveNewProduct() {
         try {
             // Validate required fields
-            if (!this.newProduct.name || !this.newProduct.category || !this.newProduct.price) {
-                Utils.showNotification('Name, category and price are required', 'error');
+            if (!this.newProduct.name) {
+                Utils.showNotification('Product name is required', 'error');
                 return;
             }
             
@@ -97,9 +133,14 @@ class ProductsPage {
                 return;
             }
             
+            // Calculate final price and prepare data
+            const finalPrice = this.calculatePriceIncVat(this.newProduct);
             const productData = {
                 ...this.newProduct,
-                price: parseFloat(this.newProduct.price) || 0,
+                cost_price: parseFloat(this.newProduct.cost_price) || 0,
+                markup_value: parseFloat(this.newProduct.markup_value) || 0,
+                vat_rate: parseFloat(this.newProduct.vat_rate) || 25,
+                price: finalPrice,
                 company: companyId
             };
             
@@ -121,25 +162,61 @@ class ProductsPage {
         }
     }
     
-    async updateProductStatus(productId, newStatus) {
+    async updateProduct(productId, productData) {
         try {
-            await window.apiClient.updateRecord('products', productId, {
-                status: newStatus
-            });
+            // Calculate final price
+            const finalPrice = this.calculatePriceIncVat(productData);
+            const dataToUpdate = {
+                ...productData,
+                cost_price: parseFloat(productData.cost_price) || 0,
+                markup_value: parseFloat(productData.markup_value) || 0,
+                vat_rate: parseFloat(productData.vat_rate) || 25,
+                price: finalPrice
+            };
+            
+            // Remove system fields
+            delete dataToUpdate.id;
+            delete dataToUpdate.collectionId;
+            delete dataToUpdate.collectionName;
+            delete dataToUpdate.created;
+            delete dataToUpdate.updated;
+            delete dataToUpdate.expand;
+            delete dataToUpdate.company;
+            
+            await window.apiClient.updateRecord('products', productId, dataToUpdate);
             
             // Update local data
-            const product = this.products.find(p => p.id === productId);
-            if (product) {
-                product.status = newStatus;
+            const productIndex = this.products.findIndex(p => p.id === productId);
+            if (productIndex !== -1) {
+                this.products[productIndex] = { ...this.products[productIndex], ...dataToUpdate };
             }
             
+            this.editingProductId = null;
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Status updated successfully', 'success');
+            Utils.showNotification('Product updated successfully', 'success');
         } catch (error) {
-            console.error('Failed to update product status:', error);
-            Utils.showNotification('Failed to update status', 'error');
+            console.error('Failed to update product:', error);
+            Utils.showNotification('Failed to update product', 'error');
+        }
+    }
+    
+    async deleteProduct(productId) {
+        try {
+            await window.apiClient.deleteRecord('products', productId);
+            
+            // Remove from local data
+            this.products = this.products.filter(p => p.id !== productId);
+            
+            this.editingProductId = null;
+            this.applyFilters();
+            this.render();
+            
+            Utils.showNotification('Product deleted successfully', 'success');
+        } catch (error) {
+            console.error('Failed to delete product:', error);
+            Utils.showNotification('Failed to delete product', 'error');
         }
     }
     
@@ -178,31 +255,8 @@ class ProductsPage {
             const searchTerm = this.search.toLowerCase();
             filtered = filtered.filter(product => 
                 product.name?.toLowerCase().includes(searchTerm) ||
-                product.description?.toLowerCase().includes(searchTerm) ||
-                product.category?.toLowerCase().includes(searchTerm) ||
-                product.unit?.toLowerCase().includes(searchTerm)
+                product.description?.toLowerCase().includes(searchTerm)
             );
-        }
-        
-        // Category filter
-        if (this.categoryFilter) {
-            filtered = filtered.filter(product => product.category === this.categoryFilter);
-        }
-        
-        // Status filter
-        if (this.statusFilter) {
-            filtered = filtered.filter(product => product.status === this.statusFilter);
-        }
-        
-        // Price range filter
-        if (this.priceFromFilter) {
-            const priceFrom = parseFloat(this.priceFromFilter);
-            filtered = filtered.filter(product => (product.price || 0) >= priceFrom);
-        }
-        
-        if (this.priceToFilter) {
-            const priceTo = parseFloat(this.priceToFilter);
-            filtered = filtered.filter(product => (product.price || 0) <= priceTo);
         }
         
         // Sort
@@ -217,7 +271,7 @@ class ProductsPage {
             let bVal = b[this.sortField];
             
             // Handle different field types
-            if (this.sortField === 'price') {
+            if (['cost_price', 'markup_value', 'vat_rate', 'price'].includes(this.sortField)) {
                 aVal = parseFloat(aVal) || 0;
                 bVal = parseFloat(bVal) || 0;
             } else if (this.sortField === 'created') {
@@ -232,24 +286,6 @@ class ProductsPage {
             if (aVal > bVal) return this.sortDirection === 'asc' ? 1 : -1;
             return 0;
         });
-    }
-    
-    clearFilters() {
-        this.search = '';
-        this.categoryFilter = '';
-        this.statusFilter = '';
-        this.priceFromFilter = '';
-        this.priceToFilter = '';
-        
-        // Reset form inputs
-        document.getElementById('search-input').value = '';
-        document.getElementById('category-filter').value = '';
-        document.getElementById('status-filter').value = '';
-        document.getElementById('price-from-filter').value = '';
-        document.getElementById('price-to-filter').value = '';
-        
-        this.applyFilters();
-        this.render();
     }
     
     // ========================================
@@ -268,14 +304,23 @@ class ProductsPage {
         this.render();
     }
     
+    getSortIcon(field) {
+        if (this.sortField !== field) {
+            return 'fa-sort';
+        }
+        return this.sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down';
+    }
+    
     // ========================================
     // FORM METHODS
     // ========================================
     
     showAddForm() {
         this.isAdding = true;
+        this.editingProductId = null;
         this.resetNewProductForm();
         this.render();
+        this.updatePriceBreakdown();
     }
     
     cancelAdd() {
@@ -284,78 +329,203 @@ class ProductsPage {
     }
     
     resetNewProductForm() {
-        this.newProduct = {
-            name: '',
-            category: '',
-            price: '',
-            unit: '',
-            status: 'active',
-            description: ''
-        };
+        this.newProduct = { ...this.defaultProduct };
         
         // Reset form inputs
         const form = document.getElementById('add-product-form');
         if (form) {
-            form.querySelectorAll('input, select').forEach(input => {
-                if (input.type === 'text' || input.type === 'number' || input.type === 'email') {
-                    input.value = '';
-                } else if (input.tagName === 'SELECT') {
-                    if (input.id === 'new-product-status') {
-                        input.value = 'active';
-                    } else {
-                        input.value = '';
-                    }
-                }
-            });
+            document.getElementById('new-product-name').value = '';
+            document.getElementById('new-product-cost-price').value = '';
+            document.getElementById('new-product-markup-value').value = '25';
+            document.getElementById('new-product-vat-rate').value = '25';
+            document.getElementById('new-product-description').value = '';
+            
+            // Reset markup toggle
+            this.setMarkupType('percent');
+        }
+    }
+    
+    setMarkupType(type) {
+        this.newProduct.markup_type = type;
+        
+        // Update button states
+        const percentBtn = document.getElementById('markup-percent-btn');
+        const fixedBtn = document.getElementById('markup-fixed-btn');
+        
+        if (percentBtn && fixedBtn) {
+            if (type === 'percent') {
+                percentBtn.classList.add('active');
+                fixedBtn.classList.remove('active');
+            } else {
+                percentBtn.classList.remove('active');
+                fixedBtn.classList.add('active');
+            }
+        }
+        
+        this.updatePriceBreakdown();
+    }
+    
+    updatePriceBreakdown() {
+        if (!this.isAdding) return;
+        
+        const sellingPrice = this.calculateSellingPrice(this.newProduct);
+        const profit = this.calculateProfit(this.newProduct);
+        const vatAmount = this.calculateVatAmount(this.newProduct);
+        const finalPrice = this.calculatePriceIncVat(this.newProduct);
+        
+        // Update display elements
+        document.getElementById('selling-price-display').textContent = this.formatNOK(sellingPrice);
+        document.getElementById('profit-display').textContent = this.formatNOK(profit);
+        document.getElementById('vat-amount-display').textContent = this.formatNOK(vatAmount);
+        document.getElementById('final-price-display').textContent = this.formatNOK(finalPrice);
+    }
+    
+    // ========================================
+    // INLINE EDITING METHODS
+    // ========================================
+    
+    toggleEdit(productId) {
+        if (this.editingProductId === productId) {
+            this.editingProductId = null;
+        } else {
+            this.editingProductId = productId;
+            this.isAdding = false;
+            
+            // Copy product data for editing
+            const product = this.products.find(p => p.id === productId);
+            if (product) {
+                this.editableProduct = { ...product };
+            }
+        }
+        this.render();
+    }
+    
+    cancelEdit() {
+        this.editingProductId = null;
+        this.render();
+    }
+    
+    async saveEdit() {
+        if (!this.editingProductId) return;
+        
+        await this.updateProduct(this.editingProductId, this.editableProduct);
+    }
+    
+    updateEditableProduct(field, value) {
+        this.editableProduct[field] = value;
+        
+        // If it's a price-related field, recalculate
+        if (['cost_price', 'markup_value', 'markup_type', 'vat_rate'].includes(field)) {
+            this.editableProduct.price = this.calculatePriceIncVat(this.editableProduct);
         }
     }
     
     // ========================================
-    // NAVIGATION METHODS
+    // CSV IMPORT METHODS
     // ========================================
     
-    navigateToProduct(productId) {
-        // Navigate to product detail page when implemented
-        console.log('Navigate to product:', productId);
-        // window.location.href = `/product-detail/?id=${productId}`;
+    async importProducts(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        try {
+            const text = await file.text();
+            const lines = text.split('\n').filter(line => line.trim());
+            
+            if (lines.length === 0) {
+                Utils.showNotification('CSV file is empty', 'error');
+                return;
+            }
+            
+            // Parse CSV header
+            const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+            const expectedHeaders = ['name', 'description', 'cost_price', 'markup_value', 'markup_type', 'vat_rate'];
+            
+            // Validate headers
+            const missingHeaders = expectedHeaders.filter(h => !headers.includes(h));
+            if (missingHeaders.length > 0) {
+                Utils.showNotification(`Missing CSV headers: ${missingHeaders.join(', ')}`, 'error');
+                return;
+            }
+            
+            // Get current user's company
+            const user = window.authManager.getUser();
+            const companyId = user?.company?.[0];
+            
+            if (!companyId) {
+                Utils.showNotification('User company not found', 'error');
+                return;
+            }
+            
+            const products = [];
+            
+            // Parse data rows
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+                const product = {};
+                
+                headers.forEach((header, index) => {
+                    if (expectedHeaders.includes(header)) {
+                        if (['cost_price', 'markup_value', 'vat_rate'].includes(header)) {
+                            product[header] = parseFloat(values[index]) || 0;
+                        } else {
+                            product[header] = values[index] || '';
+                        }
+                    }
+                });
+                
+                // Calculate price and add company
+                product.price = this.calculatePriceIncVat(product);
+                product.company = companyId;
+                
+                products.push(product);
+            }
+            
+            // Save products to database
+            let successCount = 0;
+            for (const product of products) {
+                try {
+                    await window.apiClient.createRecord('products', product);
+                    successCount++;
+                } catch (error) {
+                    console.error('Failed to import product:', product.name, error);
+                }
+            }
+            
+            // Refresh data and show result
+            await this.fetchProducts();
+            this.applyFilters();
+            this.render();
+            
+            Utils.showNotification(`Successfully imported ${successCount} of ${products.length} products`, 'success');
+            
+        } catch (error) {
+            console.error('Failed to import CSV:', error);
+            Utils.showNotification('Failed to import CSV file', 'error');
+        }
+        
+        // Reset file input
+        event.target.value = '';
     }
     
     // ========================================
     // UTILITY METHODS
     // ========================================
     
-    formatPrice(price) {
-        const amount = parseFloat(price) || 0;
+    formatNOK(amount) {
+        const value = parseFloat(amount) || 0;
         return new Intl.NumberFormat('nb-NO', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
-        }).format(amount) + ' kr';
+        }).format(value) + ' kr';
     }
     
-    formatDate(dateString) {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('nb-NO');
-    }
-    
-    getCategoryLabel(category) {
-        const categoryLabels = {
-            'materials': 'Materials',
-            'tools': 'Tools',
-            'labor': 'Labor',
-            'equipment': 'Equipment',
-            'services': 'Services',
-            'other': 'Other'
-        };
-        return categoryLabels[category] || category;
-    }
-    
-    getStatusLabel(status) {
-        const statusLabels = {
-            'active': 'Active',
-            'inactive': 'Inactive'
-        };
-        return statusLabels[status] || status;
+    formatMarkup(product) {
+        const value = parseFloat(product.markup_value) || 0;
+        if (product.markup_type === 'percent') {
+            return `${value}%`;
+        }
+        return this.formatNOK(value);
     }
     
     // ========================================
@@ -365,10 +535,8 @@ class ProductsPage {
     render() {
         this.showContent();
         this.renderAddForm();
-        this.renderProductsList();
-        this.renderActiveFilters();
+        this.renderProductsTable();
         this.renderSortIndicators();
-        this.updateResultsSummary();
     }
     
     renderAddForm() {
@@ -378,122 +546,137 @@ class ProductsPage {
         }
     }
     
-    renderProductsList() {
+    renderProductsTable() {
         const emptyState = document.getElementById('empty-state');
-        const listContainer = document.getElementById('product-list-container');
-        const listBody = document.getElementById('product-list-body');
+        const tableContainer = document.getElementById('products-table-container');
+        const tableBody = document.getElementById('products-table-body');
         
         if (this.filteredProducts.length === 0) {
             emptyState.style.display = 'block';
-            listContainer.style.display = 'none';
+            tableContainer.style.display = 'none';
             
             const emptyMessage = document.getElementById('empty-message');
             if (this.products.length === 0) {
                 emptyMessage.textContent = 'Get started by adding your first product.';
             } else {
-                emptyMessage.textContent = 'No products match your current filters.';
+                emptyMessage.textContent = 'No products match your search.';
             }
         } else {
             emptyState.style.display = 'none';
-            listContainer.style.display = 'block';
+            tableContainer.style.display = 'block';
             
-            listBody.innerHTML = this.filteredProducts.map(product => this.renderProductRow(product)).join('');
+            tableBody.innerHTML = this.filteredProducts.map(product => this.renderProductRow(product)).join('');
         }
     }
     
     renderProductRow(product) {
-        const createdDate = this.formatDate(product.created);
-        const price = this.formatPrice(product.price);
+        const isEditing = this.editingProductId === product.id;
+        const costPrice = this.formatNOK(product.cost_price);
+        const markup = this.formatMarkup(product);
+        const finalPrice = this.formatNOK(product.price);
         
         return `
-            <div class="product-list-row product-grid" onclick="window.productsPage.navigateToProduct('${product.id}')">
-                <div class="product-col-name" data-label="Name">
-                    <div class="fs-0-9">${Utils.escapeHtml(product.name || '')}</div>
-                    ${product.description ? `<div class="fs-0-8 text-gray">${Utils.escapeHtml(product.description)}</div>` : ''}
+            <div class="product-row ${isEditing ? 'editing' : ''}" data-product-id="${product.id}">
+                <div class="products-grid" onclick="window.productsPage.toggleEdit('${product.id}')">
+                    <div class="products-col-name" data-label="Name">
+                        <div class="product-name">${Utils.escapeHtml(product.name || '')}</div>
+                        ${product.description ? `<div class="product-description">${Utils.escapeHtml(product.description)}</div>` : ''}
+                    </div>
+                    <div class="products-col-cost" data-label="Cost Price">
+                        <div class="product-cost">${costPrice}</div>
+                    </div>
+                    <div class="products-col-markup" data-label="Markup">
+                        <div class="product-markup">${markup}</div>
+                    </div>
+                    <div class="products-col-price" data-label="Price">
+                        <div class="product-price">${finalPrice}</div>
+                    </div>
                 </div>
-                <div class="product-col-category" data-label="Category">
-                    <span class="category-badge ${product.category}">
-                        ${this.getCategoryLabel(product.category)}
-                    </span>
+                ${isEditing ? this.renderInlineEditForm(product) : ''}
+            </div>
+        `;
+    }
+    
+    renderInlineEditForm(product) {
+        return `
+            <div class="inline-edit-form">
+                <div class="inline-edit-grid">
+                    <div class="form-field">
+                        <label>Name</label>
+                        <input type="text" 
+                               value="${Utils.escapeHtml(product.name || '')}" 
+                               onchange="window.productsPage.updateEditableProduct('name', this.value)"
+                               class="input">
+                    </div>
+                    <div class="form-field">
+                        <label>Cost Price</label>
+                        <div class="input-with-suffix">
+                            <input type="number" 
+                                   value="${product.cost_price || 0}" 
+                                   onchange="window.productsPage.updateEditableProduct('cost_price', this.value)"
+                                   class="input"
+                                   step="0.01">
+                            <span>kr</span>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>Markup</label>
+                        <div class="markup-container">
+                            <input type="number" 
+                                   value="${product.markup_value || 0}" 
+                                   onchange="window.productsPage.updateEditableProduct('markup_value', this.value)"
+                                   class="input"
+                                   step="0.01">
+                            <div class="markup-toggle">
+                                <button type="button" 
+                                        onclick="window.productsPage.updateEditableProduct('markup_type', 'percent')"
+                                        class="markup-btn ${product.markup_type === 'percent' ? 'active' : ''}">%</button>
+                                <button type="button" 
+                                        onclick="window.productsPage.updateEditableProduct('markup_type', 'fixed')"
+                                        class="markup-btn ${product.markup_type === 'fixed' ? 'active' : ''}">kr</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>VAT Rate</label>
+                        <div class="input-with-suffix">
+                            <input type="number" 
+                                   value="${product.vat_rate || 25}" 
+                                   onchange="window.productsPage.updateEditableProduct('vat_rate', this.value)"
+                                   class="input"
+                                   step="0.1">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>Description</label>
+                        <input type="text" 
+                               value="${Utils.escapeHtml(product.description || '')}" 
+                               onchange="window.productsPage.updateEditableProduct('description', this.value)"
+                               class="input">
+                    </div>
                 </div>
-                <div class="product-col-price" data-label="Price">
-                    <div class="fs-0-9">${price}</div>
-                </div>
-                <div class="product-col-unit" data-label="Unit">
-                    <div class="fs-0-9">${Utils.escapeHtml(product.unit || '')}</div>
-                </div>
-                <div class="product-col-status" data-label="Status">
-                    <span class="product-status ${product.status}">
-                        ${this.getStatusLabel(product.status)}
-                    </span>
-                </div>
-                <div class="product-col-created" data-label="Created">
-                    <div class="fs-0-9">${createdDate}</div>
+                <div class="inline-edit-actions">
+                    <button class="btn btn-light" onclick="window.productsPage.cancelEdit()">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button class="btn btn-danger" onclick="if(confirm('Delete this product?')) window.productsPage.deleteProduct('${product.id}')">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <button class="btn btn-dark" onclick="window.productsPage.saveEdit()">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
                 </div>
             </div>
         `;
     }
     
-    renderActiveFilters() {
-        const activeFiltersContainer = document.getElementById('active-filters');
-        const clearFiltersBtn = document.getElementById('clear-filters-btn');
-        
-        const activeFilters = [];
-        
-        if (this.search) activeFilters.push({ type: 'search', label: `Search: ${this.search}`, value: this.search });
-        if (this.categoryFilter) activeFilters.push({ type: 'category', label: `Category: ${this.getCategoryLabel(this.categoryFilter)}`, value: this.categoryFilter });
-        if (this.statusFilter) activeFilters.push({ type: 'status', label: `Status: ${this.getStatusLabel(this.statusFilter)}`, value: this.statusFilter });
-        if (this.priceFromFilter) activeFilters.push({ type: 'priceFrom', label: `Price from: ${this.priceFromFilter} kr`, value: this.priceFromFilter });
-        if (this.priceToFilter) activeFilters.push({ type: 'priceTo', label: `Price to: ${this.priceToFilter} kr`, value: this.priceTo });
-        
-        if (activeFilters.length > 0) {
-            activeFiltersContainer.innerHTML = activeFilters.map(filter => `
-                <span class="filter-badge">
-                    ${filter.label}
-                    <i class="fas fa-times" onclick="window.productsPage.removeFilter('${filter.type}')"></i>
-                </span>
-            `).join('');
-            clearFiltersBtn.style.display = 'block';
-        } else {
-            activeFiltersContainer.innerHTML = '';
-            clearFiltersBtn.style.display = 'none';
-        }
-    }
-    
-    removeFilter(filterType) {
-        switch (filterType) {
-            case 'search':
-                this.search = '';
-                document.getElementById('search-input').value = '';
-                break;
-            case 'category':
-                this.categoryFilter = '';
-                document.getElementById('category-filter').value = '';
-                break;
-            case 'status':
-                this.statusFilter = '';
-                document.getElementById('status-filter').value = '';
-                break;
-            case 'priceFrom':
-                this.priceFromFilter = '';
-                document.getElementById('price-from-filter').value = '';
-                break;
-            case 'priceTo':
-                this.priceToFilter = '';
-                document.getElementById('price-to-filter').value = '';
-                break;
-        }
-        
-        this.applyFilters();
-        this.render();
-    }
-    
     renderSortIndicators() {
         // Reset all sort indicators
         document.querySelectorAll('[data-sort]').forEach(header => {
-            const icon = header.querySelector('i');
+            const icon = header.querySelector('.sort-icon');
             if (icon) {
-                icon.className = 'fas fa-sort';
+                icon.className = 'fas fa-sort sort-icon';
                 header.classList.remove('sort-asc', 'sort-desc');
             }
         });
@@ -501,23 +684,11 @@ class ProductsPage {
         // Set active sort indicator
         const activeHeader = document.querySelector(`[data-sort="${this.sortField}"]`);
         if (activeHeader) {
-            const icon = activeHeader.querySelector('i');
+            const icon = activeHeader.querySelector('.sort-icon');
             if (icon) {
-                icon.className = this.sortDirection === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+                icon.className = `fas ${this.getSortIcon(this.sortField)} sort-icon`;
                 activeHeader.classList.add(this.sortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
             }
-        }
-    }
-    
-    updateResultsSummary() {
-        const resultsContainer = document.getElementById('results-summary');
-        const resultsText = document.getElementById('results-text');
-        
-        if (this.filteredProducts.length > 0 || this.products.length > 0) {
-            resultsContainer.style.display = 'block';
-            resultsText.textContent = `Showing ${this.filteredProducts.length} of ${this.products.length} products`;
-        } else {
-            resultsContainer.style.display = 'none';
         }
     }
     
@@ -529,67 +700,55 @@ class ProductsPage {
         // Header buttons
         document.getElementById('new-product-btn')?.addEventListener('click', () => this.showAddForm());
         document.getElementById('add-first-product-btn')?.addEventListener('click', () => this.showAddForm());
+        document.getElementById('import-btn')?.addEventListener('click', () => {
+            document.getElementById('csv-input').click();
+        });
+        
+        // CSV import
+        document.getElementById('csv-input')?.addEventListener('change', (e) => this.importProducts(e));
         
         // Form buttons
         document.getElementById('cancel-add-btn')?.addEventListener('click', () => this.cancelAdd());
         document.getElementById('save-product-btn')?.addEventListener('click', () => this.saveNewProduct());
         
-        // Filter inputs
+        // Search input
         document.getElementById('search-input')?.addEventListener('input', (e) => {
             this.search = e.target.value;
             this.applyFilters();
             this.render();
         });
         
-        document.getElementById('category-filter')?.addEventListener('change', (e) => {
-            this.categoryFilter = e.target.value;
-            this.applyFilters();
-            this.render();
-        });
-        
-        document.getElementById('status-filter')?.addEventListener('change', (e) => {
-            this.statusFilter = e.target.value;
-            this.applyFilters();
-            this.render();
-        });
-        
-        document.getElementById('price-from-filter')?.addEventListener('input', (e) => {
-            this.priceFromFilter = e.target.value;
-            this.applyFilters();
-            this.render();
-        });
-        
-        document.getElementById('price-to-filter')?.addEventListener('input', (e) => {
-            this.priceToFilter = e.target.value;
-            this.applyFilters();
-            this.render();
-        });
-        
-        document.getElementById('clear-filters-btn')?.addEventListener('click', () => this.clearFilters());
-        
-        // Form inputs
+        // Form inputs for new product
         document.getElementById('new-product-name')?.addEventListener('input', (e) => {
             this.newProduct.name = e.target.value;
         });
         
-        document.getElementById('new-product-category')?.addEventListener('change', (e) => {
-            this.newProduct.category = e.target.value;
+        document.getElementById('new-product-cost-price')?.addEventListener('input', (e) => {
+            this.newProduct.cost_price = e.target.value;
+            this.updatePriceBreakdown();
         });
         
-        document.getElementById('new-product-price')?.addEventListener('input', (e) => {
-            this.newProduct.price = e.target.value;
+        document.getElementById('new-product-markup-value')?.addEventListener('input', (e) => {
+            this.newProduct.markup_value = e.target.value;
+            this.updatePriceBreakdown();
         });
         
-        document.getElementById('new-product-unit')?.addEventListener('input', (e) => {
-            this.newProduct.unit = e.target.value;
-        });
-        
-        document.getElementById('new-product-status')?.addEventListener('change', (e) => {
-            this.newProduct.status = e.target.value;
+        document.getElementById('new-product-vat-rate')?.addEventListener('input', (e) => {
+            this.newProduct.vat_rate = e.target.value;
+            this.updatePriceBreakdown();
         });
         
         document.getElementById('new-product-description')?.addEventListener('input', (e) => {
             this.newProduct.description = e.target.value;
+        });
+        
+        // Markup toggle buttons
+        document.getElementById('markup-percent-btn')?.addEventListener('click', () => {
+            this.setMarkupType('percent');
+        });
+        
+        document.getElementById('markup-fixed-btn')?.addEventListener('click', () => {
+            this.setMarkupType('fixed');
         });
         
         // Sort headers

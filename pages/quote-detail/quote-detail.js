@@ -380,15 +380,19 @@ class QuoteDetailPage {
         
         // Basic quote details
         if (this.jobTitleInput) this.jobTitleInput.value = quote.title || '';
-        if (this.issueDateInput) this.issueDateInput.value = quote.quote_date || '';
-        if (this.expiryDateInput) this.expiryDateInput.value = quote.expiry_date || '';
+        
+        // Format dates for HTML date inputs (YYYY-MM-DD)
+        if (this.issueDateInput && quote.quote_date) {
+            this.issueDateInput.value = quote.quote_date.split(' ')[0]; // Remove time part if present
+        }
+        if (this.expiryDateInput && quote.expiry_date) {
+            this.expiryDateInput.value = quote.expiry_date.split(' ')[0]; // Remove time part if present
+        }
+        
         if (this.currencySelect) this.currencySelect.value = quote.currency || 'NOK';
         
-        // Set expiry time if available
-        const expiryTimeSelect = document.getElementById('expiryTime');
-        if (expiryTimeSelect && quote.expiry_time) {
-            expiryTimeSelect.value = quote.expiry_time;
-        }
+        // Note: expiry_time is not stored in quotes collection, 
+        // it's only used for calculation and comes from company settings
         
         // Quote number and status
         document.getElementById('quote-number').textContent = quote.quote_number || 'Draft';
@@ -435,9 +439,15 @@ class QuoteDetailPage {
             this.renderLineItems();
         }
         
-        // Attachments
-        if (quote.expand?.attachments) {
-            this.attachments = quote.expand.attachments;
+        // Attachments (File Multiple field in PocketBase)
+        if (quote.attachments && quote.attachments.length > 0) {
+            // Convert PocketBase file URLs to attachment objects
+            this.attachments = quote.attachments.map((filename, index) => ({
+                id: `existing_${index}`,
+                name: filename,
+                url: window.apiClient.getFileUrl(quote, filename),
+                isExisting: true
+            }));
             this.renderAttachments();
         }
         
@@ -846,20 +856,29 @@ class QuoteDetailPage {
         
         attachmentsList.style.display = 'block';
         
-        container.innerHTML = this.attachments.map((attachment, index) => `
-            <div class="attachment-item">
-                <div class="attachment-info">
-                    <i class="fas fa-file"></i>
-                    <div>
-                        <span class="attachment-name">${attachment.name}</span>
-                        <span class="file-size">(${this.formatFileSize(attachment.size)})</span>
+        container.innerHTML = this.attachments.map((attachment, index) => {
+            const isExisting = attachment.isExisting;
+            const fileSize = attachment.size ? this.formatFileSize(attachment.size) : '';
+            const fileSizeDisplay = fileSize ? `(${fileSize})` : '';
+            
+            return `
+                <div class="attachment-item">
+                    <div class="attachment-info">
+                        <i class="fas fa-file"></i>
+                        <div>
+                            ${isExisting ? 
+                                `<a href="${attachment.url}" target="_blank" class="attachment-name">${attachment.name}</a>` : 
+                                `<span class="attachment-name">${attachment.name}</span>`
+                            }
+                            <span class="file-size">${fileSizeDisplay}</span>
+                        </div>
                     </div>
+                    <button type="button" class="btn-delete-attachment" onclick="window.quoteDetailPage.removeAttachment(${index})" title="Remove file">
+                        <i class="fas fa-trash"></i>
+                    </button>
                 </div>
-                <button type="button" class="btn-delete-attachment" onclick="window.quoteDetailPage.removeAttachment(${index})" title="Remove file">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
     
     removeAttachment(index) {
@@ -965,9 +984,10 @@ class QuoteDetailPage {
                 await this.saveLineItems();
             }
             
-            // Upload attachments (only if we have attachments and a quote ID)
-            if (this.attachments.length > 0 && this.quoteId) {
-                await this.uploadAttachments();
+            // Upload new attachments (only if we have new files and a quote ID)
+            const newAttachments = this.attachments.filter(att => !att.isExisting);
+            if (newAttachments.length > 0 && this.quoteId) {
+                await this.uploadNewAttachments(newAttachments);
             }
             
             // Update UI
@@ -1016,7 +1036,6 @@ class QuoteDetailPage {
             client: this.customerSelect?.value || '',
             quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
             expiry_date: this.expiryDateInput?.value || '',
-            expiry_time: expiryTimeSelect?.value || '1 month',
             currency: this.currencySelect?.value || 'NOK',
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',
@@ -1026,6 +1045,8 @@ class QuoteDetailPage {
             vat_amount: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
             status: 'draft'
         };
+        
+        // Note: Attachments are handled separately in uploadAttachments() method
         
         // Only add user-related fields if user is available
         if (currentUser) {
@@ -1054,10 +1075,50 @@ class QuoteDetailPage {
         console.log('Line items are stored as JSON in quote data');
     }
     
+    async uploadNewAttachments(newAttachments) {
+        if (!newAttachments || newAttachments.length === 0 || !this.quoteId) {
+            console.log('No new attachments to upload or no quote ID');
+            return;
+        }
+        
+        try {
+            console.log('Uploading', newAttachments.length, 'new attachments...');
+            
+            // Get current quote to preserve existing attachments
+            const currentQuote = await window.apiClient.getRecord('quotes', this.quoteId);
+            
+            // Create FormData with all files (existing + new)
+            const formData = new FormData();
+            
+            // Preserve existing attachments by name
+            if (currentQuote.attachments && currentQuote.attachments.length > 0) {
+                currentQuote.attachments.forEach(filename => {
+                    formData.append('attachments', filename);
+                });
+            }
+            
+            // Add new attachment files
+            newAttachments.forEach(attachment => {
+                if (attachment.file) {
+                    formData.append('attachments', attachment.file);
+                }
+            });
+            
+            // Update the quote record with all attachments
+            await window.apiClient.updateRecord('quotes', this.quoteId, formData);
+            
+            console.log('New attachments uploaded successfully');
+            
+        } catch (error) {
+            console.error('Error uploading new attachments:', error);
+            throw error;
+        }
+    }
+    
+    // Legacy method - keeping for compatibility
     async uploadAttachments() {
-        // Attachments are stored as File fields in the quotes collection
-        // They should be uploaded when the quote is created/updated
-        console.log('Attachments are stored as File fields in quote data');
+        const newAttachments = this.attachments.filter(att => !att.isExisting);
+        return this.uploadNewAttachments(newAttachments);
     }
     
     async deleteQuote() {

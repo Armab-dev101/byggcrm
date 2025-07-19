@@ -89,6 +89,17 @@
     margin-left: auto;
 }
 
+/* Attachment links */
+.attachment-name {
+    color: var(--text-white);
+    text-decoration: none;
+}
+
+.attachment-name:hover {
+    color: var(--light-purple);
+    text-decoration: underline;
+}
+
 /* ========================================
    CLIENT SELECTION
    ======================================== */

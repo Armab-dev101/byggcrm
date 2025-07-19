@@ -23,6 +23,63 @@ const Utils = {
     },
 
     /**
+     * Show toast notification
+     * @param {string} message - The message to display
+     * @param {string} type - 'success', 'error', 'warning', 'info'
+     * @param {number} duration - Duration in milliseconds (default: 3000)
+     */
+    showToast(message, type = 'success', duration = 3000) {
+        // Create toast container if it doesn't exist
+        let container = document.querySelector('.toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'toast-container';
+            document.body.appendChild(container);
+        }
+
+        // Create toast element
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        // Icon mapping
+        const icons = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-exclamation-circle',
+            warning: 'fas fa-exclamation-triangle',
+            info: 'fas fa-info-circle'
+        };
+
+        toast.innerHTML = `
+            <i class="toast-icon ${icons[type]}"></i>
+            <div class="toast-content">
+                <div class="toast-message">${message}</div>
+            </div>
+        `;
+
+        // Add to container
+        container.appendChild(toast);
+
+        // Show toast with animation
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 100);
+
+        // Hide and remove toast
+        setTimeout(() => {
+            toast.classList.add('hide');
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+                // Remove container if empty
+                if (container.children.length === 0) {
+                    document.body.removeChild(container);
+                }
+            }, 300);
+        }, duration);
+    },
+
+    /**
      * Format date
      * @param {string|Date} date
      * @param {string} format - 'short', 'long', 'time'

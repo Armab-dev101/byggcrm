@@ -1228,9 +1228,9 @@ class QuoteDetailPage {
     }
     
     showSuccessMessage(message) {
-        // You could implement a toast notification system here
-        // alert(message); // Simple implementation for now - commented out to remove popup
-        console.log('✅ Success:', message); // Log to console instead
+        // Use toast notification system
+        Utils.showToast(message, 'success', 3000);
+        console.log('✅ Success:', message); // Also log to console
     }
     
     // Inline editing methods

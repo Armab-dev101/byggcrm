@@ -524,23 +524,25 @@
     color: var(--text-white);
 }
 
-/* Light mode overrides for action buttons */
-[data-theme="light"] .line-action-btn {
-    color: #741C47;
+/* Light mode overrides for action buttons - more specific selectors */
+[data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn) {
+    color: #741C47 !important;
 }
 
-[data-theme="light"] .line-action-btn:hover {
-    background: #741C47;
-    color: #fff;
+[data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn):hover {
+    background: #741C47 !important;
+    color: #fff !important;
+    border-color: #741C47 !important;
 }
 
-[data-theme="light"] .line-action-btn.delete-btn {
-    color: #d32f2f;
+[data-theme="light"] .line-items-table-body .line-action-btn.delete-btn {
+    color: #d32f2f !important;
 }
 
-[data-theme="light"] .line-action-btn.delete-btn:hover {
-    background: #d32f2f;
-    color: #fff;
+[data-theme="light"] .line-items-table-body .line-action-btn.delete-btn:hover {
+    background: #d32f2f !important;
+    color: #fff !important;
+    border-color: #d32f2f !important;
 }
 
 /* Inline editing styles */

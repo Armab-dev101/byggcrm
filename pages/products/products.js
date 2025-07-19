@@ -379,9 +379,18 @@ class ProductsPage {
         const profit = this.calculateProfit(this.newProduct);
         const finalPrice = this.calculatePriceIncVat(this.newProduct);
         
+        // Format markup display with type indicator
+        const markupValue = parseFloat(this.newProduct.markup_value) || 0;
+        let markupDisplay;
+        if (this.newProduct.markup_type === 'percent') {
+            markupDisplay = `${this.formatNOK(profit)} (${markupValue}%)`;
+        } else {
+            markupDisplay = `${this.formatNOK(profit)} (${markupValue} kr)`;
+        }
+        
         // Update display elements
         document.getElementById('cost-display').textContent = this.formatNOK(cost);
-        document.getElementById('profit-display').textContent = this.formatNOK(profit);
+        document.getElementById('profit-display').textContent = markupDisplay;
         document.getElementById('vat-price-display').textContent = this.formatNOK(finalPrice);
     }
     

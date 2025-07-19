@@ -307,11 +307,8 @@ class SettingsPage {
                 this.applyTheme(newTheme);
             }
             
-            // Update auth manager with new user data
-            window.authManager.updateUser({
-                ...this.currentUser,
-                ...userData
-            });
+            // Update current user object with new data
+            Object.assign(this.currentUser, userData);
             
             // Store new original values
             this.storeOriginalValues();

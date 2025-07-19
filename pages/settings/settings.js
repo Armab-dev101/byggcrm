@@ -30,6 +30,9 @@ class SettingsPage {
         try {
             this.showLoading();
             
+            // Wait for authentication to be ready
+            await this.waitForAuthentication();
+            
             // Load user and company data
             await this.loadUserSettings();
             
@@ -48,6 +51,41 @@ class SettingsPage {
             console.error('Failed to initialize settings page:', error);
             this.showError('Failed to load settings. Please check your connection and try again.');
         }
+    }
+    
+    // ========================================
+    // AUTHENTICATION WAITING
+    // ========================================
+    
+    async waitForAuthentication() {
+        return new Promise((resolve, reject) => {
+            const maxAttempts = 50; // Maximum 5 seconds (50 * 100ms)
+            let attempts = 0;
+            
+            const checkAuth = () => {
+                attempts++;
+                
+                // Check if we have a user
+                const user = window.authManager?.getUser();
+                if (user) {
+                    console.log('🔧 Settings.js: Authentication ready, user found');
+                    resolve();
+                    return;
+                }
+                
+                // If we've tried too many times, reject
+                if (attempts >= maxAttempts) {
+                    console.error('🔧 Settings.js: Authentication timeout after 5 seconds');
+                    reject(new Error('Authentication timeout'));
+                    return;
+                }
+                
+                // Try again after 100ms
+                setTimeout(checkAuth, 100);
+            };
+            
+            checkAuth();
+        });
     }
     
     // ========================================
@@ -85,8 +123,10 @@ class SettingsPage {
             // Get current user with company relation
             this.currentUser = window.authManager.getUser();
             if (!this.currentUser) {
-                throw new Error('No authenticated user found');
+                throw new Error('No authenticated user found. Please ensure you are logged in.');
             }
+            
+            console.log('🔧 Settings.js: Loading settings for user:', this.currentUser.id);
             
             // Fetch full user data with company expansion
             const userResponse = await window.apiClient.getRecord('users', this.currentUser.id, {
@@ -94,10 +134,16 @@ class SettingsPage {
             });
             
             this.currentUser = userResponse;
+            console.log('🔧 Settings.js: User data loaded successfully');
             
             // Get company data if available
             if (this.currentUser.company && this.currentUser.company.length > 0) {
                 this.currentCompany = this.currentUser.expand?.company?.[0] || null;
+                if (this.currentCompany) {
+                    console.log('🔧 Settings.js: Company data found:', this.currentCompany.name);
+                }
+            } else {
+                console.log('🔧 Settings.js: No company linked to user');
             }
             
             // Populate form fields

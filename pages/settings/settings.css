@@ -480,15 +480,27 @@ select.input {
     color: #374151;
 }
 
+[data-theme="light"] .toolbar-btn i {
+    color: #374151 !important;
+}
+
 [data-theme="light"] .toolbar-btn:hover {
     background: #f3f4f6;
     color: #111827;
+}
+
+[data-theme="light"] .toolbar-btn:hover i {
+    color: #111827 !important;
 }
 
 [data-theme="light"] .toolbar-btn.active {
     background: var(--light-purple);
     color: #ffffff;
     border-color: var(--light-purple);
+}
+
+[data-theme="light"] .toolbar-btn.active i {
+    color: #ffffff !important;
 }
 
 [data-theme="light"] .rich-editor-content {

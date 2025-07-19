@@ -515,13 +515,6 @@ class SettingsPage {
             this.saveSettings();
         });
         
-        // Reset changes button
-        document.getElementById('reset-settings-btn')?.addEventListener('click', () => {
-            if (confirm('Are you sure you want to reset all changes?')) {
-                this.resetChanges();
-            }
-        });
-        
         // Change password button
         document.getElementById('change-password-btn')?.addEventListener('click', () => {
             this.showNotification('Password change feature coming soon', 'info');

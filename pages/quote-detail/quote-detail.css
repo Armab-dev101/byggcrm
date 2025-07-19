@@ -149,7 +149,7 @@
 }
 
 .selected-client-info {
-    margin-top: 16px;
+    margin: 20px 0;
     padding: 16px;
     background: var(--table-hover-bg);
     border: 1px solid var(--border-light);

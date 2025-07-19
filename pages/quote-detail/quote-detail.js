@@ -445,7 +445,7 @@ class QuoteDetailPage {
             this.attachments = quote.attachments.map((filename, index) => ({
                 id: `existing_${index}`,
                 name: filename,
-                url: window.apiClient.getFileUrl(quote, filename),
+                url: window.apiClient.getFileUrl('quotes', quote.id, filename),
                 isExisting: true
             }));
             this.renderAttachments();
@@ -821,9 +821,18 @@ class QuoteDetailPage {
     }
     
     processFiles(files) {
+        // Check if adding these files would exceed max limit of 10 files
+        const currentCount = this.attachments.length;
+        const newCount = currentCount + files.length;
+        
+        if (newCount > 10) {
+            alert(`Cannot add ${files.length} files. Maximum of 10 files allowed. Currently have ${currentCount} files.`);
+            return;
+        }
+        
         files.forEach(file => {
-            if (file.size > 10 * 1024 * 1024) { // 10MB limit
-                alert(`File ${file.name} is too large. Maximum size is 10MB.`);
+            if (file.size > 52428800) { // 50MB limit (52428800 bytes)
+                alert(`File ${file.name} is too large. Maximum size is 50MB.`);
                 return;
             }
             
@@ -1084,30 +1093,29 @@ class QuoteDetailPage {
         try {
             console.log('Uploading', newAttachments.length, 'new attachments...');
             
-            // Get current quote to preserve existing attachments
-            const currentQuote = await window.apiClient.getRecord('quotes', this.quoteId);
-            
-            // Create FormData with all files (existing + new)
+            // Create FormData with only new files
             const formData = new FormData();
             
-            // Preserve existing attachments by name
-            if (currentQuote.attachments && currentQuote.attachments.length > 0) {
-                currentQuote.attachments.forEach(filename => {
-                    formData.append('attachments', filename);
-                });
-            }
-            
-            // Add new attachment files
+            // Add new attachment files only
             newAttachments.forEach(attachment => {
                 if (attachment.file) {
                     formData.append('attachments', attachment.file);
                 }
             });
             
-            // Update the quote record with all attachments
-            await window.apiClient.updateRecord('quotes', this.quoteId, formData);
+            // For PocketBase file fields, we need to use a special approach
+            // Since we can't easily preserve existing files in FormData,
+            // we'll append new files to the existing ones
+            const response = await window.apiClient.updateRecord('quotes', this.quoteId, formData);
             
-            console.log('New attachments uploaded successfully');
+            console.log('New attachments uploaded successfully', response);
+            
+            // Update local attachments to mark new ones as existing
+            this.attachments.forEach(attachment => {
+                if (!attachment.isExisting) {
+                    attachment.isExisting = true;
+                }
+            });
             
         } catch (error) {
             console.error('Error uploading new attachments:', error);

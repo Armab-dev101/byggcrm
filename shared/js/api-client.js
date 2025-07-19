@@ -19,10 +19,18 @@ class ApiClient {
      */
     async request(url, options = {}) {
         try {
+            // Prepare headers
+            let requestHeaders = { ...this.headers };
+            
+            // If body is FormData, don't set Content-Type (let browser set it with boundary)
+            if (options.body instanceof FormData) {
+                requestHeaders = {}; // Remove all headers for FormData
+            }
+            
             const response = await fetch(`${this.baseUrl}${url}`, {
                 ...options,
                 headers: {
-                    ...this.headers,
+                    ...requestHeaders,
                     ...options.headers
                 },
                 credentials: 'include' // Include cookies for session
@@ -66,7 +74,7 @@ class ApiClient {
     async post(url, data = {}) {
         return this.request(url, {
             method: 'POST',
-            body: JSON.stringify(data)
+            body: data instanceof FormData ? data : JSON.stringify(data)
         });
     }
 
@@ -76,7 +84,7 @@ class ApiClient {
     async patch(url, data = {}) {
         return this.request(url, {
             method: 'PATCH',
-            body: JSON.stringify(data)
+            body: data instanceof FormData ? data : JSON.stringify(data)
         });
     }
 

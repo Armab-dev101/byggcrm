@@ -1117,13 +1117,41 @@ class QuoteDetailPage {
                 hasFile: !!att.file
             })));
             
-            // Create FormData with only new files
+            // Get current quote data to preserve it
+            const currentQuote = await window.apiClient.getRecord('quotes', this.quoteId);
+            console.log('🔧 Current quote before attachment upload:', currentQuote);
+            
+            // Create FormData with existing quote data + new files
             const formData = new FormData();
             
-            // Add new attachment files only
+            // Add all current quote fields to preserve them
+            Object.keys(currentQuote).forEach(key => {
+                if (key !== 'attachments' && key !== 'id' && key !== 'collectionId' && key !== 'collectionName' && key !== 'created' && key !== 'updated' && key !== 'expand') {
+                    const value = currentQuote[key];
+                    if (value !== null && value !== undefined) {
+                        if (key === 'line_items' || typeof value === 'object') {
+                            console.log(`🔧 Adding JSON field ${key}:`, value);
+                            formData.append(key, JSON.stringify(value));
+                        } else {
+                            console.log(`🔧 Adding field ${key}:`, value);
+                            formData.append(key, value);
+                        }
+                    }
+                }
+            });
+            
+            // Add existing attachment filenames to preserve them
+            if (currentQuote.attachments && currentQuote.attachments.length > 0) {
+                currentQuote.attachments.forEach(filename => {
+                    console.log(`🔧 Preserving existing attachment: ${filename}`);
+                    formData.append('attachments', filename);
+                });
+            }
+            
+            // Add new attachment files
             newAttachments.forEach((attachment, index) => {
                 if (attachment.file) {
-                    console.log(`🔧 Adding file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
+                    console.log(`🔧 Adding new file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
                     formData.append('attachments', attachment.file);
                 } else {
                     console.warn(`🔧 No file object for attachment ${index}:`, attachment);

@@ -432,8 +432,13 @@ class ProductsPage {
         if (['cost_price', 'markup_value', 'markup_type', 'vat_rate'].includes(field)) {
             this.editableProduct.price = this.calculatePriceIncVat(this.editableProduct);
             
-            // Update the price display in real-time
-            this.updateInlineEditPrices();
+            // If markup_type changed, re-render the entire product row to update button states
+            if (field === 'markup_type') {
+                this.renderEditingProductRow();
+            } else {
+                // Update the price display in real-time
+                this.updateInlineEditPrices();
+            }
         }
     }
     
@@ -459,6 +464,16 @@ class ProductsPage {
         if (priceDisplay) {
             priceDisplay.textContent = this.formatNOK(this.editableProduct.price);
         }
+    }
+    
+    renderEditingProductRow() {
+        if (!this.editingProductId) return;
+        
+        const productRow = document.querySelector(`[data-product-id="${this.editingProductId}"]`);
+        if (!productRow) return;
+        
+        // Re-render the entire product row with updated editableProduct data
+        productRow.outerHTML = this.renderProductRow(this.editableProduct);
     }
     
     // ========================================

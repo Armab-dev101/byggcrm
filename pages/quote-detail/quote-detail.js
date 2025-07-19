@@ -294,7 +294,7 @@ class QuoteDetailPage {
             console.log('🔧 API Client available:', !!window.apiClient);
             
             const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
-                expand: 'client,lineItems,attachments'
+                expand: 'client'
             });
             
             console.log('🔧 Quote fetched successfully:', quote);
@@ -821,6 +821,9 @@ class QuoteDetailPage {
     }
     
     processFiles(files) {
+        console.log('🔧 processFiles called with:', files);
+        console.log('🔧 Current attachments count:', this.attachments.length);
+        
         // Check if adding these files would exceed max limit of 10 files
         const currentCount = this.attachments.length;
         const newCount = currentCount + files.length;
@@ -831,20 +834,26 @@ class QuoteDetailPage {
         }
         
         files.forEach(file => {
+            console.log('🔧 Processing file:', file.name, file.size, 'bytes');
+            
             if (file.size > 52428800) { // 50MB limit (52428800 bytes)
                 alert(`File ${file.name} is too large. Maximum size is 50MB.`);
                 return;
             }
             
-            this.attachments.push({
+            const attachment = {
                 id: Date.now().toString() + Math.random(),
                 file: file,
                 name: file.name,
                 size: file.size,
                 type: file.type
-            });
+            };
+            
+            console.log('🔧 Adding attachment:', attachment);
+            this.attachments.push(attachment);
         });
         
+        console.log('🔧 Updated attachments array:', this.attachments);
         this.renderAttachments();
         
         // Clear file input
@@ -995,8 +1004,15 @@ class QuoteDetailPage {
             
             // Upload new attachments (only if we have new files and a quote ID)
             const newAttachments = this.attachments.filter(att => !att.isExisting);
+            console.log('🔧 All attachments:', this.attachments);
+            console.log('🔧 New attachments to upload:', newAttachments);
+            console.log('🔧 Quote ID for upload:', this.quoteId);
+            
             if (newAttachments.length > 0 && this.quoteId) {
+                console.log('🔧 Calling uploadNewAttachments...');
                 await this.uploadNewAttachments(newAttachments);
+            } else {
+                console.log('🔧 Skipping attachment upload - no new files or no quote ID');
             }
             
             // Update UI
@@ -1085,30 +1101,45 @@ class QuoteDetailPage {
     }
     
     async uploadNewAttachments(newAttachments) {
+        console.log('🔧 uploadNewAttachments called with:', newAttachments);
+        console.log('🔧 Quote ID:', this.quoteId);
+        
         if (!newAttachments || newAttachments.length === 0 || !this.quoteId) {
-            console.log('No new attachments to upload or no quote ID');
+            console.log('🔧 No new attachments to upload or no quote ID - exiting');
             return;
         }
         
         try {
-            console.log('Uploading', newAttachments.length, 'new attachments...');
+            console.log('🔧 Uploading', newAttachments.length, 'new attachments...');
+            console.log('🔧 New attachments detail:', newAttachments.map(att => ({
+                name: att.name,
+                size: att.size,
+                hasFile: !!att.file
+            })));
             
             // Create FormData with only new files
             const formData = new FormData();
             
             // Add new attachment files only
-            newAttachments.forEach(attachment => {
+            newAttachments.forEach((attachment, index) => {
                 if (attachment.file) {
+                    console.log(`🔧 Adding file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
                     formData.append('attachments', attachment.file);
+                } else {
+                    console.warn(`🔧 No file object for attachment ${index}:`, attachment);
                 }
             });
             
-            // For PocketBase file fields, we need to use a special approach
-            // Since we can't easily preserve existing files in FormData,
-            // we'll append new files to the existing ones
+            // Log FormData contents
+            console.log('🔧 FormData entries:');
+            for (let [key, value] of formData.entries()) {
+                console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name}` : value);
+            }
+            
+            console.log('🔧 About to call apiClient.updateRecord with FormData');
             const response = await window.apiClient.updateRecord('quotes', this.quoteId, formData);
             
-            console.log('New attachments uploaded successfully', response);
+            console.log('🔧 New attachments uploaded successfully', response);
             
             // Update local attachments to mark new ones as existing
             this.attachments.forEach(attachment => {
@@ -1118,7 +1149,12 @@ class QuoteDetailPage {
             });
             
         } catch (error) {
-            console.error('Error uploading new attachments:', error);
+            console.error('🔧 Error uploading new attachments:', error);
+            console.error('🔧 Error details:', {
+                message: error.message,
+                stack: error.stack,
+                response: error.response
+            });
             throw error;
         }
     }

@@ -82,6 +82,16 @@ class ApiClient {
      * PATCH request
      */
     async patch(url, data = {}) {
+        console.log('🔧 API Client PATCH called with URL:', url);
+        console.log('🔧 Data type:', data instanceof FormData ? 'FormData' : typeof data);
+        
+        if (data instanceof FormData) {
+            console.log('🔧 FormData entries in API client:');
+            for (let [key, value] of data.entries()) {
+                console.log(`🔧 API FormData ${key}:`, value instanceof File ? `File: ${value.name} (${value.size} bytes)` : value);
+            }
+        }
+        
         return this.request(url, {
             method: 'PATCH',
             body: data instanceof FormData ? data : JSON.stringify(data)

@@ -104,52 +104,48 @@ class QuoteDetailPage {
     
     async setDefaultDates() {
         const today = new Date();
-        const expiryDate = new Date(today);
-        let defaultExpiryTime = '1 month';
+        let expiryDays = 30; // Default fallback
         
-        // Get expiry time from company settings
         try {
-            const user = window.authManager?.getUser();
-            if (user && user.company && user.company.length > 0) {
-                const companyResponse = await window.apiClient.getRecord('companies', user.company[0]);
-                const expiryTime = companyResponse.expiry_time || '1 month';
-                defaultExpiryTime = expiryTime;
+            // Get current user with company expansion to load expiry time setting
+            const currentUser = window.authManager.getUser();
+            if (currentUser && currentUser.company && currentUser.company.length > 0) {
+                const userResponse = await window.apiClient.getRecord('users', currentUser.id, {
+                    expand: 'company'
+                });
                 
-                // Convert expiry time to days
-                const expiryDays = this.convertExpiryTimeToDays(expiryTime);
-                expiryDate.setDate(today.getDate() + expiryDays);
-                
-                console.log('🔧 Quote: Using company expiry time:', expiryTime, '(', expiryDays, 'days)');
-            } else {
-                // Fallback to 30 days if no company or settings found
-                expiryDate.setDate(today.getDate() + 30);
-                console.log('🔧 Quote: Using default expiry time: 30 days');
+                if (userResponse.expand && userResponse.expand.company && userResponse.expand.company[0]) {
+                    const company = userResponse.expand.company[0];
+                    const expiryTime = company.expiry_time || '1 month';
+                    
+                    // Convert expiry time to days
+                    const expiryTimeToDays = {
+                        '7 days': 7,
+                        '1 month': 30,
+                        '2 months': 60,
+                        '3 months': 90
+                    };
+                    
+                    expiryDays = expiryTimeToDays[expiryTime] || 30;
+                    
+                    // Set the expiry time dropdown to match company setting
+                    const expiryTimeSelect = document.getElementById('expiryTime');
+                    if (expiryTimeSelect) {
+                        expiryTimeSelect.value = expiryDays.toString();
+                    }
+                    
+                    console.log('🔧 Loaded company expiry time:', expiryTime, '(', expiryDays, 'days)');
+                }
             }
         } catch (error) {
-            console.error('🔧 Quote: Failed to load company expiry settings, using default:', error);
-            expiryDate.setDate(today.getDate() + 30); // Default 30 days
+            console.error('Failed to load company expiry time, using default:', error);
         }
         
-        // Set form values
+        const expiryDate = new Date(today);
+        expiryDate.setDate(today.getDate() + expiryDays);
+        
         this.issueDateInput.value = today.toISOString().split('T')[0];
         this.expiryDateInput.value = expiryDate.toISOString().split('T')[0];
-        
-        // Set expiry time dropdown to company default
-        const expiryTimeSelect = document.getElementById('expiryTime');
-        if (expiryTimeSelect) {
-            expiryTimeSelect.value = defaultExpiryTime;
-        }
-    }
-    
-    convertExpiryTimeToDays(expiryTime) {
-        const expiryMap = {
-            '7 days': 7,
-            '1 month': 30,
-            '2 months': 60,
-            '3 months': 90
-        };
-        
-        return expiryMap[expiryTime] || 30; // Default to 30 days if unknown
     }
     
     initEventListeners() {
@@ -776,7 +772,7 @@ class QuoteDetailPage {
         
         if (!expiryTimeSelect || !expiryDateInput) return;
         
-        const days = this.convertExpiryTimeToDays(expiryTimeSelect.value);
+        const days = parseInt(expiryTimeSelect.value);
         const issueDate = new Date(this.issueDateInput.value || new Date());
         const expiryDate = new Date(issueDate);
         expiryDate.setDate(issueDate.getDate() + days);

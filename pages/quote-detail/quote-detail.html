@@ -111,29 +111,27 @@
                                                 <i class="fas fa-plus"></i>
                                             </button>
                                         </div>
-                                    </div>
+                                                                <div id="selected-client-info" class="selected-client-info" style="display: none;">
+                            <div class="client-info-row">
+                                <div class="client-info-item" id="client-email-item">
+                                    <i class="fas fa-envelope"></i>
+                                    <span id="client-email"></span>
                                 </div>
-                                
-                                <!-- Client info section - full width -->
-                                <div id="selected-client-info" class="selected-client-info" style="display: none;">
-                                    <div class="client-info-grid">
-                                        <div class="client-info-item" id="client-email-item">
-                                            <i class="fas fa-envelope"></i>
-                                            <span id="client-email"></span>
-                                        </div>
-                                        <div class="client-info-item" id="client-phone-item">
-                                            <i class="fas fa-phone"></i>
-                                            <span id="client-phone"></span>
-                                        </div>
-                                        <div class="client-info-item" id="client-address-item">
-                                            <i class="fas fa-map-marker-alt"></i>
-                                            <span id="client-address"></span>
-                                        </div>
+                                <div class="client-info-item" id="client-phone-item">
+                                    <i class="fas fa-phone"></i>
+                                    <span id="client-phone"></span>
+                                </div>
+                                <div class="client-info-item" id="client-address-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span id="client-address"></span>
+                                </div>
+                                <button type="button" id="edit-client-btn" class="btn-edit-client">
+                                    <i class="fas fa-edit"></i>
+                                    Edit Client
+                                </button>
+                            </div>
+                        </div>
                                     </div>
-                                    <button type="button" id="edit-client-btn" class="btn-edit-client">
-                                        <i class="fas fa-edit"></i>
-                                        Edit Client
-                                    </button>
                                 </div>
                                 <!-- Second row: Dates, expiry time, and currency -->
                                 <div class="quote-details-grid">
@@ -148,10 +146,10 @@
                                     <div class="form-field">
                                         <label for="expiryTime">Expiry Time</label>
                                         <select id="expiryTime" class="input">
-                                            <option value="7 days">7 days</option>
-                                            <option value="1 month" selected>1 month</option>
-                                            <option value="2 months">2 months</option>
-                                            <option value="3 months">3 months</option>
+                                            <option value="7">7 days</option>
+                                            <option value="30" selected>1 month</option>
+                                            <option value="60">2 months</option>
+                                            <option value="90">3 months</option>
                                         </select>
                                     </div>
                                     <div class="form-field">

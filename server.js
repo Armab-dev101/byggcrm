@@ -421,16 +421,23 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
         const queryParams = new URLSearchParams(req.query).toString();
         const endpoint = `/api/collections/${collection}/records/${id}${queryParams ? '?' + queryParams : ''}`;
         
+        console.log(`🔍 Fetching record: ${collection}/${id}`);
+        console.log(`🔍 Endpoint: ${endpoint}`);
+        console.log(`🔍 Query params: ${queryParams}`);
+        
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
+        console.log(`🔍 Using token: ${userToken ? 'user' : 'admin'}`);
         
         const response = await makePocketBaseRequest(endpoint, {}, userToken);
         const data = await response.json();
         
+        console.log(`✅ Successfully fetched ${collection}/${id}:`, data);
         res.json(data);
     } catch (error) {
-        console.error('Error fetching record:', error);
-        res.status(500).json({ error: 'Failed to fetch record' });
+        console.error(`❌ Error fetching record ${collection}/${id}:`, error);
+        console.error(`❌ Error message:`, error.message);
+        res.status(500).json({ error: 'Failed to fetch record: ' + error.message });
     }
 });
 
@@ -555,7 +562,15 @@ app.get('/quote-detail', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
 });
 
+app.get('/quote-detail/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
+});
+
 app.get('/quote-detail/:id', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
+});
+
+app.get('/quote-detail/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
 });
 

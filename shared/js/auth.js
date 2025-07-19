@@ -2,6 +2,8 @@
  * Authentication utilities for CRM Application
  */
 
+console.log('🔧 Auth.js script loaded');
+
 class AuthManager {
     constructor() {
         this.user = null;
@@ -14,16 +16,23 @@ class AuthManager {
      * @returns {Promise<boolean>}
      */
     async checkAuth() {
+        console.log('🔧 Auth.js: checkAuth() called');
+        
         // Return existing promise if already checking
         if (this.checkAuthPromise) {
+            console.log('🔧 Auth.js: Returning existing auth check promise');
             return this.checkAuthPromise;
         }
 
         this.checkAuthPromise = (async () => {
             try {
+                console.log('🔧 Auth.js: Starting authentication check');
+                
                 // First check if we have user data in localStorage
                 const storedUser = localStorage.getItem('crm_user');
                 const storedToken = localStorage.getItem('crm_token');
+                
+                console.log('🔧 Auth.js: Stored user:', !!storedUser, 'Stored token:', !!storedToken);
                 
                 if (storedUser && storedToken) {
                     // Use stored data if available
@@ -33,12 +42,15 @@ class AuthManager {
                     return true;
                 }
                 
+                console.log('🔧 Auth.js: No stored data, checking with server...');
                 // Otherwise check with server
                 const user = await window.apiClient.getCurrentUser();
                 this.user = user;
                 this.isAuthenticated = true;
+                console.log('🔧 Auth.js: Server authentication successful');
                 return true;
             } catch (error) {
+                console.error('🔧 Auth.js: Authentication check failed:', error);
                 this.user = null;
                 this.isAuthenticated = false;
                 return false;
@@ -138,12 +150,21 @@ class AuthManager {
      * Redirects to login if not authenticated
      */
     async requireAuth() {
-        const isAuth = await this.checkAuth();
-        if (!isAuth) {
-            window.location.href = '/login';
-            return false;
+        console.log('🔧 Auth.js: requireAuth() called');
+        try {
+            const isAuth = await this.checkAuth();
+            console.log('🔧 Auth.js: Authentication result:', isAuth);
+            if (!isAuth) {
+                console.log('🔧 Auth.js: Not authenticated, redirecting to login');
+                window.location.href = '/login';
+                return false;
+            }
+            console.log('🔧 Auth.js: Authentication successful');
+            return true;
+        } catch (error) {
+            console.error('🔧 Auth.js: Error in requireAuth:', error);
+            throw error;
         }
-        return true;
     }
 
     /**
@@ -180,12 +201,23 @@ window.authManager = new AuthManager();
 
 // Auto-check authentication on page load
 document.addEventListener('DOMContentLoaded', async () => {
+    console.log('🔧 Auth.js: DOM Content Loaded');
+    
     // Skip auth check on login/register pages
     const currentPath = window.location.pathname;
+    console.log('🔧 Auth.js: Current path:', currentPath);
+    
     if (currentPath === '/login' || currentPath === '/register' || currentPath.includes('/login/') || currentPath.includes('/register/')) {
+        console.log('🔧 Auth.js: Skipping auth check for login/register page');
         return;
     }
 
-    // Check authentication for other pages
-    await window.authManager.requireAuth();
+    try {
+        console.log('🔧 Auth.js: Checking authentication...');
+        // Check authentication for other pages
+        await window.authManager.requireAuth();
+        console.log('🔧 Auth.js: Authentication check completed');
+    } catch (error) {
+        console.error('🔧 Auth.js: Authentication error:', error);
+    }
 }); 

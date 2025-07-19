@@ -3,8 +3,12 @@
  * Handles quote creation, editing, line items, client selection, and file attachments
  */
 
+console.log('🔧 Quote detail script loaded');
+
 class QuoteDetailPage {
     constructor() {
+        console.log('🔧 QuoteDetailPage constructor called');
+        
         // State management
         this.quote = null;
         this.lineItems = [];
@@ -28,6 +32,14 @@ class QuoteDetailPage {
         this.contentArea = document.getElementById('content-area');
         this.errorMessage = document.getElementById('error-message');
         
+        // Debug DOM elements
+        console.log('🔧 DOM Elements check:', {
+            loadingState: !!this.loadingState,
+            errorState: !!this.errorState,
+            contentArea: !!this.contentArea,
+            errorMessage: !!this.errorMessage
+        });
+        
         // Form elements
         this.jobTitleInput = document.getElementById('jobTitle');
         this.issueDateInput = document.getElementById('issueDate');
@@ -45,14 +57,20 @@ class QuoteDetailPage {
     
     async init() {
         try {
+            console.log('🔧 QuoteDetailPage init() called');
+            console.log('🔧 Current URL:', window.location.href);
+            console.log('🔧 Pathname:', window.location.pathname);
+            
             // Get quote ID from URL path (clean URLs)
-            const pathParts = window.location.pathname.split('/');
+            const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
             this.quoteId = pathParts[pathParts.length - 1] || null;
             
             // If the last part is empty or 'quote-detail', it's a new quote
             if (!this.quoteId || this.quoteId === 'quote-detail') {
                 this.quoteId = null;
             }
+            
+            console.log('Quote ID extracted from URL:', this.quoteId);
             
             // Set default dates
             this.setDefaultDates();
@@ -77,8 +95,9 @@ class QuoteDetailPage {
             this.hideLoading();
             
         } catch (error) {
-            console.error('Error initializing quote page:', error);
-            this.showError('Failed to load quote page');
+            console.error('🔧 Error initializing quote page:', error);
+            console.error('🔧 Error stack:', error.stack);
+            this.showError('Failed to load quote page: ' + error.message);
         }
     }
     
@@ -233,9 +252,14 @@ class QuoteDetailPage {
     
     async fetchQuote() {
         try {
+            console.log('🔧 Fetching quote with ID:', this.quoteId);
+            console.log('🔧 API Client available:', !!window.apiClient);
+            
             const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
                 expand: 'client,lineItems,attachments'
             });
+            
+            console.log('🔧 Quote fetched successfully:', quote);
             
             this.quote = quote;
             this.populateQuoteForm(quote);
@@ -246,8 +270,29 @@ class QuoteDetailPage {
             if (deleteBtn) deleteBtn.style.display = 'block';
             
         } catch (error) {
-            console.error('Error fetching quote:', error);
-            this.showError('Quote not found');
+            console.error('🔧 Error fetching quote:', error);
+            console.error('🔧 Error details:', {
+                message: error.message,
+                status: error.status,
+                response: error.response,
+                stack: error.stack
+            });
+            
+            let errorMessage = 'Failed to load quote';
+            
+            // Better error handling
+            if (error.status === 404 || (error.message && error.message.includes('404'))) {
+                errorMessage = 'Quote not found - it may have been deleted or you don\'t have permission to view it.';
+            } else if (error.status === 403) {
+                errorMessage = 'You don\'t have permission to view this quote.';
+            } else if (error.status === 401) {
+                errorMessage = 'Authentication required. Please log in again.';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            
+            console.log('🔧 Showing error:', errorMessage);
+            this.showError(errorMessage);
         }
     }
     
@@ -293,9 +338,11 @@ class QuoteDetailPage {
     }
     
     populateQuoteForm(quote) {
+        console.log('Populating quote form with data:', quote);
+        
         // Basic quote details
-        if (this.jobTitleInput) this.jobTitleInput.value = quote.job_title || '';
-        if (this.issueDateInput) this.issueDateInput.value = quote.issue_date || '';
+        if (this.jobTitleInput) this.jobTitleInput.value = quote.title || '';
+        if (this.issueDateInput) this.issueDateInput.value = quote.quote_date || '';
         if (this.expiryDateInput) this.expiryDateInput.value = quote.expiry_date || '';
         if (this.currencySelect) this.currencySelect.value = quote.currency || 'NOK';
         
@@ -314,6 +361,10 @@ class QuoteDetailPage {
         if (quote.client && this.customerSelect) {
             this.customerSelect.value = quote.client;
             this.onClientChange();
+        } else if (quote.expand?.client && this.customerSelect) {
+            // Handle expanded client data
+            this.customerSelect.value = quote.expand.client.id;
+            this.onClientChange();
         }
         
         // Project description and terms
@@ -328,7 +379,20 @@ class QuoteDetailPage {
         }
         
         // Line items
-        if (quote.expand?.lineItems) {
+        if (quote.line_items) {
+            try {
+                // Try to parse line_items as JSON string first
+                if (typeof quote.line_items === 'string') {
+                    this.lineItems = JSON.parse(quote.line_items);
+                } else {
+                    this.lineItems = quote.line_items;
+                }
+                this.renderLineItems();
+            } catch (error) {
+                console.error('Error parsing line items:', error);
+                this.lineItems = [];
+            }
+        } else if (quote.expand?.lineItems) {
             this.lineItems = quote.expand.lineItems;
             this.renderLineItems();
         }
@@ -670,8 +734,9 @@ class QuoteDetailPage {
     }
     
     updateQuoteTitle() {
-        const title = this.jobTitleInput.value || 'New Quote';
+        const title = this.jobTitleInput?.value || 'New Quote';
         document.getElementById('quote-title').textContent = title;
+        this.updatePageTitle();
     }
     
     // File handling
@@ -872,7 +937,25 @@ class QuoteDetailPage {
             
         } catch (error) {
             console.error('Error saving quote:', error);
-            this.showError('Failed to save quote: ' + error.message);
+            let errorMessage = 'Failed to save quote';
+            
+            if (error.message) {
+                errorMessage += ': ' + error.message;
+            }
+            
+            // Try to extract more specific error information
+            if (error.response) {
+                try {
+                    const errorData = await error.response.json();
+                    if (errorData.error) {
+                        errorMessage += ' - ' + errorData.error;
+                    }
+                } catch (e) {
+                    // Ignore JSON parsing errors
+                }
+            }
+            
+            this.showError(errorMessage);
         }
     }
     
@@ -886,17 +969,33 @@ class QuoteDetailPage {
             client: this.customerSelect?.value || '',
             quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
             expiry_date: this.expiryDateInput?.value || '',
+            expiry_time: expiryTimeSelect?.value || '1 month',
             currency: this.currencySelect?.value || 'NOK',
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',
-            line_items: this.lineItems,
+            line_items: JSON.stringify(this.lineItems), // Store as JSON string
             total_ex_vat: this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0),
             total_inc_vat: this.lineItems.reduce((sum, item) => sum + this.calculateLineTotal(item), 0),
             vat_amount: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
-            status: 'draft',
-            company: currentUser?.company?.[0] || '', // First company from user's companies
-            created_by: currentUser?.id || ''
+            status: 'draft'
         };
+        
+        // Only add user-related fields if user is available
+        if (currentUser) {
+            if (currentUser.company && currentUser.company.length > 0) {
+                quoteData.company = currentUser.company[0];
+            }
+            if (currentUser.id) {
+                quoteData.created_by = currentUser.id;
+            }
+        }
+        
+        // Remove any undefined or null values
+        Object.keys(quoteData).forEach(key => {
+            if (quoteData[key] === undefined || quoteData[key] === null) {
+                delete quoteData[key];
+            }
+        });
         
         console.log('Quote data being saved:', quoteData);
         return quoteData;
@@ -1098,21 +1197,24 @@ class QuoteDetailPage {
     }
     
     showLoading() {
-        this.loadingState.style.display = 'block';
-        this.errorState.style.display = 'none';
-        this.contentArea.style.display = 'none';
+        console.log('🔧 showLoading() called');
+        if (this.loadingState) this.loadingState.style.display = 'block';
+        if (this.errorState) this.errorState.style.display = 'none';
+        if (this.contentArea) this.contentArea.style.display = 'none';
     }
     
     hideLoading() {
-        this.loadingState.style.display = 'none';
-        this.contentArea.style.display = 'block';
+        console.log('🔧 hideLoading() called');
+        if (this.loadingState) this.loadingState.style.display = 'none';
+        if (this.contentArea) this.contentArea.style.display = 'block';
     }
     
     showError(message) {
-        this.errorMessage.textContent = message;
-        this.errorState.style.display = 'block';
-        this.loadingState.style.display = 'none';
-        this.contentArea.style.display = 'none';
+        console.log('🔧 showError() called with message:', message);
+        if (this.errorMessage) this.errorMessage.textContent = message;
+        if (this.errorState) this.errorState.style.display = 'block';
+        if (this.loadingState) this.loadingState.style.display = 'none';
+        if (this.contentArea) this.contentArea.style.display = 'none';
     }
     
     showSuccessMessage(message) {
@@ -1369,6 +1471,14 @@ class QuoteDetailPage {
 }
 
 // Initialize the page when DOM is loaded
+console.log('🔧 DOM Content Loaded - Initializing QuoteDetailPage');
+
 document.addEventListener('DOMContentLoaded', () => {
-    window.quoteDetailPage = new QuoteDetailPage();
+    console.log('🔧 DOM Content Loaded event fired');
+    try {
+        window.quoteDetailPage = new QuoteDetailPage();
+        console.log('🔧 QuoteDetailPage initialized successfully');
+    } catch (error) {
+        console.error('🔧 Error initializing QuoteDetailPage:', error);
+    }
 }); 

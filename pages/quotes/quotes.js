@@ -46,6 +46,8 @@ class QuotesPage {
             });
             
             this.quotes = response.items || [];
+            console.log('Loaded quotes:', this.quotes);
+            console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             this.applyFilters();
             this.updateStatistics();
             this.renderQuotes();
@@ -338,6 +340,7 @@ class QuotesPage {
     }
     
     editQuote(id) {
+        console.log('Editing quote with ID:', id);
         window.location.href = `/quote-detail/${id}/`;
     }
     

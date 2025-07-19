@@ -110,7 +110,15 @@ class ApiClient {
     }
 
     async getRecord(collection, id, params = {}) {
-        return this.get(`/api/collections/${collection}/${id}`, params);
+        console.log(`API: Getting record ${collection}/${id} with params:`, params);
+        try {
+            const result = await this.get(`/api/collections/${collection}/${id}`, params);
+            console.log(`API: Successfully got record ${collection}/${id}:`, result);
+            return result;
+        } catch (error) {
+            console.error(`API: Failed to get record ${collection}/${id}:`, error);
+            throw error;
+        }
     }
 
     async createRecord(collection, data) {

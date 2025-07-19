@@ -74,7 +74,7 @@ class QuoteDetailPage {
             console.log('Quote ID extracted from URL:', this.quoteId);
             
             // Set default dates
-            this.setDefaultDates();
+            await this.setDefaultDates();
             
             // Initialize event listeners
             this.initEventListeners();
@@ -102,13 +102,45 @@ class QuoteDetailPage {
         }
     }
     
-    setDefaultDates() {
+    async setDefaultDates() {
         const today = new Date();
         const expiryDate = new Date(today);
-        expiryDate.setDate(today.getDate() + 30); // Default 30 days
+        
+        // Get expiry time from company settings
+        try {
+            const user = window.authManager?.getUser();
+            if (user && user.company && user.company.length > 0) {
+                const companyResponse = await window.apiClient.getRecord('companies', user.company[0]);
+                const expiryTime = companyResponse.expiry_time || '1 month';
+                
+                // Convert expiry time to days
+                const expiryDays = this.convertExpiryTimeToDays(expiryTime);
+                expiryDate.setDate(today.getDate() + expiryDays);
+                
+                console.log('🔧 Quote: Using company expiry time:', expiryTime, '(', expiryDays, 'days)');
+            } else {
+                // Fallback to 30 days if no company or settings found
+                expiryDate.setDate(today.getDate() + 30);
+                console.log('🔧 Quote: Using default expiry time: 30 days');
+            }
+        } catch (error) {
+            console.error('🔧 Quote: Failed to load company expiry settings, using default:', error);
+            expiryDate.setDate(today.getDate() + 30); // Default 30 days
+        }
         
         this.issueDateInput.value = today.toISOString().split('T')[0];
         this.expiryDateInput.value = expiryDate.toISOString().split('T')[0];
+    }
+    
+    convertExpiryTimeToDays(expiryTime) {
+        const expiryMap = {
+            '7 days': 7,
+            '1 month': 30,
+            '2 months': 60,
+            '3 months': 90
+        };
+        
+        return expiryMap[expiryTime] || 30; // Default to 30 days if unknown
     }
     
     initEventListeners() {

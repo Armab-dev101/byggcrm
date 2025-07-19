@@ -494,7 +494,7 @@
     justify-content: flex-end;
 }
 
-.line-items-table-body .line-action-btn {
+.line-action-btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -502,49 +502,49 @@
     height: 28px;
     border: none;
     background: transparent !important;
-    color: var(--light-purple) !important;
+    color: #A64D79 !important;
     border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s ease;
     font-size: 0.8rem;
 }
 
-.line-items-table-body .line-action-btn:hover {
-    background: var(--light-purple) !important;
-    color: var(--text-white) !important;
+.line-action-btn:hover {
+    background: #A64D79 !important;
+    color: #fff !important;
 }
 
-.line-items-table-body .line-action-btn:disabled {
+.line-action-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
 
-.line-items-table-body .line-action-btn.delete-btn {
+.line-action-btn.delete-btn {
     color: #dc2626 !important;
 }
 
-.line-items-table-body .line-action-btn.delete-btn:hover {
+.line-action-btn.delete-btn:hover {
     background: #dc2626 !important;
-    color: var(--text-white) !important;
+    color: #fff !important;
 }
 
-/* Light mode overrides for action buttons - ensure proper colors */
-[data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn) {
+/* Light mode overrides for action buttons - simplified selectors */
+[data-theme="light"] .line-action-btn:not(.delete-btn) {
     color: #741C47 !important;
     background: transparent !important;
 }
 
-[data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn):hover {
+[data-theme="light"] .line-action-btn:not(.delete-btn):hover {
     background: #741C47 !important;
     color: #fff !important;
 }
 
-[data-theme="light"] .line-items-table-body .line-action-btn.delete-btn {
+[data-theme="light"] .line-action-btn.delete-btn {
     color: #d32f2f !important;
     background: transparent !important;
 }
 
-[data-theme="light"] .line-items-table-body .line-action-btn.delete-btn:hover {
+[data-theme="light"] .line-action-btn.delete-btn:hover {
     background: #d32f2f !important;
     color: #fff !important;
 }

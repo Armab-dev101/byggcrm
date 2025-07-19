@@ -501,8 +501,8 @@
     width: 28px;
     height: 28px;
     border: none;
-    background: var(--table-hover-bg);
-    color: var(--text-gray);
+    background: transparent;
+    color: var(--light-purple);
     border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -519,30 +519,34 @@
     cursor: not-allowed;
 }
 
+.line-action-btn.delete-btn {
+    color: #dc2626;
+}
+
 .line-action-btn.delete-btn:hover {
     background: #dc2626;
     color: var(--text-white);
 }
 
-/* Light mode overrides for action buttons - more specific selectors */
+/* Light mode overrides for action buttons - ensure proper colors */
 [data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn) {
     color: #741C47 !important;
+    background: transparent !important;
 }
 
 [data-theme="light"] .line-items-table-body .line-action-btn:not(.delete-btn):hover {
     background: #741C47 !important;
     color: #fff !important;
-    border-color: #741C47 !important;
 }
 
 [data-theme="light"] .line-items-table-body .line-action-btn.delete-btn {
     color: #d32f2f !important;
+    background: transparent !important;
 }
 
 [data-theme="light"] .line-items-table-body .line-action-btn.delete-btn:hover {
     background: #d32f2f !important;
     color: #fff !important;
-    border-color: #d32f2f !important;
 }
 
 /* Inline editing styles */

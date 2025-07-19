@@ -21,86 +21,320 @@
     <div class="app-layout">
         <div id="menu-container"></div>
         <main class="main-content">
-            <!-- Main Content -->
-                <div class="container container-center max-w-1400 p-8-8">
-                    <!-- Header Section -->
-                    <div class="page-header">
-                        <div>
-                            <h1>Settings</h1>
-                            <p class="text-gray">Manage your account and preferences</p>
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-overlay" style="display: none;">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading settings...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" style="display: none;">
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Failed to Load Settings</h3>
+                                <p class="text-gray" id="error-message">An error occurred while loading settings.</p>
+                                <button class="btn btn-primary" onclick="window.settingsPage.init()" style="margin-top: 16px;">
+                                    <i class="fas fa-redo"></i> Retry
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div id="content-area">
+                    <!-- Page Header -->
+                    <div class="page-header mb-24">
+                        <h1 class="fs-1-5">Settings</h1>
+                        <p class="fs-0-9 text-gray">Manage your profile, company, and application preferences</p>
+                    </div>
+
+                    <!-- Save Notification -->
+                    <div id="save-notification" class="notification" style="display: none;">
+                        <div class="notification-content">
+                            <i class="fas fa-check-circle"></i>
+                            <span id="notification-message">Settings saved successfully!</span>
+                            <button class="notification-close" onclick="window.settingsPage.hideNotification()">
+                                <i class="fas fa-times"></i>
+                            </button>
                         </div>
                     </div>
 
-                <!-- Settings Sections -->
-                <div class="settings-section">
-                    <h2>Profile Information</h2>
-                    <div class="card">
-                        <form id="profile-form">
-                            <div class="form-group">
-                                <label for="name">Full Name</label>
-                                <input type="text" id="name" name="name">
+                    <!-- Profile Settings Section -->
+                    <div class="settings-section mb-24">
+                        <div class="card">
+                            <h2 class="section-title">Profile</h2>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="name">Full Name</label>
+                                    <p>This name will be displayed in the application.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="text" id="name" class="input" placeholder="Your full name">
+                                </div>
                             </div>
                             
-                            <div class="form-group">
-                                <label for="email">Email</label>
-                                <input type="email" id="email" name="email" readonly>
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="email">Email Address</label>
+                                    <p>Your email is used for login and notifications.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="email" id="email" class="input" readonly>
+                                </div>
                             </div>
                             
-                            <button type="submit" class="btn btn-primary">Update Profile</button>
-                        </form>
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label>Password</label>
+                                    <p>Manage your password for security.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <button class="btn btn-light" id="change-password-btn">
+                                        <i class="fas fa-key"></i> Change Password
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <div class="settings-section">
-                    <h2>Company Settings</h2>
-                    <div class="card">
-                        <form id="company-form">
-                            <div class="form-group">
-                                <label for="company_name">Company Name</label>
-                                <input type="text" id="company_name" name="company_name">
+                    <!-- Company Settings Section -->
+                    <div class="settings-section mb-24">
+                        <div class="card">
+                            <h2 class="section-title">Company</h2>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="company-name">Company Name</label>
+                                    <p>Your company's legal name.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="text" id="company-name" class="input" placeholder="Your Company Inc.">
+                                </div>
                             </div>
                             
-                            <div class="form-group">
-                                <label for="company_address">Company Address</label>
-                                <textarea id="company_address" name="company_address" rows="3"></textarea>
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="organization-number">Organization Number</label>
+                                    <p>Used for official documents and invoices.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="text" id="organization-number" class="input" placeholder="987 654 321">
+                                </div>
                             </div>
                             
-                            <button type="submit" class="btn btn-primary">Update Company</button>
-                        </form>
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="company-address">Address</label>
+                                    <p>The primary address of your business.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <textarea id="company-address" class="input" rows="3" placeholder="123 Main St, 1234 City"></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="postal-code">Postal Code</label>
+                                    <p>Your company's postal code.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="text" id="postal-code" class="input" placeholder="0123">
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="city">City</label>
+                                    <p>Your company's city.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="text" id="city" class="input" placeholder="Oslo">
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="website">Website</label>
+                                    <p>Your company's website URL.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="url" id="website" class="input" placeholder="https://www.example.com">
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <div class="settings-section">
-                    <h2>Preferences</h2>
-                    <div class="card">
-                        <form id="preferences-form">
-                            <div class="form-row">
-                                <div class="form-group">
+                    <!-- Regional & Financial Settings Section -->
+                    <div class="settings-section mb-24">
+                        <div class="card">
+                            <h2 class="section-title">Regional & Financial</h2>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
                                     <label for="language">Language</label>
-                                    <select id="language" name="language">
-                                        <option value="no">Norsk</option>
-                                        <option value="en">English</option>
-                                    </select>
+                                    <p>The display language of the application.</p>
                                 </div>
-                                
-                                <div class="form-group">
-                                    <label for="currency">Currency</label>
-                                    <select id="currency" name="currency">
-                                        <option value="NOK">NOK</option>
-                                        <option value="SEK">SEK</option>
-                                        <option value="DKK">DKK</option>
-                                        <option value="EUR">EUR</option>
-                                        <option value="USD">USD</option>
-                                        <option value="GBP">GBP</option>
+                                <div class="setting-control">
+                                    <select id="language" class="input">
+                                        <option value="norwegian">Norsk</option>
+                                        <option value="english">English</option>
+                                        <option value="swedish">Svenska</option>
                                     </select>
                                 </div>
                             </div>
                             
-                            <button type="submit" class="btn btn-primary">Update Preferences</button>
-                        </form>
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="currency">Currency</label>
+                                    <p>The default currency for quotes and reports.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <select id="currency" class="input">
+                                        <option value="NOK">NOK (Norwegian Krone)</option>
+                                        <option value="SEK">SEK (Swedish Krona)</option>
+                                        <option value="DKK">DKK (Danish Krone)</option>
+                                        <option value="EUR">EUR (Euro)</option>
+                                        <option value="USD">USD (US Dollar)</option>
+                                        <option value="GB">GBP (British Pound)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="default-vat">Default VAT (%)</label>
+                                    <p>The default sales tax rate for new items.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <input type="number" id="default-vat" class="input" min="0" max="100" step="0.1" placeholder="25">
+                                </div>
+                            </div>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="expiry-time">Standard Quote Expiry</label>
+                                    <p>The default expiry time for new quotes.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <select id="expiry-time" class="input">
+                                        <option value="7 days">7 days</option>
+                                        <option value="1 month">1 month</option>
+                                        <option value="2 months">2 months</option>
+                                        <option value="3 months">3 months</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Appearance Settings Section -->
+                    <div class="settings-section mb-24">
+                        <div class="card">
+                            <h2 class="section-title">Appearance</h2>
+                            
+                            <div class="setting-row">
+                                <div class="setting-label">
+                                    <label for="theme">Theme</label>
+                                    <p>Choose between light, dark, or system default mode for the application.</p>
+                                </div>
+                                <div class="setting-control">
+                                    <select id="theme" class="input">
+                                        <option value="dark">Dark Mode</option>
+                                        <option value="light">Light Mode</option>
+                                        <option value="system default">System Default</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Default Content Settings Section -->
+                    <div class="settings-section mb-24">
+                        <div class="card">
+                            <h2 class="section-title">Default Content</h2>
+                            
+                            <!-- Default Project Description -->
+                            <div class="setting-row-full mb-24">
+                                <label for="default-quote-description">Default Project Description</label>
+                                <p class="setting-info">This content will be loaded when creating new quotes. Use rich text formatting.</p>
+                                <div class="rich-editor-container">
+                                    <div class="rich-editor-toolbar">
+                                        <button type="button" class="toolbar-btn" title="Bold" data-command="bold">
+                                            <i class="fas fa-bold"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Italic" data-command="italic">
+                                            <i class="fas fa-italic"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Underline" data-command="underline">
+                                            <i class="fas fa-underline"></i>
+                                        </button>
+                                        <div class="toolbar-separator"></div>
+                                        <button type="button" class="toolbar-btn" title="Bullet List" data-command="insertUnorderedList">
+                                            <i class="fas fa-list-ul"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Numbered List" data-command="insertOrderedList">
+                                            <i class="fas fa-list-ol"></i>
+                                        </button>
+                                    </div>
+                                    <div class="rich-editor-content" 
+                                         contenteditable="true" 
+                                         id="default-quote-description"
+                                         data-placeholder="Enter default project description...">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Default Terms & Conditions -->
+                            <div class="setting-row-full">
+                                <label for="default-quote-terms">Default Terms & Conditions</label>
+                                <p class="setting-info">This content will be loaded when creating new quotes. Use rich text formatting.</p>
+                                <div class="rich-editor-container">
+                                    <div class="rich-editor-toolbar">
+                                        <button type="button" class="toolbar-btn" title="Bold" data-command="bold">
+                                            <i class="fas fa-bold"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Italic" data-command="italic">
+                                            <i class="fas fa-italic"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Underline" data-command="underline">
+                                            <i class="fas fa-underline"></i>
+                                        </button>
+                                        <div class="toolbar-separator"></div>
+                                        <button type="button" class="toolbar-btn" title="Bullet List" data-command="insertUnorderedList">
+                                            <i class="fas fa-list-ul"></i>
+                                        </button>
+                                        <button type="button" class="toolbar-btn" title="Numbered List" data-command="insertOrderedList">
+                                            <i class="fas fa-list-ol"></i>
+                                        </button>
+                                    </div>
+                                    <div class="rich-editor-content" 
+                                         contenteditable="true" 
+                                         id="default-quote-terms"
+                                         data-placeholder="Enter default terms and conditions...">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Button -->
+                    <div class="settings-actions">
+                        <button class="btn btn-dark" id="save-settings-btn" disabled>
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        <button class="btn btn-light" id="reset-settings-btn">
+                            <i class="fas fa-undo"></i> Reset Changes
+                        </button>
                     </div>
                 </div>
-                </div>
+            </div>
         </main>
     </div>
 

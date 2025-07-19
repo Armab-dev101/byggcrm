@@ -147,7 +147,7 @@
 
 .quote-list-header {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 120px;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 120px;
     gap: 16px;
     padding: 16px 20px;
     background: var(--table-header-bg);
@@ -164,7 +164,7 @@
 
 .quote-list-row {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 120px;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 120px;
     gap: 16px;
     padding: 16px 20px;
     border-bottom: 1px solid var(--border-light);
@@ -318,6 +318,27 @@
 .btn-action.danger:hover {
     background: #dc2626;
     border-color: #dc2626;
+}
+
+/* Light mode overrides for action buttons */
+[data-theme="light"] .btn-action {
+    color: #741C47;
+}
+
+[data-theme="light"] .btn-action:hover {
+    background: #741C47;
+    color: #fff;
+    border-color: #741C47;
+}
+
+[data-theme="light"] .btn-action.danger {
+    color: #d32f2f;
+}
+
+[data-theme="light"] .btn-action.danger:hover {
+    background: #d32f2f;
+    color: #fff;
+    border-color: #d32f2f;
 }
 
 /* ========================================

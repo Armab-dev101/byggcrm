@@ -19,6 +19,7 @@ class QuoteDetailPage {
         this.isPreviewMode = false;
         this.currentCurrency = 'NOK';
         this.selectedClient = null;
+        this.isProductSelectorOpen = false;
         
         // Available currencies
         this.availableCurrencies = ['NOK', 'USD', 'EUR'];
@@ -607,11 +608,20 @@ class QuoteDetailPage {
     
     toggleProductSelector() {
         const selector = document.getElementById('product-selector');
+        const button = document.getElementById('add-from-products-btn');
+        
         if (selector) {
-            const isVisible = selector.style.display !== 'none';
-            selector.style.display = isVisible ? 'none' : 'block';
+            this.isProductSelectorOpen = !this.isProductSelectorOpen;
+            selector.style.display = this.isProductSelectorOpen ? 'block' : 'none';
             
-            if (!isVisible) {
+            // Update button text
+            if (button) {
+                const icon = button.querySelector('i');
+                const text = this.isProductSelectorOpen ? 'Hide Products' : 'Add from Products';
+                button.innerHTML = `${icon.outerHTML} ${text}`;
+            }
+            
+            if (this.isProductSelectorOpen) {
                 this.renderProducts();
             }
         }
@@ -666,7 +676,7 @@ class QuoteDetailPage {
         const product = this.products.find(p => p.id === productId);
         if (product) {
             this.addLineItem(product);
-            this.toggleProductSelector();
+            // Don't close the selector, keep it open for multiple selections
         }
     }
     
@@ -1219,7 +1229,8 @@ class QuoteDetailPage {
     
     showSuccessMessage(message) {
         // You could implement a toast notification system here
-        alert(message); // Simple implementation for now
+        // alert(message); // Simple implementation for now - commented out to remove popup
+        console.log('✅ Success:', message); // Log to console instead
     }
     
     // Inline editing methods

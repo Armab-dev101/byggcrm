@@ -1130,9 +1130,26 @@
     font-size: 2.5rem;
     font-weight: 700;
     color: #111827;
-    margin: 0;
+    margin: 0 0 16px 0;
     line-height: 1.1;
     letter-spacing: -0.025em;
+}
+
+.client-info-compact {
+    font-size: 1rem;
+    color: #6b7280;
+    line-height: 1.4;
+}
+
+.client-info-compact div {
+    margin-bottom: 4px;
+}
+
+.client-info-compact div:first-child {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #374151;
+    margin-bottom: 8px;
 }
 
 .company-section {
@@ -1145,17 +1162,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 80px;
-    height: 80px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .company-logo img {
-    width: 60px;
-    height: 60px;
+    width: 80px;
+    height: 80px;
     object-fit: contain;
 }
 
@@ -1245,33 +1256,28 @@
 /* Enhanced Line Items Table */
 .line-items-table {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
+    border-collapse: collapse;
     font-size: 1rem;
     background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    margin-bottom: 24px;
+    border: 2px solid #e5e7eb;
+    margin-bottom: 32px;
 }
 
 .line-items-table th {
-    background: #111827;
-    color: #ffffff;
-    border: none;
-    padding: 18px 16px;
+    background: #f8f9fa;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+    padding: 16px 12px;
     text-align: left;
-    font-weight: 600;
-    font-size: 0.875rem;
+    font-weight: 700;
+    font-size: 0.9rem;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.05em;
 }
 
 .line-items-table td {
-    border: none;
-    border-bottom: 1px solid #f3f4f6;
-    padding: 18px 16px;
+    border: 1px solid #e5e7eb;
+    padding: 16px 12px;
     color: #374151;
     background: #ffffff;
     vertical-align: top;
@@ -1279,11 +1285,7 @@
 }
 
 .line-items-table tr:nth-child(even) td {
-    background: #f8f9fa;
-}
-
-.line-items-table tr:last-child td {
-    border-bottom: none;
+    background: #f9fafb;
 }
 
 .line-items-table th:nth-child(2),
@@ -1299,44 +1301,79 @@
     text-align: center;
 }
 
+.line-items-table th:nth-child(1),
+.line-items-table td:nth-child(1) {
+    text-align: left;
+    min-width: 200px;
+}
+
+.line-items-table th:nth-child(2),
+.line-items-table td:nth-child(2) {
+    width: 80px;
+}
+
+.line-items-table th:nth-child(3),
+.line-items-table td:nth-child(3) {
+    width: 80px;
+}
+
+.line-items-table th:nth-child(4),
+.line-items-table td:nth-child(4) {
+    width: 100px;
+}
+
+.line-items-table th:nth-child(5),
+.line-items-table td:nth-child(5) {
+    width: 80px;
+}
+
+.line-items-table th:nth-child(6),
+.line-items-table td:nth-child(6) {
+    width: 120px;
+}
+
 .line-items-table td:nth-child(1) {
     font-weight: 600;
     color: #111827;
-    max-width: 300px;
 }
 
 .line-items-table td:nth-child(6) {
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1rem;
     color: #111827;
 }
 
-/* Centered Totals Summary */
+/* Enhanced Totals Summary */
 .totals-summary {
-    background: #f8f9fa;
+    background: #ffffff;
     border: 2px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 32px;
-    margin: 32px auto 0 auto;
-    max-width: 400px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 24px;
+    margin: 0 0 0 auto;
+    width: 300px;
 }
 
 .total-line {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 16px;
-    font-size: 1.05rem;
+    margin-bottom: 12px;
+    font-size: 1rem;
     color: #374151;
     font-weight: 500;
+    padding: 8px 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.total-line:last-child {
+    border-bottom: none;
 }
 
 .total-line.total-final {
-    border-top: 3px solid #111827;
-    padding-top: 20px;
-    margin-top: 20px;
+    border-top: 2px solid #111827;
+    border-bottom: none;
+    padding-top: 16px;
+    margin-top: 16px;
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     color: #111827;
 }
 
@@ -1576,6 +1613,10 @@
         text-align: center;
     }
     
+    .client-info-compact {
+        text-align: center;
+    }
+    
     .company-section {
         justify-content: center;
         text-align: center;
@@ -1605,13 +1646,17 @@
         width: 40px;
     }
     
+    .line-items-container {
+        display: block;
+    }
+    
     .line-items-table {
-        font-size: 0.9rem;
+        font-size: 0.85rem;
     }
     
     .line-items-table th,
     .line-items-table td {
-        padding: 14px 10px;
+        padding: 12px 8px;
     }
     
     .line-items-table th:nth-child(3),
@@ -1620,9 +1665,9 @@
     }
     
     .totals-summary {
-        max-width: 100%;
-        margin: 24px 0 0 0;
-        padding: 24px;
+        width: 100%;
+        margin: 20px 0 0 0;
+        padding: 20px;
     }
     
     .accept-button {

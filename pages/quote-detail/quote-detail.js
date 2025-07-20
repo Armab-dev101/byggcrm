@@ -1717,8 +1717,18 @@ class QuoteDetailPage {
     }
     
     updatePreviewClient() {
-        // Client info is no longer displayed in the header
-        // Client details are shown in the metadata strip and sections as needed
+        const clientNameElement = document.getElementById('preview-client-name');
+        const clientAddressElement = document.getElementById('preview-client-address');
+        
+        const selectedClient = this.getSelectedClient();
+        
+        if (clientNameElement) {
+            clientNameElement.textContent = selectedClient?.name || "Client's name";
+        }
+        
+        if (clientAddressElement) {
+            clientAddressElement.textContent = selectedClient?.address || "Client's address";
+        }
     }
     
     updatePreviewDescription() {

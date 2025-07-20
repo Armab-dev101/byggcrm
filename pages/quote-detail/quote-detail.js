@@ -1624,6 +1624,9 @@ class QuoteDetailPage {
             editModeActions.style.display = 'flex';
             previewModeActions.style.display = 'none';
             
+            // Restore default favicon
+            this.restoreDefaultFavicon();
+            
             console.log('🔧 Switched to edit mode');
         }
     }
@@ -1896,13 +1899,14 @@ class QuoteDetailPage {
                 }
                 
                 if (companyPhoneElement) {
-                    // Note: phone field doesn't exist in companies collection, use placeholder
-                    companyPhoneElement.textContent = 'Phone: +47 123 45 678';
+                    // Note: phone field doesn't exist in companies collection, hide or use company info
+                    companyPhoneElement.style.display = 'none';
                 }
                 
                 if (companyEmailElement) {
-                    // Note: email field doesn't exist in companies collection, use placeholder  
-                    companyEmailElement.textContent = 'Email: contact@company.com';
+                    // Use user's email since companies collection doesn't have email field
+                    companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
+                    companyEmailElement.style.display = user?.email ? 'block' : 'none';
                 }
                 
                 if (companyOrgElement) {
@@ -1918,20 +1922,27 @@ class QuoteDetailPage {
                 if (companyLogoElement && companyData.company_logo) {
                     const logoUrl = window.apiClient.getFileUrl('companies', companyData.id, companyData.company_logo);
                     companyLogoElement.src = logoUrl;
+                    
+                    // Update favicon to company logo
+                    this.updateFavicon(logoUrl);
                 } else if (companyLogoElement) {
                     // Use default logo
                     companyLogoElement.src = '/assets/images/BV Icon.svg';
+                    this.updateFavicon('/assets/images/BV Icon.svg');
                 }
-            } else {
-                // Use fallback values
-                if (companyNameElement) companyNameElement.textContent = 'Your Company';
-                if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-                if (companyPhoneElement) companyPhoneElement.textContent = 'Phone: +47 123 45 678';
-                if (companyEmailElement) companyEmailElement.textContent = 'Email: contact@company.com';
-                if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
-                if (signatureNameElement) signatureNameElement.textContent = user?.name || 'Your Name';
-                if (signatureCompanyElement) signatureCompanyElement.textContent = 'Your Company';
-            }
+                         } else {
+                 // Use fallback values
+                 if (companyNameElement) companyNameElement.textContent = 'Your Company';
+                 if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
+                 if (companyPhoneElement) companyPhoneElement.style.display = 'none';
+                 if (companyEmailElement) {
+                     companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
+                     companyEmailElement.style.display = user?.email ? 'block' : 'none';
+                 }
+                 if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
+                 if (signatureNameElement) signatureNameElement.textContent = user?.name || 'Your Name';
+                 if (signatureCompanyElement) signatureCompanyElement.textContent = 'Your Company';
+             }
         } catch (error) {
             console.error('Error fetching company data:', error);
             // Use fallback values on error
@@ -1941,11 +1952,15 @@ class QuoteDetailPage {
             const companyEmailElement = document.getElementById('preview-company-email');
             const companyOrgElement = document.getElementById('preview-company-org');
             
-            if (companyNameElement) companyNameElement.textContent = 'Your Company';
-            if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-            if (companyPhoneElement) companyPhoneElement.textContent = 'Phone: +47 123 45 678';
-            if (companyEmailElement) companyEmailElement.textContent = 'Email: contact@company.com';
-            if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
+                         if (companyNameElement) companyNameElement.textContent = 'Your Company';
+             if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
+             if (companyPhoneElement) companyPhoneElement.style.display = 'none';
+             if (companyEmailElement) {
+                 const user = window.authManager?.getUser();
+                 companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
+                 companyEmailElement.style.display = user?.email ? 'block' : 'none';
+             }
+             if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
         }
     }
     
@@ -2017,6 +2032,40 @@ class QuoteDetailPage {
             // Switch back to edit mode and trigger save and send
             this.togglePreviewMode();
             saveAndSendBtn.click();
+        }
+    }
+    
+    updateFavicon(logoUrl) {
+        try {
+            // Find existing favicon link element
+            let favicon = document.querySelector('link[rel="icon"]');
+            
+            if (!favicon) {
+                // Create favicon element if it doesn't exist
+                favicon = document.createElement('link');
+                favicon.rel = 'icon';
+                favicon.type = 'image/svg+xml';
+                document.head.appendChild(favicon);
+            }
+            
+            // Update favicon href
+            favicon.href = logoUrl;
+            
+            console.log('🔧 Updated favicon to:', logoUrl);
+        } catch (error) {
+            console.error('Error updating favicon:', error);
+        }
+    }
+    
+    restoreDefaultFavicon() {
+        try {
+            // Restore default favicon when leaving preview mode
+            let favicon = document.querySelector('link[rel="icon"]');
+            if (favicon) {
+                favicon.href = '/assets/images/BV Icon.svg';
+            }
+        } catch (error) {
+            console.error('Error restoring favicon:', error);
         }
     }
 }

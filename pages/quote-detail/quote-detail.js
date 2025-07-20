@@ -1871,7 +1871,7 @@ class QuoteDetailPage {
             const row = document.createElement('div');
             row.className = 'table-row-preview';
             
-            const total = this.calculateLineItemPrice(item);
+            const total = this.calculateSubtotal(item);
             
             row.innerHTML = `
                 <div class="col-description">${item.description || ''}</div>
@@ -1977,11 +1977,11 @@ class QuoteDetailPage {
         let vatTotal = 0;
         
         this.lineItems.forEach((item) => {
-            const lineSubtotal = this.calculateLineItemPrice(item);
+            const lineSubtotal = this.calculateSubtotal(item);
             subtotal += lineSubtotal;
             
-            const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
-            vatTotal += (lineSubtotal * vatRate / 100);
+            const vat = this.calculateVAT(item);
+            vatTotal += vat;
         });
         
         const total = subtotal + vatTotal;

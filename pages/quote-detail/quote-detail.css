@@ -1083,41 +1083,43 @@
 }
 
 /* ========================================
-   CLEAN MONOCHROME QUOTE PREVIEW STYLES
+   MODERN LIGHT QUOTE PREVIEW STYLES
    ======================================== */
 
 /* Preview Container */
 .quote-preview-document {
     background: #ffffff;
-    color: #000000;
-    max-width: 850px;
+    color: #1a1a1a;
+    max-width: 900px;
     margin: 0 auto;
-    padding: 60px;
-    border: 2px solid #000000;
-    font-family: 'Georgia', 'Times New Roman', serif;
-    line-height: 1.5;
+    padding: 48px;
+    border-radius: 12px;
+    box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e5e7eb;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    line-height: 1.6;
     position: relative;
 }
 
-.quote-preview-document::before {
-    content: '';
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    border: 1px solid #000000;
-    pointer-events: none;
-}
-
-/* Clean Header */
+/* Modern Light Header */
 .wireframe-header {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 60px;
+    gap: 48px;
     margin-bottom: 40px;
-    padding-bottom: 30px;
-    border-bottom: 3px solid #000000;
+    padding-bottom: 32px;
+    border-bottom: 2px solid #f3f4f6;
+    position: relative;
+}
+
+.wireframe-header::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 120px;
+    height: 2px;
+    background: #6b7280;
 }
 
 .job-title-section {
@@ -1127,50 +1129,52 @@
 }
 
 .job-title-main {
-    font-size: 3rem;
-    font-weight: bold;
-    color: #000000;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #111827;
     margin: 0;
-    line-height: 1;
-    letter-spacing: -1px;
-    text-transform: uppercase;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
 }
 
 .client-info-compact {
-    border: 2px solid #000000;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
     padding: 20px;
+    border-radius: 8px;
     font-size: 1rem;
-    color: #000000;
-    line-height: 1.4;
-    background: #ffffff;
+    color: #374151;
+    line-height: 1.5;
 }
 
 .client-info-compact div {
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .client-info-compact div:first-child {
-    font-weight: bold;
-    font-size: 1.2rem;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #111827;
     margin-bottom: 12px;
-    text-transform: uppercase;
 }
 
 .company-section {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 24px;
+    gap: 20px;
 }
 
 .company-logo {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    border: 2px solid #000000;
-    padding: 16px;
+    gap: 12px;
     background: #ffffff;
+    border: 1px solid #e5e7eb;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .company-logo img {
@@ -1181,21 +1185,23 @@
 
 .logo-label {
     font-size: 0.75rem;
-    color: #000000;
+    color: #6b7280;
     text-align: center;
-    font-weight: bold;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.05em;
 }
 
 .company-details {
     text-align: right;
     font-size: 1rem;
-    color: #000000;
+    color: #374151;
     line-height: 1.5;
-    border: 2px solid #000000;
-    padding: 20px;
     background: #ffffff;
+    border: 1px solid #e5e7eb;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .company-details div {
@@ -1203,22 +1209,24 @@
 }
 
 .company-details div:first-child {
-    font-weight: bold;
-    font-size: 1.2rem;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #111827;
     margin-bottom: 12px;
-    text-transform: uppercase;
 }
 
-/* Clean Metadata Strip */
+/* Modern Light Metadata Strip */
 .metadata-strip {
-    padding: 20px;
+    padding: 16px 24px;
     margin-bottom: 40px;
-    border: 2px solid #000000;
-    background: #ffffff;
-    font-size: 1rem;
-    color: #000000;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #374151;
     text-align: center;
-    font-weight: normal;
+    font-weight: 500;
+    border-left: 4px solid #6b7280;
 }
 
 .metadata-strip span {
@@ -1226,75 +1234,95 @@
 }
 
 .metadata-strip span:nth-child(even) {
-    color: #000000;
-    font-weight: bold;
-    margin: 0 20px;
+    color: #6b7280;
+    font-weight: 400;
+    margin: 0 16px;
 }
 
-/* Clean Sections */
+/* Modern Light Sections */
 .wireframe-section {
-    margin-bottom: 40px;
+    margin-bottom: 32px;
     padding: 0;
     background: #ffffff;
 }
 
 .wireframe-section h2 {
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: #000000;
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: #111827;
     margin: 0 0 20px 0;
-    line-height: 1.2;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    border-bottom: 3px solid #000000;
-    padding-bottom: 10px;
+    line-height: 1.3;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f3f4f6;
+    position: relative;
+}
+
+.wireframe-section h2::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 60px;
+    height: 2px;
+    background: #6b7280;
 }
 
 .section-content {
     font-size: 1rem;
-    color: #000000;
+    color: #374151;
     line-height: 1.6;
     margin-top: 20px;
 }
 
-/* Clean Line Items Container */
+/* Modern Light Line Items Container */
 .line-items-container {
-    display: block;
-    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 32px;
+    align-items: start;
 }
 
-/* Clean Line Items Table */
+/* Modern Light Line Items Table */
 .line-items-table {
     width: 100%;
-    border-collapse: collapse;
-    font-size: 1rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.95rem;
     background: #ffffff;
-    border: 3px solid #000000;
-    margin-bottom: 30px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .line-items-table th {
-    background: #000000;
-    color: #ffffff;
-    border: 1px solid #000000;
-    padding: 15px 12px;
+    background: #f8f9fa;
+    color: #374151;
+    border: none;
+    border-bottom: 2px solid #e5e7eb;
+    padding: 16px 12px;
     text-align: left;
-    font-weight: bold;
-    font-size: 0.9rem;
+    font-weight: 600;
+    font-size: 0.875rem;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.05em;
 }
 
 .line-items-table td {
-    border: 1px solid #000000;
-    padding: 15px 12px;
-    color: #000000;
+    border: none;
+    border-bottom: 1px solid #f3f4f6;
+    padding: 16px 12px;
+    color: #374151;
     background: #ffffff;
     vertical-align: top;
 }
 
 .line-items-table tr:nth-child(even) td {
-    background: #f8f8f8;
+    background: #f9fafb;
+}
+
+.line-items-table tr:last-child td {
+    border-bottom: none;
 }
 
 .line-items-table th:nth-child(2),
@@ -1311,39 +1339,42 @@
 }
 
 .line-items-table td:nth-child(1) {
-    font-weight: bold;
+    font-weight: 500;
+    color: #111827;
 }
 
 .line-items-table td:nth-child(6) {
-    font-weight: bold;
-    font-size: 1.1rem;
+    font-weight: 600;
+    font-size: 1rem;
+    color: #111827;
 }
 
-/* Clean Totals Summary */
+/* Modern Light Totals Summary */
 .totals-summary {
     background: #ffffff;
-    border: 3px solid #000000;
-    padding: 20px;
-    width: 300px;
-    margin: 0 0 0 auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    min-width: 280px;
 }
 
 .total-line {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 10px;
-    font-size: 1rem;
-    color: #000000;
-    font-weight: normal;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+    color: #374151;
+    font-weight: 500;
 }
 
 .total-line.total-final {
-    border-top: 3px solid #000000;
-    padding-top: 15px;
-    margin-top: 15px;
-    font-weight: bold;
-    font-size: 1.2rem;
-    text-transform: uppercase;
+    border-top: 2px solid #f3f4f6;
+    padding-top: 16px;
+    margin-top: 16px;
+    font-weight: 700;
+    font-size: 1.125rem;
+    color: #111827;
 }
 
 /* Totals Section */
@@ -1386,49 +1417,51 @@
     margin-top: 8px;
 }
 
-/* Clean Digital Acceptance Section */
+/* Modern Light Digital Acceptance Section */
 .acceptance-section {
     border-bottom: none;
     margin-bottom: 0;
     text-align: center;
-    background: #ffffff;
-    border: 3px solid #000000;
-    padding: 30px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 32px;
     margin-top: 40px;
 }
 
 .acceptance-section h2 {
-    color: #000000;
-    margin-bottom: 20px;
+    color: #111827;
+    margin-bottom: 16px;
 }
 
 .acceptance-section .section-content {
-    color: #000000;
-    margin-bottom: 30px;
+    color: #374151;
+    margin-bottom: 24px;
 }
 
 .accept-button {
-    background: #000000;
+    background: #374151;
     color: #ffffff;
-    border: 3px solid #000000;
-    padding: 20px 60px;
-    font-size: 1.2rem;
-    font-weight: bold;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 16px 32px;
+    font-size: 1rem;
+    font-weight: 600;
     cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+    text-transform: none;
+    letter-spacing: 0.025em;
 }
 
 .accept-button:hover {
-    background: #ffffff;
-    color: #000000;
-    border: 3px solid #000000;
+    background: #111827;
+    border-color: #111827;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .accept-button:active {
-    background: #000000;
-    color: #ffffff;
+    transform: translateY(0);
 }
 
 /* Attachments Section */
@@ -1549,31 +1582,33 @@
 }
 
 /* Mobile Responsive */
-/* Clean Mobile Responsive */
+/* Modern Light Mobile Responsive */
 @media (max-width: 768px) {
     .quote-preview-document {
-        padding: 30px 20px;
+        padding: 32px 20px;
         margin: 0;
+        border-radius: 0;
         border-left: none;
         border-right: none;
         max-width: 100%;
     }
     
-    .quote-preview-document::before {
-        left: 0;
-        right: 0;
-    }
-    
     .wireframe-header {
         grid-template-columns: 1fr;
-        gap: 30px;
+        gap: 28px;
         text-align: center;
-        padding-bottom: 20px;
-        margin-bottom: 30px;
+        padding-bottom: 24px;
+        margin-bottom: 32px;
+    }
+    
+    .wireframe-header::after {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80px;
     }
     
     .job-title-main {
-        font-size: 2.5rem;
+        font-size: 2.25rem;
         text-align: center;
     }
     
@@ -1591,25 +1626,36 @@
     }
     
     .metadata-strip {
-        font-size: 0.9rem;
-        padding: 15px;
+        font-size: 0.875rem;
+        padding: 14px 20px;
     }
     
     .wireframe-section {
-        margin-bottom: 30px;
+        margin-bottom: 28px;
     }
     
     .wireframe-section h2 {
-        font-size: 1.3rem;
+        font-size: 1.25rem;
+    }
+    
+    .wireframe-section h2::after {
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+    }
+    
+    .line-items-container {
+        grid-template-columns: 1fr;
+        gap: 24px;
     }
     
     .line-items-table {
-        font-size: 0.9rem;
+        font-size: 0.875rem;
     }
     
     .line-items-table th,
     .line-items-table td {
-        padding: 12px 8px;
+        padding: 14px 10px;
     }
     
     .line-items-table th:nth-child(3),
@@ -1619,24 +1665,24 @@
     
     .totals-summary {
         width: 100%;
-        margin: 20px 0 0 0;
+        margin: 0;
     }
     
     .accept-button {
         width: 100%;
-        max-width: 300px;
-        padding: 15px 40px;
-        font-size: 1rem;
+        max-width: 320px;
+        padding: 14px 24px;
+        font-size: 0.95rem;
     }
     
     .acceptance-section {
-        padding: 20px;
+        padding: 24px 20px;
     }
 }
 
 @media (max-width: 480px) {
     .quote-preview-document {
-        padding: 20px 15px;
+        padding: 24px 16px;
     }
     
     .job-title-main {
@@ -1645,21 +1691,25 @@
     
     .metadata-strip {
         font-size: 0.8rem;
-        padding: 12px;
+        padding: 12px 16px;
     }
     
     .line-items-table th,
     .line-items-table td {
-        padding: 8px 6px;
+        padding: 12px 8px;
         font-size: 0.8rem;
     }
     
     .totals-summary {
-        padding: 15px;
+        padding: 20px;
     }
     
     .accept-button {
-        padding: 12px 30px;
-        font-size: 0.9rem;
+        padding: 12px 20px;
+        font-size: 0.875rem;
+    }
+    
+    .acceptance-section {
+        padding: 20px 16px;
     }
 } 

@@ -415,111 +415,87 @@
                     <!-- Preview Mode -->
                     <div id="preview-mode" style="display: none;">
                         <div class="quote-preview-document">
-                            <!-- Company Header -->
-                            <div class="company-header">
-                                <div class="company-info">
-                                    <h1 class="company-name" id="preview-company-name">Your Company</h1>
+                            <!-- Header Section -->
+                            <div class="wireframe-header">
+                                <div class="job-title-section">
+                                    <h1 class="job-title-main" id="preview-job-title">Job title</h1>
+                                    <div class="client-info-compact">
+                                        <div id="preview-client-name">Client's name</div>
+                                        <div id="preview-client-address">Client's address</div>
+                                    </div>
+                                </div>
+                                <div class="company-section">
+                                    <div class="company-logo">
+                                        <img id="preview-company-logo" src="/assets/images/BV Icon.svg" alt="Logo">
+                                        <span class="logo-label">Logo</span>
+                                    </div>
                                     <div class="company-details">
-                                        <p id="preview-company-address">Company Address</p>
-                                        <p id="preview-company-phone">Phone: +47 123 45 678</p>
-                                        <p id="preview-company-email">Email: contact@company.com</p>
-                                        <p id="preview-company-org">Org. No: 123 456 789</p>
-                                    </div>
-                                </div>
-                                <div class="company-logo">
-                                    <img id="preview-company-logo" src="/assets/images/BV Icon.svg" alt="Company Logo">
-                                </div>
-                            </div>
-
-                            <!-- Quote Header -->
-                            <div class="quote-header-preview">
-                                <div class="quote-title-section">
-                                    <h2>QUOTE</h2>
-                                    <p class="job-title-preview" id="preview-job-title">Job Title</p>
-                                </div>
-                                <div class="quote-meta-preview">
-                                    <div class="quote-number-preview" id="preview-quote-number">Quote #: DRAFT</div>
-                                    <div class="quote-date-preview" id="preview-issue-date">Date: </div>
-                                    <div class="quote-expiry-preview" id="preview-expiry-date">Valid until: </div>
-                                </div>
-                            </div>
-
-                            <!-- Client Information -->
-                            <div class="client-section-preview">
-                                <h3>Client Information</h3>
-                                <div class="client-details-preview">
-                                    <div class="client-name-preview" id="preview-client-name">Client Name</div>
-                                    <div class="client-contact-preview">
-                                        <p id="preview-client-email">Email: </p>
-                                        <p id="preview-client-phone">Phone: </p>
-                                        <p id="preview-client-address">Address: </p>
+                                        <div id="preview-company-name">Company Name</div>
+                                        <div id="preview-company-address">Company address</div>
+                                        <div id="preview-company-phone">Company phone</div>
+                                        <div id="preview-company-email">Company email</div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Project Description -->
-                            <div class="project-description-section" id="preview-project-section">
-                                <h3>Project Description</h3>
-                                <div class="project-content" id="preview-project-description"></div>
+                            <!-- Metadata Strip -->
+                            <div class="metadata-strip">
+                                <span>Issued on: <span id="preview-issue-date">Issue Date</span></span>
+                                <span> | </span>
+                                <span>Expires at: <span id="preview-expiry-date">Expiry date</span></span>
+                                <span> | </span>
+                                <span>Quote number: <span id="preview-quote-number">Quote number</span></span>
                             </div>
 
-                            <!-- Line Items Table -->
-                            <div class="line-items-section">
-                                <h3>Services & Products</h3>
-                                <div class="line-items-table-preview">
-                                    <div class="table-header-preview">
-                                        <div class="col-description">Description</div>
-                                        <div class="col-quantity">Qty</div>
-                                        <div class="col-unit">Unit</div>
-                                        <div class="col-price">Unit Price</div>
-                                        <div class="col-vat">VAT</div>
-                                        <div class="col-total">Total</div>
-                                    </div>
-                                    <div class="table-body-preview" id="preview-line-items">
-                                        <!-- Line items will be populated by JS -->
+                            <!-- Job Description -->
+                            <div class="wireframe-section" id="preview-project-section">
+                                <h2>Job description</h2>
+                                <div class="section-content" id="preview-project-description">
+                                    Job description lorem ipsum job description lorem ipsum job description lorem ipsum job description lorem ipsum job description lorem ipsum
+                                </div>
+                            </div>
+
+                            <!-- Line Items -->
+                            <div class="wireframe-section">
+                                <h2>Line Items</h2>
+                                <div class="line-items-container">
+                                    <table class="line-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Quantity</th>
+                                                <th>Type</th>
+                                                <th>Amount</th>
+                                                <th>VAT</th>
+                                                <th>Price inc VAT</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="preview-line-items">
+                                            <!-- Line items populated by JS -->
+                                        </tbody>
+                                    </table>
+                                    <div class="totals-summary">
+                                        <div class="total-line">Sub total: <span id="preview-subtotal">0.00 NOK</span></div>
+                                        <div class="total-line">VAT: <span id="preview-vat">0.00 NOK</span></div>
+                                        <div class="total-line total-final">Total inc VAT: <span id="preview-total">0.00 NOK</span></div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Totals Section -->
-                            <div class="totals-section">
-                                <div class="totals-table">
-                                    <div class="total-row">
-                                        <span class="total-label">Subtotal:</span>
-                                        <span class="total-value" id="preview-subtotal">0.00 NOK</span>
-                                    </div>
-                                    <div class="total-row">
-                                        <span class="total-label">VAT (25%):</span>
-                                        <span class="total-value" id="preview-vat">0.00 NOK</span>
-                                    </div>
-                                    <div class="total-row total-final">
-                                        <span class="total-label">Total:</span>
-                                        <span class="total-value" id="preview-total">0.00 NOK</span>
-                                    </div>
+                            <!-- Terms -->
+                            <div class="wireframe-section" id="preview-terms-section">
+                                <h2>Terms</h2>
+                                <div class="section-content" id="preview-terms-conditions">
+                                    Terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum
                                 </div>
                             </div>
 
-                            <!-- Terms & Conditions -->
-                            <div class="terms-section" id="preview-terms-section">
-                                <h3>Terms & Conditions</h3>
-                                <div class="terms-content" id="preview-terms-conditions"></div>
-                            </div>
-
-                            <!-- Attachments -->
-                            <div class="attachments-section" id="preview-attachments-section" style="display: none;">
-                                <h3>Attachments</h3>
-                                <div class="attachments-list" id="preview-attachments-list">
-                                    <!-- Attachments will be populated by JS -->
-                                </div>
-                            </div>
-
-                            <!-- Signature Section -->
-                            <div class="signature-section">
-                                <div class="signature-line"></div>
-                                <div class="signature-info">
-                                    <p>Authorized Signature</p>
-                                    <p id="preview-signature-name">Your Name</p>
-                                    <p id="preview-signature-company">Company Name</p>
+                            <!-- Digital Acceptance -->
+                            <div class="wireframe-section acceptance-section">
+                                <h2>Want to accept this offer?</h2>
+                                <div class="section-content">
+                                    <p>If you want to accept this offer, you can do it digitally by pressing the button below. By doing this you agree to.....</p>
+                                    <button class="accept-button" id="accept-quote-btn">Accept and sign</button>
                                 </div>
                             </div>
                         </div>

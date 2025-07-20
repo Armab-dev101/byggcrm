@@ -1679,8 +1679,7 @@ class QuoteDetailPage {
             // Update terms and conditions
             this.updatePreviewTerms();
             
-            // Update attachments
-            this.updatePreviewAttachments();
+
             
             // Update company information (async)
             await this.updatePreviewCompany();
@@ -1698,50 +1697,37 @@ class QuoteDetailPage {
         const expiryDateElement = document.getElementById('preview-expiry-date');
         
         if (jobTitleElement) {
-            jobTitleElement.textContent = this.jobTitleInput?.value || 'Job Title';
+            jobTitleElement.textContent = this.jobTitleInput?.value || 'Job title';
         }
         
         if (quoteNumberElement) {
-            const quoteNumber = document.getElementById('quote-number')?.textContent || 'DRAFT';
-            quoteNumberElement.textContent = `Quote #: ${quoteNumber}`;
+            const quoteNumber = document.getElementById('quote-number')?.textContent || 'Quote number';
+            quoteNumberElement.textContent = quoteNumber;
         }
         
         if (issueDateElement) {
             const issueDate = this.issueDateInput?.value;
-            issueDateElement.textContent = `Date: ${issueDate ? this.formatDate(issueDate) : ''}`;
+            issueDateElement.textContent = issueDate ? this.formatDate(issueDate) : 'Issue Date';
         }
         
         if (expiryDateElement) {
             const expiryDate = this.expiryDateInput?.value;
-            expiryDateElement.textContent = `Valid until: ${expiryDate ? this.formatDate(expiryDate) : ''}`;
+            expiryDateElement.textContent = expiryDate ? this.formatDate(expiryDate) : 'Expiry date';
         }
     }
     
     updatePreviewClient() {
         const clientNameElement = document.getElementById('preview-client-name');
-        const clientEmailElement = document.getElementById('preview-client-email');
-        const clientPhoneElement = document.getElementById('preview-client-phone');
         const clientAddressElement = document.getElementById('preview-client-address');
         
         const selectedClient = this.getSelectedClient();
         
         if (clientNameElement) {
-            clientNameElement.textContent = selectedClient?.name || 'Client Name';
-        }
-        
-        if (clientEmailElement) {
-            clientEmailElement.textContent = selectedClient?.email ? `Email: ${selectedClient.email}` : '';
-            clientEmailElement.style.display = selectedClient?.email ? 'block' : 'none';
-        }
-        
-        if (clientPhoneElement) {
-            clientPhoneElement.textContent = selectedClient?.phone ? `Phone: ${selectedClient.phone}` : '';
-            clientPhoneElement.style.display = selectedClient?.phone ? 'block' : 'none';
+            clientNameElement.textContent = selectedClient?.name || "Client's name";
         }
         
         if (clientAddressElement) {
-            clientAddressElement.textContent = selectedClient?.address ? `Address: ${selectedClient.address}` : '';
-            clientAddressElement.style.display = selectedClient?.address ? 'block' : 'none';
+            clientAddressElement.textContent = selectedClient?.address || "Client's address";
         }
     }
     
@@ -1749,14 +1735,13 @@ class QuoteDetailPage {
         const descriptionElement = document.getElementById('preview-project-description');
         const descriptionSection = document.getElementById('preview-project-section');
         
-        if (descriptionElement && descriptionSection) {
+        if (descriptionElement) {
             const description = this.projectDescriptionEditor?.innerHTML || '';
             
             if (description.trim()) {
                 descriptionElement.innerHTML = description;
-                descriptionSection.style.display = 'block';
             } else {
-                descriptionSection.style.display = 'none';
+                descriptionElement.textContent = 'Job description lorem ipsum job description lorem ipsum job description lorem ipsum job description lorem ipsum job description lorem ipsum';
             }
         }
     }
@@ -1769,28 +1754,25 @@ class QuoteDetailPage {
         lineItemsContainer.innerHTML = '';
         
         this.lineItems.forEach((item) => {
-            const row = document.createElement('div');
-            row.className = 'table-row-preview';
+            const row = document.createElement('tr');
             
             const subtotal = this.calculateSubtotal(item);
             const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
+            const unitPriceWithVat = this.calculateLineTotal(item);
             
-            // Create description with name and description
-            let descriptionContent = '';
-            if (item.name || item.description) {
-                descriptionContent = `
-                    <div style="font-weight: 600; margin-bottom: 4px;">${item.name || 'Item'}</div>
-                    ${item.description ? `<div style="font-size: 0.9em; color: #666;">${item.description}</div>` : ''}
-                `;
+            // Create item name with description
+            let itemName = item.name || 'Item';
+            if (item.description) {
+                itemName += ` - ${item.description}`;
             }
             
             row.innerHTML = `
-                <div class="col-description">${descriptionContent}</div>
-                <div class="col-quantity">${item.quantity || 0}</div>
-                <div class="col-unit">${item.unit || ''}</div>
-                <div class="col-price">${this.formatCurrency(item.unitPrice || 0)}</div>
-                <div class="col-vat">${vatRate}%</div>
-                <div class="col-total">${this.formatCurrency(subtotal)}</div>
+                <td>${itemName}</td>
+                <td>${item.quantity || 0}</td>
+                <td>${item.unit || ''}</td>
+                <td>${this.formatCurrency(item.unitPrice || 0)}</td>
+                <td>${vatRate}%</td>
+                <td>${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             
             lineItemsContainer.appendChild(row);
@@ -1819,16 +1801,14 @@ class QuoteDetailPage {
     
     updatePreviewTerms() {
         const termsElement = document.getElementById('preview-terms-conditions');
-        const termsSection = document.getElementById('preview-terms-section');
         
-        if (termsElement && termsSection) {
+        if (termsElement) {
             const terms = this.termsConditionsEditor?.innerHTML || '';
             
             if (terms.trim()) {
                 termsElement.innerHTML = terms;
-                termsSection.style.display = 'block';
             } else {
-                termsSection.style.display = 'none';
+                termsElement.textContent = 'Terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum terms lorem ipsum';
             }
         }
     }
@@ -1876,14 +1856,11 @@ class QuoteDetailPage {
                 companyData = await window.apiClient.getRecord('companies', companyId);
             }
             
-            // Update company information elements
+                        // Update company information elements
             const companyNameElement = document.getElementById('preview-company-name');
             const companyAddressElement = document.getElementById('preview-company-address');
             const companyPhoneElement = document.getElementById('preview-company-phone');
             const companyEmailElement = document.getElementById('preview-company-email');
-            const companyOrgElement = document.getElementById('preview-company-org');
-            const signatureNameElement = document.getElementById('preview-signature-name');
-            const signatureCompanyElement = document.getElementById('preview-signature-company');
             
             if (companyData) {
                 // Use actual company data
@@ -1895,27 +1872,16 @@ class QuoteDetailPage {
                         const location = [companyData.postal_code, companyData.city].filter(x => x).join(' ');
                         address = address ? `${address}, ${location}` : location;
                     }
-                    companyAddressElement.textContent = address || 'Company Address';
+                    companyAddressElement.textContent = address || 'Company address';
                 }
                 
                 if (companyPhoneElement) {
-                    // Note: phone field doesn't exist in companies collection, hide or use company info
-                    companyPhoneElement.style.display = 'none';
+                    companyPhoneElement.textContent = 'Company phone';
                 }
                 
                 if (companyEmailElement) {
-                    // Use user's email since companies collection doesn't have email field
-                    companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
-                    companyEmailElement.style.display = user?.email ? 'block' : 'none';
+                    companyEmailElement.textContent = user?.email || 'Company email';
                 }
-                
-                if (companyOrgElement) {
-                    companyOrgElement.textContent = companyData.organization_number ? 
-                        `Org. No: ${companyData.organization_number}` : 'Org. No: Not set';
-                }
-                
-                if (signatureNameElement) signatureNameElement.textContent = user.name || 'Your Name';
-                if (signatureCompanyElement) signatureCompanyElement.textContent = companyData.name || 'Company Name';
                 
                 // Update company logo if available
                 const companyLogoElement = document.getElementById('preview-company-logo');
@@ -1930,19 +1896,13 @@ class QuoteDetailPage {
                     companyLogoElement.src = '/assets/images/BV Icon.svg';
                     this.updateFavicon('/assets/images/BV Icon.svg');
                 }
-                         } else {
-                 // Use fallback values
-                 if (companyNameElement) companyNameElement.textContent = 'Your Company';
-                 if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-                 if (companyPhoneElement) companyPhoneElement.style.display = 'none';
-                 if (companyEmailElement) {
-                     companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
-                     companyEmailElement.style.display = user?.email ? 'block' : 'none';
-                 }
-                 if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
-                 if (signatureNameElement) signatureNameElement.textContent = user?.name || 'Your Name';
-                 if (signatureCompanyElement) signatureCompanyElement.textContent = 'Your Company';
-             }
+            } else {
+                // Use fallback values
+                if (companyNameElement) companyNameElement.textContent = 'Company Name';
+                if (companyAddressElement) companyAddressElement.textContent = 'Company address';
+                if (companyPhoneElement) companyPhoneElement.textContent = 'Company phone';
+                if (companyEmailElement) companyEmailElement.textContent = user?.email || 'Company email';
+            }
         } catch (error) {
             console.error('Error fetching company data:', error);
             // Use fallback values on error

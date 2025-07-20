@@ -35,10 +35,10 @@ class SettingsPage {
             
             // Load user and company data
             await this.loadUserSettings();
-            
-            // Initialize event listeners
-            this.initializeEventListeners();
-            
+        
+        // Initialize event listeners
+        this.initializeEventListeners();
+        
             // Initialize rich text editors
             this.initializeRichEditors();
             
@@ -67,7 +67,7 @@ class SettingsPage {
                 
                 // Check if we have a user
                 const user = window.authManager?.getUser();
-                if (user) {
+        if (user) {
                     console.log('🔧 Settings.js: Authentication ready, user found');
                     resolve();
                     return;
@@ -530,7 +530,7 @@ class SettingsPage {
         inputs.forEach(input => {
             input.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
-                    e.preventDefault();
+            e.preventDefault();
                 }
             });
         });
@@ -538,7 +538,7 @@ class SettingsPage {
         // Warn before leaving page with unsaved changes
         window.addEventListener('beforeunload', (e) => {
             if (this.hasUnsavedChanges) {
-                e.preventDefault();
+            e.preventDefault();
                 e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
                 return e.returnValue;
             }

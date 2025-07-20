@@ -152,15 +152,13 @@ class QuoteDetailPage {
     }
     
     initEventListeners() {
-        // Header action buttons
-        document.getElementById('preview-btn')?.addEventListener('click', () => this.togglePreviewMode());
+        // Header action buttons (preview buttons handled in initPreviewFunctionality)
         document.getElementById('save-draft-btn')?.addEventListener('click', () => this.saveQuote(false));
         document.getElementById('save-send-btn')?.addEventListener('click', () => this.saveQuote(true));
         document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
         
-        // Footer action buttons
+        // Footer action buttons (preview buttons handled in initPreviewFunctionality)
         document.getElementById('cancel-btn')?.addEventListener('click', () => this.cancelQuote());
-        document.getElementById('preview-btn-2')?.addEventListener('click', () => this.togglePreviewMode());
         document.getElementById('save-draft-btn-2')?.addEventListener('click', () => this.saveQuote(false));
         document.getElementById('save-send-btn-2')?.addEventListener('click', () => this.saveQuote(true));
         
@@ -1221,107 +1219,7 @@ class QuoteDetailPage {
         }
     }
     
-    togglePreviewMode() {
-        this.isPreviewMode = !this.isPreviewMode;
-        
-        const editMode = document.getElementById('edit-mode');
-        const previewMode = document.getElementById('preview-mode');
-        
-        if (this.isPreviewMode) {
-            editMode.style.display = 'none';
-            previewMode.style.display = 'block';
-            this.renderPreview();
-        } else {
-            editMode.style.display = 'block';
-            previewMode.style.display = 'none';
-        }
-    }
-    
-    renderPreview() {
-        const previewContainer = document.getElementById('preview-mode');
-        if (!previewContainer) return;
-        
-        const subtotal = this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0);
-        const vatTotal = this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0);
-        const total = subtotal + vatTotal;
-        
-        previewContainer.innerHTML = `
-            <div class="preview-header">
-                <h2>Quote Preview</h2>
-                <div class="preview-actions">
-                    <button class="btn btn-light" onclick="window.quoteDetailPage.togglePreviewMode()">
-                        <i class="fas fa-edit"></i> Back to Edit
-                    </button>
-                    <button class="btn btn-success" onclick="window.quoteDetailPage.saveQuote(true)">
-                        <i class="fas fa-paper-plane"></i> Send Quote
-                    </button>
-                </div>
-            </div>
-            
-            <!-- Quote preview content would go here -->
-            <div class="preview-content">
-                <div class="card">
-                    <h3>Quote Information</h3>
-                    <p><strong>Quote #:</strong> ${this.quoteNumber || 'Draft'}</p>
-                    <p><strong>Job Title:</strong> ${this.jobTitleInput.value || 'New Quote'}</p>
-                    <p><strong>Issue Date:</strong> ${this.issueDateInput.value}</p>
-                    <p><strong>Valid Until:</strong> ${this.expiryDateInput.value}</p>
-                </div>
-                
-                ${this.selectedClient ? `
-                <div class="card">
-                    <h3>Client Information</h3>
-                    <p><strong>Name:</strong> ${this.selectedClient.name}</p>
-                    ${this.selectedClient.email ? `<p><strong>Email:</strong> ${this.selectedClient.email}</p>` : ''}
-                    ${this.selectedClient.phone ? `<p><strong>Phone:</strong> ${this.selectedClient.phone}</p>` : ''}
-                    ${this.selectedClient.address ? `<p><strong>Address:</strong> ${this.selectedClient.address}</p>` : ''}
-                </div>
-                ` : ''}
-                
-                ${this.projectDescription ? `
-                <div class="card">
-                    <h3>Project Description</h3>
-                    <div>${this.projectDescription}</div>
-                </div>
-                ` : ''}
-                
-                <div class="card">
-                    <h3>Line Items</h3>
-                    <div class="preview-line-items">
-                        ${this.lineItems.map(item => `
-                            <div class="preview-line-item">
-                                <div><strong>${item.name}</strong></div>
-                                <div>${item.quantity} ${item.unit} × ${this.formatCurrency(item.unitPrice)} = ${this.formatCurrency(this.calculateLineTotal(item))}</div>
-                                ${item.description ? `<div class="item-description">${item.description}</div>` : ''}
-                            </div>
-                        `).join('')}
-                        
-                        <div class="preview-summary">
-                            <div class="summary-row">
-                                <span>Subtotal:</span>
-                                <span>${this.formatCurrency(subtotal)}</span>
-                            </div>
-                            <div class="summary-row">
-                                <span>VAT:</span>
-                                <span>${this.formatCurrency(vatTotal)}</span>
-                            </div>
-                            <div class="summary-row total">
-                                <span><strong>Total:</strong></span>
-                                <span><strong>${this.formatCurrency(total)}</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                ${this.termsConditions ? `
-                <div class="card">
-                    <h3>Terms and Conditions</h3>
-                    <div>${this.termsConditions}</div>
-                </div>
-                ` : ''}
-            </div>
-        `;
-    }
+
     
     // Client creation modal
     showCreateClientModal() {

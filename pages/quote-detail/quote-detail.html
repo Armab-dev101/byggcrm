@@ -458,30 +458,33 @@
                             <div class="wireframe-section">
                                 <h2>Line Items</h2>
                                 <div class="line-items-container">
-                                    <div class="line-items-header">
-                                        <h3>Items & Services</h3>
-                                    </div>
-                                    <ul class="line-items-list" id="preview-line-items">
-                                        <!-- Line items populated by JS -->
-                                    </ul>
+                                    <table class="line-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Qty</th>
+                                                <th>Unit</th>
+                                                <th>Unit Price</th>
+                                                <th>VAT</th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="preview-line-items">
+                                            <!-- Line items populated by JS -->
+                                        </tbody>
+                                    </table>
                                     <div class="totals-summary">
-                                        <div class="totals-grid">
-                                            <div class="total-item">
-                                                <div class="total-label">Subtotal</div>
-                                                <div class="total-value" id="preview-subtotal">0.00 NOK</div>
-                                            </div>
-                                            <div class="total-item">
-                                                <div class="total-label">VAT (25%)</div>
-                                                <div class="total-value" id="preview-vat">0.00 NOK</div>
-                                            </div>
-                                            <div class="total-item">
-                                                <div class="total-label">Total Items</div>
-                                                <div class="total-value" id="preview-item-count">0</div>
-                                            </div>
+                                        <div class="total-line">
+                                            <span>Subtotal:</span>
+                                            <span id="preview-subtotal">0.00 NOK</span>
                                         </div>
-                                        <div class="final-total">
-                                            <div class="final-total-label">Total Amount</div>
-                                            <div class="final-total-value" id="preview-total">0.00 NOK</div>
+                                        <div class="total-line">
+                                            <span>VAT:</span>
+                                            <span id="preview-vat">0.00 NOK</span>
+                                        </div>
+                                        <div class="total-line total-final">
+                                            <span>Total:</span>
+                                            <span id="preview-total">0.00 NOK</span>
                                         </div>
                                     </div>
                                 </div>

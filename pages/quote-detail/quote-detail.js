@@ -1748,35 +1748,57 @@ class QuoteDetailPage {
     
     updatePreviewLineItems() {
         const lineItemsContainer = document.getElementById('preview-line-items');
+        const itemCountElement = document.getElementById('preview-item-count');
         
         if (!lineItemsContainer) return;
         
         lineItemsContainer.innerHTML = '';
         
         this.lineItems.forEach((item) => {
-            const row = document.createElement('tr');
+            const listItem = document.createElement('li');
+            listItem.className = 'line-item';
             
             const subtotal = this.calculateSubtotal(item);
             const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
             const unitPriceWithVat = this.calculateLineTotal(item);
             
-            // Create item name with description
-            let itemName = item.name || 'Item';
-            if (item.description) {
-                itemName += ` - ${item.description}`;
-            }
-            
-            row.innerHTML = `
-                <td>${itemName}</td>
-                <td>${item.quantity || 0}</td>
-                <td>${item.unit || ''}</td>
-                <td>${this.formatCurrency(item.unitPrice || 0)}</td>
-                <td>${vatRate}%</td>
-                <td>${this.formatCurrency(unitPriceWithVat)}</td>
+            listItem.innerHTML = `
+                <div class="item-details">
+                    <h4 class="item-name">${item.name || 'Item'}</h4>
+                    ${item.description ? `<p class="item-description">${item.description}</p>` : ''}
+                    <div class="item-specs">
+                        <div class="item-spec">
+                            <span>Qty:</span>
+                            <strong>${item.quantity || 0}</strong>
+                        </div>
+                        <div class="item-spec">
+                            <span>Unit:</span>
+                            <strong>${item.unit || 'pcs'}</strong>
+                        </div>
+                        <div class="item-spec">
+                            <span>Unit Price:</span>
+                            <strong>${this.formatCurrency(item.unitPrice || 0)}</strong>
+                        </div>
+                        <div class="item-spec">
+                            <span>VAT:</span>
+                            <strong>${vatRate}%</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="item-pricing">
+                    <div class="item-total">${this.formatCurrency(unitPriceWithVat)}</div>
+                    <div class="item-subtotal">Subtotal: ${this.formatCurrency(subtotal)}</div>
+                    <div class="item-vat">+ VAT: ${this.formatCurrency(unitPriceWithVat - subtotal)}</div>
+                </div>
             `;
             
-            lineItemsContainer.appendChild(row);
+            lineItemsContainer.appendChild(listItem);
         });
+        
+        // Update item count
+        if (itemCountElement) {
+            itemCountElement.textContent = this.lineItems.length;
+        }
     }
     
     updatePreviewTotals() {

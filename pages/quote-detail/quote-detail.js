@@ -161,6 +161,11 @@ class QuoteDetailPage {
         document.getElementById('save-draft-btn-2')?.addEventListener('click', () => this.saveQuote(false));
         document.getElementById('save-send-btn-2')?.addEventListener('click', () => this.saveQuote(true));
         
+        // Preview mode buttons
+        document.getElementById('back-to-edit-btn')?.addEventListener('click', () => this.togglePreviewMode());
+        document.getElementById('print-preview-btn')?.addEventListener('click', () => this.printPreview());
+        document.getElementById('send-from-preview-btn')?.addEventListener('click', () => this.saveQuote(true));
+        
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
         document.getElementById('new-client-btn')?.addEventListener('click', () => this.showCreateClientModal());
@@ -196,8 +201,10 @@ class QuoteDetailPage {
         // Expiry time change
         document.getElementById('expiryTime')?.addEventListener('change', () => this.onExpiryTimeChange());
         
-        // Form inputs for auto-save
+        // Form inputs for auto-save and real-time preview
         this.jobTitleInput?.addEventListener('input', () => this.updateQuoteTitle());
+        this.issueDateInput?.addEventListener('change', () => this.onDateChange());
+        this.expiryDateInput?.addEventListener('change', () => this.onDateChange());
         
         // Create client modal
         document.getElementById('close-client-modal')?.addEventListener('click', () => this.hideCreateClientModal());
@@ -256,6 +263,11 @@ class QuoteDetailPage {
             this.projectDescription = content;
         } else if (editorId === 'termsConditions') {
             this.termsConditions = content;
+        }
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
         }
     }
     
@@ -473,6 +485,11 @@ class QuoteDetailPage {
         } else {
             this.selectedClient = null;
             if (clientInfo) clientInfo.style.display = 'none';
+        }
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
         }
     }
     
@@ -749,6 +766,11 @@ class QuoteDetailPage {
         if (summarySubtotal) summarySubtotal.textContent = this.formatCurrency(subtotal);
         if (summaryVat) summaryVat.textContent = this.formatCurrency(vatTotal);
         if (summaryTotal) summaryTotal.textContent = this.formatCurrency(total);
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
+        }
     }
     
     formatCurrency(amount) {
@@ -774,6 +796,11 @@ class QuoteDetailPage {
         this.currentCurrency = this.currencySelect.value;
         this.renderLineItems();
         this.updateSummary();
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
+        }
     }
     
     onExpiryTimeChange() {
@@ -788,12 +815,29 @@ class QuoteDetailPage {
         expiryDate.setDate(issueDate.getDate() + days);
         
         expiryDateInput.value = expiryDate.toISOString().split('T')[0];
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
+        }
+    }
+    
+    onDateChange() {
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
+        }
     }
     
     updateQuoteTitle() {
         const title = this.jobTitleInput?.value || 'New Quote';
         document.getElementById('quote-title').textContent = title;
         this.updatePageTitle();
+        
+        // Update preview in real-time if in preview mode
+        if (this.isPreviewMode) {
+            this.updatePreviewRealtime();
+        }
     }
     
     // File handling
@@ -1235,89 +1279,342 @@ class QuoteDetailPage {
     }
     
     renderPreview() {
-        const previewContainer = document.getElementById('preview-mode');
-        if (!previewContainer) return;
+        // Validate preview data before rendering
+        const validationErrors = this.validatePreviewData();
+        if (validationErrors.length > 0) {
+            console.warn('Preview validation errors:', validationErrors);
+            // Still render preview but log warnings
+        }
         
+        // Update company information
+        this.updateCompanyInfo();
+        
+        // Update quote header
+        this.updateQuoteHeader();
+        
+        // Update client information
+        this.updateClientInfo();
+        
+        // Update project description
+        this.updateProjectDescription();
+        
+        // Update line items
+        this.updateLineItems();
+        
+        // Update totals
+        this.updatePreviewTotals();
+        
+        // Update terms and conditions
+        this.updateTermsConditions();
+        
+        // Update attachments
+        this.updateAttachments();
+        
+        // Update signature
+        this.updateSignature();
+        
+        // Scroll to top for better UX
+        window.scrollTo(0, 0);
+        
+        console.log('✅ Preview rendered successfully');
+    }
+    
+    validatePreviewData() {
+        const errors = [];
+        
+        if (!this.jobTitleInput?.value?.trim()) {
+            errors.push('Job title is required');
+        }
+        
+        if (!this.selectedClient) {
+            errors.push('Client selection is required');
+        }
+        
+        if (this.lineItems.length === 0) {
+            errors.push('At least one line item is required');
+        }
+        
+        if (this.expiryDateInput?.value && this.issueDateInput?.value) {
+            const expiryDate = new Date(this.expiryDateInput.value);
+            const issueDate = new Date(this.issueDateInput.value);
+            if (expiryDate <= issueDate) {
+                errors.push('Expiry date must be after issue date');
+            }
+        }
+        
+        return errors;
+    }
+    
+    updateCompanyInfo() {
+        // Get current user and company info
+        const user = JSON.parse(localStorage.getItem('pocketbase_auth') || '{}')?.model;
+        
+        // Update company name
+        const companyNameEl = document.getElementById('preview-company-name');
+        if (companyNameEl) {
+            companyNameEl.textContent = user?.company_name || 'Your Company';
+        }
+        
+        // Update company details (placeholder - can be enhanced with real company API)
+        const addressEl = document.getElementById('preview-company-address');
+        const phoneEl = document.getElementById('preview-company-phone');
+        const emailEl = document.getElementById('preview-company-email');
+        const orgEl = document.getElementById('preview-company-org');
+        
+        if (addressEl) addressEl.textContent = user?.company_address || '';
+        if (phoneEl) phoneEl.textContent = user?.company_phone ? `Phone: ${user.company_phone}` : '';
+        if (emailEl) emailEl.textContent = user?.email ? `Email: ${user.email}` : '';
+        if (orgEl) orgEl.textContent = user?.company_org ? `Org. No: ${user.company_org}` : '';
+        
+        // Handle company logo (placeholder)
+        const logoEl = document.getElementById('preview-company-logo');
+        if (logoEl && user?.company_logo) {
+            logoEl.src = user.company_logo;
+            logoEl.style.display = 'block';
+        } else if (logoEl) {
+            logoEl.style.display = 'none';
+        }
+    }
+    
+    updateQuoteHeader() {
+        // Update job title
+        const jobTitleEl = document.getElementById('preview-job-title');
+        if (jobTitleEl) {
+            jobTitleEl.textContent = this.jobTitleInput?.value || 'Job Title';
+        }
+        
+        // Update quote number
+        const quoteNumberEl = document.getElementById('preview-quote-number');
+        if (quoteNumberEl) {
+            quoteNumberEl.textContent = `Quote #: ${this.quoteNumber || 'DRAFT'}`;
+        }
+        
+        // Update dates
+        const issueDateEl = document.getElementById('preview-issue-date');
+        const expiryDateEl = document.getElementById('preview-expiry-date');
+        
+        if (issueDateEl) {
+            const issueDate = this.issueDateInput?.value ? this.formatDate(this.issueDateInput.value) : '';
+            issueDateEl.textContent = `Date: ${issueDate}`;
+        }
+        
+        if (expiryDateEl) {
+            const expiryDate = this.expiryDateInput?.value ? this.formatDate(this.expiryDateInput.value) : '';
+            expiryDateEl.textContent = `Valid until: ${expiryDate}`;
+        }
+    }
+    
+    updateClientInfo() {
+        const clientSection = document.getElementById('preview-client-section');
+        
+        if (this.selectedClient && clientSection) {
+            clientSection.style.display = 'block';
+            
+            // Update client name
+            const nameEl = document.getElementById('preview-client-name');
+            if (nameEl) nameEl.textContent = this.selectedClient.name || '';
+            
+            // Update contact info
+            const emailEl = document.getElementById('preview-client-email');
+            const phoneEl = document.getElementById('preview-client-phone');
+            const addressEl = document.getElementById('preview-client-address');
+            
+            if (emailEl) {
+                emailEl.textContent = this.selectedClient.email || '';
+                emailEl.style.display = this.selectedClient.email ? 'block' : 'none';
+            }
+            
+            if (phoneEl) {
+                phoneEl.textContent = this.selectedClient.phone || '';
+                phoneEl.style.display = this.selectedClient.phone ? 'block' : 'none';
+            }
+            
+            if (addressEl) {
+                addressEl.textContent = this.selectedClient.address || '';
+                addressEl.style.display = this.selectedClient.address ? 'block' : 'none';
+            }
+        } else if (clientSection) {
+            clientSection.style.display = 'none';
+        }
+    }
+    
+    updateProjectDescription() {
+        const projectSection = document.getElementById('preview-project-section');
+        const projectContent = document.getElementById('preview-project-content');
+        
+        const description = this.projectDescriptionEditor?.innerHTML?.trim();
+        
+        if (description && description !== '' && projectSection && projectContent) {
+            projectSection.style.display = 'block';
+            projectContent.innerHTML = this.sanitizeHtml(description);
+        } else if (projectSection) {
+            projectSection.style.display = 'none';
+        }
+    }
+    
+    updateLineItems() {
+        const tableBody = document.getElementById('preview-line-items-body');
+        if (!tableBody) return;
+        
+        if (this.lineItems.length === 0) {
+            tableBody.innerHTML = '<div class="table-row-preview"><div style="grid-column: 1/-1; text-align: center; color: #666; font-style: italic;">No line items added</div></div>';
+            return;
+        }
+        
+        tableBody.innerHTML = this.lineItems.map(item => {
+            const subtotal = this.calculateSubtotal(item);
+            return `
+                <div class="table-row-preview">
+                    <div class="col-description">
+                        <strong>${this.escapeHtml(item.name || '')}</strong>
+                        ${item.description ? `<div class="item-description-preview">${this.escapeHtml(item.description)}</div>` : ''}
+                    </div>
+                    <div class="col-quantity">${item.quantity || 0}</div>
+                    <div class="col-unit">${this.escapeHtml(item.unit || '')}</div>
+                    <div class="col-price">${this.formatCurrency(item.unitPrice || 0)}</div>
+                    <div class="col-total">${this.formatCurrency(subtotal)}</div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    updatePreviewTotals() {
         const subtotal = this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0);
         const vatTotal = this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0);
         const total = subtotal + vatTotal;
         
-        previewContainer.innerHTML = `
-            <div class="preview-header">
-                <h2>Quote Preview</h2>
-                <div class="preview-actions">
-                    <button class="btn btn-light" onclick="window.quoteDetailPage.togglePreviewMode()">
-                        <i class="fas fa-edit"></i> Back to Edit
-                    </button>
-                    <button class="btn btn-success" onclick="window.quoteDetailPage.saveQuote(true)">
-                        <i class="fas fa-paper-plane"></i> Send Quote
-                    </button>
+        // Update totals in preview
+        const subtotalEl = document.getElementById('preview-subtotal');
+        const vatEl = document.getElementById('preview-vat');
+        const totalEl = document.getElementById('preview-total');
+        
+        if (subtotalEl) subtotalEl.textContent = this.formatCurrency(subtotal);
+        if (vatEl) vatEl.textContent = this.formatCurrency(vatTotal);
+        if (totalEl) totalEl.textContent = this.formatCurrency(total);
+    }
+    
+    updateTermsConditions() {
+        const termsSection = document.getElementById('preview-terms-section');
+        const termsContent = document.getElementById('preview-terms-content');
+        
+        const terms = this.termsConditionsEditor?.innerHTML?.trim();
+        
+        if (terms && terms !== '' && termsSection && termsContent) {
+            termsSection.style.display = 'block';
+            termsContent.innerHTML = this.sanitizeHtml(terms);
+        } else if (termsSection) {
+            termsSection.style.display = 'none';
+        }
+    }
+    
+    updateAttachments() {
+        const attachmentsSection = document.getElementById('preview-attachments-section');
+        const attachmentsList = document.getElementById('preview-attachments-list');
+        
+        if (this.attachments.length > 0 && attachmentsSection && attachmentsList) {
+            attachmentsSection.style.display = 'block';
+            attachmentsList.innerHTML = this.attachments.map(attachment => `
+                <div class="attachment-item-preview">
+                    <i class="fas fa-paperclip"></i>
+                    <span>${this.escapeHtml(attachment.name || 'Unknown file')}</span>
+                    <span class="file-size-preview">${this.formatFileSize(attachment.size || 0)}</span>
                 </div>
-            </div>
+            `).join('');
+        } else if (attachmentsSection) {
+            attachmentsSection.style.display = 'none';
+        }
+    }
+    
+    updateSignature() {
+        const user = JSON.parse(localStorage.getItem('pocketbase_auth') || '{}')?.model;
+        
+        const signatureNameEl = document.getElementById('preview-signature-name');
+        const signatureCompanyEl = document.getElementById('preview-signature-company');
+        
+        if (signatureNameEl) {
+            signatureNameEl.textContent = user?.name || 'Your Name';
+        }
+        
+        if (signatureCompanyEl) {
+            signatureCompanyEl.textContent = user?.company_name || 'Company Name';
+        }
+    }
+    
+    formatDate(dateString) {
+        if (!dateString) return '';
+        
+        const date = new Date(dateString);
+        return date.toLocaleDateString('nb-NO', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        });
+    }
+    
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    sanitizeHtml(html) {
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        
+        // Remove potentially dangerous tags
+        const dangerousTags = ['script', 'iframe', 'object', 'embed'];
+        dangerousTags.forEach(tag => {
+            const elements = div.getElementsByTagName(tag);
+            while (elements.length > 0) {
+                elements[0].parentNode.removeChild(elements[0]);
+            }
+        });
+        
+        return div.innerHTML;
+    }
+    
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    printPreview() {
+        // Focus on the preview document for better print layout
+        const previewDoc = document.getElementById('preview-document');
+        if (previewDoc) {
+            // Update page title for print
+            const originalTitle = document.title;
+            document.title = `Quote - ${this.jobTitleInput?.value || 'New Quote'} - ${this.selectedClient?.name || 'Client'}`;
             
-            <!-- Quote preview content would go here -->
-            <div class="preview-content">
-                <div class="card">
-                    <h3>Quote Information</h3>
-                    <p><strong>Quote #:</strong> ${this.quoteNumber || 'Draft'}</p>
-                    <p><strong>Job Title:</strong> ${this.jobTitleInput.value || 'New Quote'}</p>
-                    <p><strong>Issue Date:</strong> ${this.issueDateInput.value}</p>
-                    <p><strong>Valid Until:</strong> ${this.expiryDateInput.value}</p>
-                </div>
-                
-                ${this.selectedClient ? `
-                <div class="card">
-                    <h3>Client Information</h3>
-                    <p><strong>Name:</strong> ${this.selectedClient.name}</p>
-                    ${this.selectedClient.email ? `<p><strong>Email:</strong> ${this.selectedClient.email}</p>` : ''}
-                    ${this.selectedClient.phone ? `<p><strong>Phone:</strong> ${this.selectedClient.phone}</p>` : ''}
-                    ${this.selectedClient.address ? `<p><strong>Address:</strong> ${this.selectedClient.address}</p>` : ''}
-                </div>
-                ` : ''}
-                
-                ${this.projectDescription ? `
-                <div class="card">
-                    <h3>Project Description</h3>
-                    <div>${this.projectDescription}</div>
-                </div>
-                ` : ''}
-                
-                <div class="card">
-                    <h3>Line Items</h3>
-                    <div class="preview-line-items">
-                        ${this.lineItems.map(item => `
-                            <div class="preview-line-item">
-                                <div><strong>${item.name}</strong></div>
-                                <div>${item.quantity} ${item.unit} × ${this.formatCurrency(item.unitPrice)} = ${this.formatCurrency(this.calculateLineTotal(item))}</div>
-                                ${item.description ? `<div class="item-description">${item.description}</div>` : ''}
-                            </div>
-                        `).join('')}
-                        
-                        <div class="preview-summary">
-                            <div class="summary-row">
-                                <span>Subtotal:</span>
-                                <span>${this.formatCurrency(subtotal)}</span>
-                            </div>
-                            <div class="summary-row">
-                                <span>VAT:</span>
-                                <span>${this.formatCurrency(vatTotal)}</span>
-                            </div>
-                            <div class="summary-row total">
-                                <span><strong>Total:</strong></span>
-                                <span><strong>${this.formatCurrency(total)}</strong></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                ${this.termsConditions ? `
-                <div class="card">
-                    <h3>Terms and Conditions</h3>
-                    <div>${this.termsConditions}</div>
-                </div>
-                ` : ''}
-            </div>
-        `;
+            // Print the page
+            window.print();
+            
+            // Restore original title
+            document.title = originalTitle;
+        }
+    }
+    
+    updatePreviewRealtime() {
+        // Debounced update to prevent too frequent updates
+        if (this.previewUpdateTimeout) {
+            clearTimeout(this.previewUpdateTimeout);
+        }
+        
+        this.previewUpdateTimeout = setTimeout(() => {
+            if (this.isPreviewMode) {
+                // Update only changed sections instead of full re-render for better performance
+                this.updateQuoteHeader();
+                this.updateClientInfo();
+                this.updateProjectDescription();
+                this.updateLineItems();
+                this.updatePreviewTotals();
+                this.updateTermsConditions();
+                this.updateAttachments();
+            }
+        }, 300); // 300ms debounce
     }
     
     // Client creation modal

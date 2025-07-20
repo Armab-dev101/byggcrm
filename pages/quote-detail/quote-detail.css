@@ -1081,3 +1081,488 @@
     font-size: 0.8rem;
     border-radius: 4px;
 } 
+
+/* ========================================
+   QUOTE PREVIEW MODE
+   ======================================== */
+
+/* Preview Actions Header */
+.preview-actions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.preview-action-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+/* Preview Container */
+.quote-preview-container {
+    background: var(--main-bg);
+    padding: 24px;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-dark);
+    margin-top: 24px;
+}
+
+.quote-preview-document {
+    background: white;
+    color: #333;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    font-family: 'Arial', sans-serif;
+    line-height: 1.6;
+    min-height: 297mm; /* A4 height */
+}
+
+/* Company Header */
+.company-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #333;
+}
+
+.company-info {
+    flex: 1;
+}
+
+.company-name {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--dark-purple);
+    margin: 0 0 12px 0;
+}
+
+.company-details {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.company-details p {
+    margin: 4px 0;
+}
+
+.company-details p:empty {
+    display: none;
+}
+
+.company-logo {
+    width: 120px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.company-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* Quote Header in Preview */
+.quote-header-preview {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 30px;
+}
+
+.quote-title-preview h2 {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 8px 0;
+}
+
+.job-title-preview {
+    font-size: 1.2rem;
+    color: var(--dark-purple);
+    margin: 0;
+    font-weight: 600;
+}
+
+.quote-meta-preview {
+    text-align: right;
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.quote-meta-preview > div {
+    margin: 4px 0;
+}
+
+/* Client Section */
+.client-section-preview {
+    margin-bottom: 30px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.client-section-preview h3 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 12px 0;
+}
+
+.client-name-preview {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.client-contact-preview p {
+    margin: 4px 0;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.client-contact-preview p:empty {
+    display: none;
+}
+
+/* Project Description Section */
+.project-description-section-preview {
+    margin-bottom: 30px;
+}
+
+.project-description-section-preview h3 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 16px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+.project-content-preview {
+    line-height: 1.6;
+    color: #333;
+}
+
+/* Rich text content styling in preview */
+.project-content-preview h3,
+.project-content-preview h4 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin: 16px 0 8px 0;
+    color: var(--dark-purple);
+}
+
+.project-content-preview ul,
+.project-content-preview ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.project-content-preview li {
+    margin: 4px 0;
+}
+
+/* Line Items Section */
+.line-items-section-preview {
+    margin-bottom: 30px;
+}
+
+.line-items-section-preview h3 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 16px 0;
+}
+
+.line-items-table-preview {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.table-header-preview {
+    display: grid;
+    grid-template-columns: 3fr 1fr 1fr 1fr 1fr;
+    background: var(--dark-purple);
+    color: white;
+    font-weight: 600;
+    padding: 12px 16px;
+}
+
+.table-row-preview {
+    display: grid;
+    grid-template-columns: 3fr 1fr 1fr 1fr 1fr;
+    padding: 12px 16px;
+    border-bottom: 1px solid #eee;
+}
+
+.table-row-preview:last-child {
+    border-bottom: none;
+}
+
+.table-row-preview:nth-child(even) {
+    background: #f8f9fa;
+}
+
+.col-description {
+    font-weight: 500;
+}
+
+.col-quantity,
+.col-unit,
+.col-price,
+.col-total {
+    text-align: center;
+}
+
+.col-total {
+    font-weight: 600;
+}
+
+.item-description-preview {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 4px;
+    font-style: italic;
+}
+
+/* Totals Section */
+.totals-section-preview {
+    margin-bottom: 30px;
+}
+
+.totals-table-preview {
+    margin-left: auto;
+    width: 300px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.total-row:last-child {
+    border-bottom: none;
+}
+
+.total-label {
+    font-weight: 500;
+    color: #333;
+}
+
+.total-value {
+    font-weight: 600;
+    color: #333;
+}
+
+.total-final {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--dark-purple);
+    border-top: 2px solid #333;
+    padding-top: 12px;
+    margin-top: 8px;
+}
+
+/* Terms Section */
+.terms-section-preview {
+    margin-bottom: 30px;
+}
+
+.terms-section-preview h3 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 16px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+.terms-content-preview {
+    line-height: 1.6;
+    color: #333;
+}
+
+.terms-content-preview h3,
+.terms-content-preview h4 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    margin: 16px 0 8px 0;
+    color: var(--dark-purple);
+}
+
+.terms-content-preview ul,
+.terms-content-preview ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.terms-content-preview li {
+    margin: 4px 0;
+}
+
+/* Attachments Section */
+.attachments-section-preview {
+    margin-bottom: 30px;
+}
+
+.attachments-section-preview h3 {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #333;
+    margin: 0 0 16px 0;
+}
+
+.attachments-list-preview {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 16px;
+}
+
+.attachment-item-preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.attachment-item-preview:last-child {
+    border-bottom: none;
+}
+
+.attachment-item-preview i {
+    color: var(--dark-purple);
+    width: 16px;
+}
+
+.file-size-preview {
+    color: #666;
+    font-size: 0.8rem;
+    margin-left: auto;
+}
+
+/* Signature Section */
+.signature-section {
+    margin-top: 60px;
+    padding-top: 40px;
+    border-top: 1px solid #ddd;
+}
+
+.signature-line {
+    width: 200px;
+    height: 1px;
+    background: #333;
+    margin-bottom: 20px;
+}
+
+.signature-info {
+    text-align: center;
+}
+
+.signature-info p {
+    margin: 4px 0;
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.signature-info p:first-child {
+    font-weight: 600;
+    color: #333;
+}
+
+/* Print-specific styles */
+@media print {
+    .preview-actions-header {
+        display: none !important;
+    }
+    
+    .quote-preview-container {
+        box-shadow: none;
+        padding: 0;
+        border: none;
+        margin: 0;
+    }
+    
+    .quote-preview-document {
+        box-shadow: none;
+        padding: 20px;
+        max-width: none;
+        margin: 0;
+        font-size: 12pt;
+        line-height: 1.4;
+    }
+    
+    .company-header {
+        page-break-inside: avoid;
+    }
+    
+    .line-items-table-preview {
+        page-break-inside: avoid;
+    }
+    
+    .totals-section-preview {
+        page-break-inside: avoid;
+    }
+    
+    .signature-section {
+        page-break-inside: avoid;
+    }
+    
+    * {
+        -webkit-print-color-adjust: exact;
+        color-adjust: exact;
+    }
+}
+
+/* Mobile responsive design for preview */
+@media (max-width: 768px) {
+    .quote-preview-document {
+        padding: 20px;
+        margin: 0;
+    }
+    
+    .company-header {
+        flex-direction: column;
+        gap: 16px;
+    }
+    
+    .quote-header-preview {
+        flex-direction: column;
+        gap: 16px;
+    }
+    
+    .table-header-preview,
+    .table-row-preview {
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+    }
+    
+    .col-unit {
+        display: none;
+    }
+    
+    .totals-table-preview {
+        width: 100%;
+    }
+    
+    .preview-actions-header {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .preview-action-buttons {
+        width: 100%;
+        justify-content: center;
+    }
+} 

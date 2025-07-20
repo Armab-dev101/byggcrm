@@ -1587,7 +1587,7 @@ class QuoteDetailPage {
         }
     }
     
-    togglePreviewMode() {
+    async togglePreviewMode() {
         this.isPreviewMode = !this.isPreviewMode;
         
         const editMode = document.getElementById('edit-mode');
@@ -1604,8 +1604,8 @@ class QuoteDetailPage {
                 return;
             }
             
-            // Update preview content
-            this.updatePreviewContent();
+            // Update preview content (async)
+            await this.updatePreviewContent();
             
             // Switch to preview mode
             editMode.style.display = 'none';
@@ -1654,7 +1654,7 @@ class QuoteDetailPage {
         return errors;
     }
     
-    updatePreviewContent() {
+    async updatePreviewContent() {
         console.log('🔧 Updating preview content');
         
         try {
@@ -1679,8 +1679,8 @@ class QuoteDetailPage {
             // Update attachments
             this.updatePreviewAttachments();
             
-            // Update company information
-            this.updatePreviewCompany();
+            // Update company information (async)
+            await this.updatePreviewCompany();
             
         } catch (error) {
             console.error('Error updating preview content:', error);
@@ -1769,14 +1769,25 @@ class QuoteDetailPage {
             const row = document.createElement('div');
             row.className = 'table-row-preview';
             
-            const total = this.calculateSubtotal(item);
+            const subtotal = this.calculateSubtotal(item);
+            const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
+            
+            // Create description with name and description
+            let descriptionContent = '';
+            if (item.name || item.description) {
+                descriptionContent = `
+                    <div style="font-weight: 600; margin-bottom: 4px;">${item.name || 'Item'}</div>
+                    ${item.description ? `<div style="font-size: 0.9em; color: #666;">${item.description}</div>` : ''}
+                `;
+            }
             
             row.innerHTML = `
-                <div class="col-description">${item.description || ''}</div>
+                <div class="col-description">${descriptionContent}</div>
                 <div class="col-quantity">${item.quantity || 0}</div>
                 <div class="col-unit">${item.unit || ''}</div>
                 <div class="col-price">${this.formatCurrency(item.unitPrice || 0)}</div>
-                <div class="col-total">${this.formatCurrency(total)}</div>
+                <div class="col-vat">${vatRate}%</div>
+                <div class="col-total">${this.formatCurrency(subtotal)}</div>
             `;
             
             lineItemsContainer.appendChild(row);
@@ -1850,24 +1861,92 @@ class QuoteDetailPage {
         }
     }
     
-    updatePreviewCompany() {
-        // Update company information from user data or use defaults
-        const companyNameElement = document.getElementById('preview-company-name');
-        const companyAddressElement = document.getElementById('preview-company-address');
-        const companyPhoneElement = document.getElementById('preview-company-phone');
-        const companyEmailElement = document.getElementById('preview-company-email');
-        const companyOrgElement = document.getElementById('preview-company-org');
-        const signatureNameElement = document.getElementById('preview-signature-name');
-        const signatureCompanyElement = document.getElementById('preview-signature-company');
-        
-        // Use default values for now - can be enhanced to fetch from user/company data
-        if (companyNameElement) companyNameElement.textContent = 'ByggCRM';
-        if (companyAddressElement) companyAddressElement.textContent = 'Company Address, 0123 Oslo';
-        if (companyPhoneElement) companyPhoneElement.textContent = 'Phone: +47 123 45 678';
-        if (companyEmailElement) companyEmailElement.textContent = 'Email: contact@byggcrm.no';
-        if (companyOrgElement) companyOrgElement.textContent = 'Org. No: 123 456 789';
-        if (signatureNameElement) signatureNameElement.textContent = 'Your Name';
-        if (signatureCompanyElement) signatureCompanyElement.textContent = 'ByggCRM';
+    async updatePreviewCompany() {
+        try {
+            // Get current user and company data
+            const user = window.authManager?.getUser();
+            let companyData = null;
+            
+            if (user && user.company && user.company.length > 0) {
+                // Fetch company data from the first company the user belongs to
+                const companyId = user.company[0];
+                companyData = await window.apiClient.getRecord('companies', companyId);
+            }
+            
+            // Update company information elements
+            const companyNameElement = document.getElementById('preview-company-name');
+            const companyAddressElement = document.getElementById('preview-company-address');
+            const companyPhoneElement = document.getElementById('preview-company-phone');
+            const companyEmailElement = document.getElementById('preview-company-email');
+            const companyOrgElement = document.getElementById('preview-company-org');
+            const signatureNameElement = document.getElementById('preview-signature-name');
+            const signatureCompanyElement = document.getElementById('preview-signature-company');
+            
+            if (companyData) {
+                // Use actual company data
+                if (companyNameElement) companyNameElement.textContent = companyData.name || 'Company Name';
+                
+                if (companyAddressElement) {
+                    let address = companyData.address || '';
+                    if (companyData.postal_code || companyData.city) {
+                        const location = [companyData.postal_code, companyData.city].filter(x => x).join(' ');
+                        address = address ? `${address}, ${location}` : location;
+                    }
+                    companyAddressElement.textContent = address || 'Company Address';
+                }
+                
+                if (companyPhoneElement) {
+                    // Note: phone field doesn't exist in companies collection, use placeholder
+                    companyPhoneElement.textContent = 'Phone: +47 123 45 678';
+                }
+                
+                if (companyEmailElement) {
+                    // Note: email field doesn't exist in companies collection, use placeholder  
+                    companyEmailElement.textContent = 'Email: contact@company.com';
+                }
+                
+                if (companyOrgElement) {
+                    companyOrgElement.textContent = companyData.organization_number ? 
+                        `Org. No: ${companyData.organization_number}` : 'Org. No: Not set';
+                }
+                
+                if (signatureNameElement) signatureNameElement.textContent = user.name || 'Your Name';
+                if (signatureCompanyElement) signatureCompanyElement.textContent = companyData.name || 'Company Name';
+                
+                // Update company logo if available
+                const companyLogoElement = document.getElementById('preview-company-logo');
+                if (companyLogoElement && companyData.company_logo) {
+                    const logoUrl = window.apiClient.getFileUrl('companies', companyData.id, companyData.company_logo);
+                    companyLogoElement.src = logoUrl;
+                } else if (companyLogoElement) {
+                    // Use default logo
+                    companyLogoElement.src = '/assets/images/BV Icon.svg';
+                }
+            } else {
+                // Use fallback values
+                if (companyNameElement) companyNameElement.textContent = 'Your Company';
+                if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
+                if (companyPhoneElement) companyPhoneElement.textContent = 'Phone: +47 123 45 678';
+                if (companyEmailElement) companyEmailElement.textContent = 'Email: contact@company.com';
+                if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
+                if (signatureNameElement) signatureNameElement.textContent = user?.name || 'Your Name';
+                if (signatureCompanyElement) signatureCompanyElement.textContent = 'Your Company';
+            }
+        } catch (error) {
+            console.error('Error fetching company data:', error);
+            // Use fallback values on error
+            const companyNameElement = document.getElementById('preview-company-name');
+            const companyAddressElement = document.getElementById('preview-company-address');
+            const companyPhoneElement = document.getElementById('preview-company-phone');
+            const companyEmailElement = document.getElementById('preview-company-email');
+            const companyOrgElement = document.getElementById('preview-company-org');
+            
+            if (companyNameElement) companyNameElement.textContent = 'Your Company';
+            if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
+            if (companyPhoneElement) companyPhoneElement.textContent = 'Phone: +47 123 45 678';
+            if (companyEmailElement) companyEmailElement.textContent = 'Email: contact@company.com';
+            if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
+        }
     }
     
     calculateTotals() {

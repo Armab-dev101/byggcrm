@@ -63,11 +63,14 @@ class QuotePreviewPage {
             const checkAuth = () => {
                 attempts++;
                 
-                if (window.authManager && window.authManager.isAuthenticated()) {
+                // isAuthenticated is a property, not a function
+                if (window.authManager && window.authManager.isAuthenticated === true) {
                     console.log('🔧 QuotePreview: Authentication confirmed');
                     resolve();
                 } else if (attempts >= maxAttempts) {
                     console.error('🔧 QuotePreview: Authentication timeout');
+                    console.log('🔧 QuotePreview: authManager exists:', !!window.authManager);
+                    console.log('🔧 QuotePreview: isAuthenticated value:', window.authManager?.isAuthenticated);
                     reject(new Error('Authentication timeout. Please log in again.'));
                 } else {
                     setTimeout(checkAuth, 100);

@@ -101,11 +101,20 @@ class QuotePreviewPage {
             
             console.log('🔧 QuotePreview: Quote loaded successfully:', this.quote);
             
-            // Parse line items
+            // Process line items (handle both string and array formats)
             if (this.quote.line_items) {
                 try {
-                    this.lineItems = JSON.parse(this.quote.line_items);
-                    console.log('🔧 QuotePreview: Line items parsed:', this.lineItems.length, 'items');
+                    // Check if line_items is already an array or needs parsing
+                    if (Array.isArray(this.quote.line_items)) {
+                        this.lineItems = this.quote.line_items;
+                        console.log('🔧 QuotePreview: Line items loaded directly as array:', this.lineItems.length, 'items');
+                    } else if (typeof this.quote.line_items === 'string') {
+                        this.lineItems = JSON.parse(this.quote.line_items);
+                        console.log('🔧 QuotePreview: Line items parsed from string:', this.lineItems.length, 'items');
+                    } else {
+                        console.warn('🔧 QuotePreview: Unexpected line_items format:', typeof this.quote.line_items);
+                        this.lineItems = [];
+                    }
                 } catch (parseError) {
                     console.error('🔧 QuotePreview: Failed to parse line items:', parseError);
                     this.lineItems = [];

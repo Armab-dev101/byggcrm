@@ -299,9 +299,9 @@
     background: transparent;
     border: 1px solid var(--border-light);
     color: var(--text-gray);
-    padding: 6px 8px;
+    padding: 6px 14px;  /* Use standard compact padding */
     border-radius: 4px;
-    font-size: 0.8rem;
+    font-size: 1rem;    /* Use standard font-size */
     cursor: pointer;
     transition: all 0.2s ease;
     display: flex;

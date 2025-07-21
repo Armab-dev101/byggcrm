@@ -574,6 +574,23 @@ app.get('/quote-detail/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
 });
 
+// Quote preview routes
+app.get('/quote-preview', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
+});
+
+app.get('/quote-preview/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
+});
+
+app.get('/quote-preview/:id', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
+});
+
+app.get('/quote-preview/:id/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
+});
+
 // Serve the main application
 app.get('*', (req, res) => {
     // If it's an API request, return 404

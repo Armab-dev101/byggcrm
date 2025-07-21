@@ -1671,7 +1671,7 @@ class QuoteDetailPage {
             this.updatePreviewDescription();
             
             // Update line items
-            this.updatePreviewLineItems();
+    
             
             // Update totals
             this.updatePreviewTotals();
@@ -1746,38 +1746,7 @@ class QuoteDetailPage {
         }
     }
     
-    updatePreviewLineItems() {
-        const lineItemsContainer = document.getElementById('preview-line-items');
-        
-        if (!lineItemsContainer) return;
-        
-        lineItemsContainer.innerHTML = '';
-        
-        this.lineItems.forEach((item) => {
-            const row = document.createElement('tr');
-            
-            const subtotal = this.calculateSubtotal(item);
-            const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
-            const unitPriceWithVat = this.calculateLineTotal(item);
-            
-            // Create item name with description in proper structure
-            let itemNameHtml = `<div class="preview-item-name">${item.name || 'Item'}</div>`;
-            if (item.description) {
-                itemNameHtml += `<div class="preview-item-description">${item.description}</div>`;
-            }
-            
-            row.innerHTML = `
-                <td class="col-item">${itemNameHtml}</td>
-                <td class="col-qty">${item.quantity || 0}</td>
-                <td class="col-unit">${item.unit || 'pcs'}</td>
-                <td class="col-price">${this.formatCurrency(item.unitPrice || 0)}</td>
-                <td class="col-vat">${vatRate}%</td>
-                <td class="col-total">${this.formatCurrency(unitPriceWithVat)}</td>
-            `;
-            
-            lineItemsContainer.appendChild(row);
-        });
-    }
+
     
     updatePreviewTotals() {
         const subtotalElement = document.getElementById('preview-subtotal');

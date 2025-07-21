@@ -1247,145 +1247,7 @@
     margin-top: 20px;
 }
 
-/* Preview Line Items - Perfect Alignment */
-.preview-line-items-section {
-    margin-bottom: 32px;
-}
 
-.preview-line-items-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    font-size: 0.9rem;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    margin-bottom: 24px;
-}
-
-.preview-line-items-table thead {
-    background: #f8f9fa;
-    border-bottom: 2px solid #e5e7eb;
-}
-
-.preview-line-items-table th {
-    padding: 14px 12px;
-    font-weight: 700;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #374151;
-    border-right: 1px solid #e5e7eb;
-}
-
-.preview-line-items-table th:last-child {
-    border-right: none;
-}
-
-.preview-line-items-table td {
-    padding: 12px 12px;
-    border-right: 1px solid #e5e7eb;
-    border-bottom: 1px solid #f3f4f6;
-    color: #374151;
-    vertical-align: top;
-}
-
-.preview-line-items-table td:last-child {
-    border-right: none;
-}
-
-.preview-line-items-table tbody tr:nth-child(even) {
-    background: #f9fafb;
-}
-
-.preview-line-items-table tbody tr:hover {
-    background: #f3f4f6;
-}
-
-/* Exact Column Widths */
-.col-item { width: 42%; text-align: left; }
-.col-qty { width: 8%; text-align: center; }
-.col-unit { width: 8%; text-align: center; }
-.col-price { width: 16%; text-align: right; }
-.col-vat { width: 8%; text-align: center; }
-.col-total { width: 18%; text-align: right; }
-
-/* Force table cells to match header widths */
-.preview-line-items-table td:nth-child(1) { width: 42%; text-align: left; }
-.preview-line-items-table td:nth-child(2) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(3) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(4) { width: 16%; text-align: right; }
-.preview-line-items-table td:nth-child(5) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(6) { width: 18%; text-align: right; font-weight: 600; }
-
-/* Item Content Styling */
-.preview-item-name {
-    font-weight: 600;
-    color: #111827;
-    line-height: 1.3;
-    margin-bottom: 4px;
-}
-
-.preview-item-description {
-    font-size: 0.8rem;
-    color: #6b7280;
-    line-height: 1.2;
-    margin: 0;
-}
-
-/* Modern Totals Summary */
-.preview-totals-summary {
-    margin-top: 24px;
-    display: flex;
-    justify-content: flex-end;
-}
-
-.totals-grid {
-    background: #f8f9fa;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 20px;
-    min-width: 280px;
-}
-
-.total-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    font-size: 0.9rem;
-}
-
-.total-row:not(.total-final-row) {
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.total-final-row {
-    margin-top: 12px;
-    padding-top: 16px;
-    border-top: 2px solid #d1d5db;
-}
-
-.total-label {
-    color: #6b7280;
-    font-weight: 500;
-}
-
-.total-value {
-    color: #374151;
-    font-weight: 600;
-}
-
-.total-label-final {
-    color: #111827;
-    font-weight: 700;
-    font-size: 1.1rem;
-}
-
-.total-value-final {
-    color: #111827;
-    font-weight: 800;
-    font-size: 1.1rem;
-}
 
 /* Totals Section */
 .totals-section {
@@ -1656,28 +1518,7 @@
         width: 40px;
     }
     
-    .preview-line-items-table {
-        font-size: 0.8rem;
-    }
-    
-    .preview-line-items-table th,
-    .preview-line-items-table td {
-        padding: 10px 8px;
-    }
-    
-    .preview-line-items-table .col-unit,
-    .preview-line-items-table td:nth-child(3) {
-        display: none;
-    }
-    
-    .preview-totals-summary {
-        justify-content: center;
-    }
-    
-    .totals-grid {
-        min-width: 100%;
-        margin: 0;
-    }
+
     
     .accept-button {
         width: 100%;
@@ -1710,15 +1551,7 @@
         padding: 12px 16px;
     }
     
-    .preview-line-items-table th,
-    .preview-line-items-table td {
-        padding: 8px 6px;
-        font-size: 0.75rem;
-    }
-    
-    .totals-grid {
-        padding: 12px;
-    }
+
     
     .totals-summary {
         padding: 20px;

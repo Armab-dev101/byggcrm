@@ -137,13 +137,15 @@
     font-size: 1rem;
 }
 
-/* Enhanced Line Items Table */
+/* Modern Sleek Line Items Table */
 .line-items-container {
     background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
+    border: 1px solid #e1e5e9;
+    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 
+        0 1px 3px rgba(0, 0, 0, 0.05),
+        0 4px 6px rgba(0, 0, 0, 0.02);
 }
 
 .line-items-table {
@@ -153,50 +155,63 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Table Header */
+/* Modern Table Header */
 .line-items-table thead th {
-    background: var(--surface-secondary);
-    border-bottom: 2px solid var(--border-light);
-    border-right: 1px solid var(--border-light);
-    padding: 16px 12px;
+    background: linear-gradient(180deg, #fafbfc 0%, #f1f3f5 100%);
+    border-bottom: 1px solid #dee2e6;
+    border-right: 1px solid #f1f3f5;
+    padding: 20px 16px;
     text-align: left;
     font-weight: 600;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
+    font-size: 0.8rem;
+    color: #495057;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.8px;
+    position: relative;
 }
 
 .line-items-table thead th:last-child {
     border-right: none;
 }
 
-/* Table Body */
+.line-items-table thead th::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, #e9ecef 20%, #e9ecef 80%, transparent 100%);
+}
+
+/* Modern Table Body */
 .line-items-table tbody td {
-    border-bottom: 1px solid #f1f3f4;
-    border-right: 1px solid #f1f3f4;
-    padding: 14px 12px;
+    border-bottom: 1px solid #f8f9fa;
+    border-right: none;
+    padding: 18px 16px;
     text-align: left;
     font-size: 0.9rem;
     vertical-align: top;
-    line-height: 1.4;
+    line-height: 1.5;
+    background: #ffffff;
 }
 
-.line-items-table tbody td:last-child {
-    border-right: none;
+.line-items-table tbody tr {
+    border-bottom: 1px solid #f1f3f5;
 }
 
-.line-items-table tbody tr:hover {
-    background: #f8f9fa;
-    transition: background-color 0.2s ease;
+.line-items-table tbody tr:last-child {
+    border-bottom: none;
 }
+
+/* Removed hover effect for cleaner look */
 
 /* Column Alignments and Widths */
 .col-item { text-align: left; width: 35%; }
 .col-qty { text-align: center; width: 10%; }
 .col-type { text-align: center; width: 10%; }
 .col-amount { text-align: right; width: 15%; }
-.col-vat { text-align: center; width: 10%; }
+.col-vat { text-align: right; width: 10%; }
 .col-price-inc { text-align: right; width: 20%; }
 
 .line-items-table td:nth-child(1) { text-align: left; }
@@ -206,7 +221,7 @@
     text-align: right; 
     font-weight: 500;
 }
-.line-items-table td:nth-child(5) { text-align: center; font-weight: 500; }
+.line-items-table td:nth-child(5) { text-align: right; font-weight: 500; }
 .line-items-table td:nth-child(6) { 
     text-align: right; 
     font-weight: 600; 

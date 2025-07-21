@@ -317,7 +317,7 @@ class QuotePreviewPage {
                 <td class="col-qty">${item.quantity || 0}</td>
                 <td class="col-type">${item.unit || 'pcs'}</td>
                 <td class="col-amount">${this.formatCurrency(subtotal)}</td>
-                <td class="col-vat">${vatRate}%</td>
+                <td class="col-vat">${this.formatCurrency(vatAmount)}</td>
                 <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             

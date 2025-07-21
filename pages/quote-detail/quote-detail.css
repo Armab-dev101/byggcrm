@@ -277,89 +277,6 @@
     margin-bottom: 0;
 }
 
-/* QUOTE DETAIL SPECIFIC Light Theme Rich Editor Fixes */
-html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn {
-    color: #111827 !important;
-    background: #ffffff !important;
-}
-
-html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn:hover {
-    background: #f3f4f6 !important;
-    color: #000000 !important;
-}
-
-html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn.active {
-    background: var(--dark-purple) !important;
-    color: #ffffff !important;
-}
-
-html[data-theme="light"] .rich-editor-container .rich-editor {
-    color: #000000 !important;
-    background: #ffffff !important;
-    border-color: #e5e7eb !important;
-}
-
-html[data-theme="light"] .rich-editor p,
-html[data-theme="light"] .rich-editor h1,
-html[data-theme="light"] .rich-editor h2,
-html[data-theme="light"] .rich-editor h3,
-html[data-theme="light"] .rich-editor strong,
-html[data-theme="light"] .rich-editor em,
-html[data-theme="light"] .rich-editor u,
-html[data-theme="light"] .rich-editor li {
-    color: #000000 !important;
-}
-
-html[data-theme="light"] .rich-editor:empty:before {
-    color: #9ca3af !important;
-}
-
-/* Light Theme Action Button Icons Fix */
-[data-theme="light"] .quote-actions .btn-light i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-primary i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-success i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-danger i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-light:hover i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-primary:hover i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-success:hover i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .quote-actions .btn-danger:hover i {
-    color: var(--dark-purple) !important;
-}
-
-/* Light Theme Action Button Icons for Summary Card */
-[data-theme="light"] .action-buttons .btn-light i,
-[data-theme="light"] .action-buttons .btn-primary i,
-[data-theme="light"] .action-buttons .btn-success i {
-    color: var(--dark-purple) !important;
-}
-
-[data-theme="light"] .action-buttons .btn-light:hover i,
-[data-theme="light"] .action-buttons .btn-primary:hover i,
-[data-theme="light"] .action-buttons .btn-success:hover i {
-    color: var(--dark-purple) !important;
-}
-
 /* ========================================
    LINE ITEMS
    ======================================== */
@@ -1330,7 +1247,145 @@ html[data-theme="light"] .rich-editor:empty:before {
     margin-top: 20px;
 }
 
+/* Preview Line Items - Perfect Alignment */
+.preview-line-items-section {
+    margin-bottom: 32px;
+}
 
+.preview-line-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.9rem;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 24px;
+}
+
+.preview-line-items-table thead {
+    background: #f8f9fa;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.preview-line-items-table th {
+    padding: 14px 12px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #374151;
+    border-right: 1px solid #e5e7eb;
+}
+
+.preview-line-items-table th:last-child {
+    border-right: none;
+}
+
+.preview-line-items-table td {
+    padding: 12px 12px;
+    border-right: 1px solid #e5e7eb;
+    border-bottom: 1px solid #f3f4f6;
+    color: #374151;
+    vertical-align: top;
+}
+
+.preview-line-items-table td:last-child {
+    border-right: none;
+}
+
+.preview-line-items-table tbody tr:nth-child(even) {
+    background: #f9fafb;
+}
+
+.preview-line-items-table tbody tr:hover {
+    background: #f3f4f6;
+}
+
+/* Exact Column Widths */
+.col-item { width: 42%; text-align: left; }
+.col-qty { width: 8%; text-align: center; }
+.col-unit { width: 8%; text-align: center; }
+.col-price { width: 16%; text-align: right; }
+.col-vat { width: 8%; text-align: center; }
+.col-total { width: 18%; text-align: right; }
+
+/* Force table cells to match header widths */
+.preview-line-items-table td:nth-child(1) { width: 42%; text-align: left; }
+.preview-line-items-table td:nth-child(2) { width: 8%; text-align: center; }
+.preview-line-items-table td:nth-child(3) { width: 8%; text-align: center; }
+.preview-line-items-table td:nth-child(4) { width: 16%; text-align: right; }
+.preview-line-items-table td:nth-child(5) { width: 8%; text-align: center; }
+.preview-line-items-table td:nth-child(6) { width: 18%; text-align: right; font-weight: 600; }
+
+/* Item Content Styling */
+.preview-item-name {
+    font-weight: 600;
+    color: #111827;
+    line-height: 1.3;
+    margin-bottom: 4px;
+}
+
+.preview-item-description {
+    font-size: 0.8rem;
+    color: #6b7280;
+    line-height: 1.2;
+    margin: 0;
+}
+
+/* Modern Totals Summary */
+.preview-totals-summary {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.totals-grid {
+    background: #f8f9fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px;
+    min-width: 280px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 0.9rem;
+}
+
+.total-row:not(.total-final-row) {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.total-final-row {
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 2px solid #d1d5db;
+}
+
+.total-label {
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.total-value {
+    color: #374151;
+    font-weight: 600;
+}
+
+.total-label-final {
+    color: #111827;
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.total-value-final {
+    color: #111827;
+    font-weight: 800;
+    font-size: 1.1rem;
+}
 
 /* Totals Section */
 .totals-section {
@@ -1601,7 +1656,28 @@ html[data-theme="light"] .rich-editor:empty:before {
         width: 40px;
     }
     
-
+    .preview-line-items-table {
+        font-size: 0.8rem;
+    }
+    
+    .preview-line-items-table th,
+    .preview-line-items-table td {
+        padding: 10px 8px;
+    }
+    
+    .preview-line-items-table .col-unit,
+    .preview-line-items-table td:nth-child(3) {
+        display: none;
+    }
+    
+    .preview-totals-summary {
+        justify-content: center;
+    }
+    
+    .totals-grid {
+        min-width: 100%;
+        margin: 0;
+    }
     
     .accept-button {
         width: 100%;
@@ -1634,7 +1710,15 @@ html[data-theme="light"] .rich-editor:empty:before {
         padding: 12px 16px;
     }
     
-
+    .preview-line-items-table th,
+    .preview-line-items-table td {
+        padding: 8px 6px;
+        font-size: 0.75rem;
+    }
+    
+    .totals-grid {
+        padding: 12px;
+    }
     
     .totals-summary {
         padding: 20px;
@@ -1647,5 +1731,187 @@ html[data-theme="light"] .rich-editor:empty:before {
     
     .acceptance-section {
         padding: 20px 16px;
+    }
+} 
+
+/* Modern Compact Line Items for Preview */
+.modern-line-items {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+
+.line-items-list {
+    padding: 0;
+    margin: 0;
+}
+
+.line-item-modern {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f3f4f6;
+    align-items: center;
+    transition: background-color 0.2s ease;
+}
+
+.line-item-modern:last-child {
+    border-bottom: none;
+}
+
+.line-item-modern:hover {
+    background: #f9fafb;
+}
+
+.item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.item-name-modern {
+    font-weight: 600;
+    color: #111827;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.item-description-modern {
+    font-size: 0.85rem;
+    color: #6b7280;
+    line-height: 1.3;
+}
+
+.item-specs {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 0.8rem;
+    color: #9ca3af;
+}
+
+.spec-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.spec-value {
+    font-weight: 500;
+    color: #6b7280;
+}
+
+.item-pricing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+}
+
+.item-total-modern {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+.item-breakdown {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    line-height: 1.2;
+}
+
+/* Modern Totals Summary */
+.totals-summary-modern {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 0.9rem;
+}
+
+.summary-row:not(.summary-total) {
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.summary-total {
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 2px solid #d1d5db;
+}
+
+.summary-label {
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.summary-value {
+    color: #374151;
+    font-weight: 600;
+}
+
+.summary-label-total {
+    color: #111827;
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.summary-value-total {
+    color: #111827;
+    font-weight: 800;
+    font-size: 1.2rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .line-item-modern {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 16px;
+    }
+    
+    .item-pricing {
+        align-items: flex-start;
+        text-align: left;
+    }
+    
+    .item-specs {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .totals-summary-modern {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .modern-line-items {
+        border-radius: 8px;
+    }
+    
+    .line-item-modern {
+        padding: 12px;
+    }
+    
+    .item-specs {
+        font-size: 0.75rem;
+    }
+    
+    .totals-summary-modern {
+        padding: 12px;
+    }
+    
+    .summary-row {
+        font-size: 0.85rem;
     }
 } 

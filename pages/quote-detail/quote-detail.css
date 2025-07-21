@@ -277,39 +277,41 @@
     margin-bottom: 0;
 }
 
-/* Light Theme Rich Editor Fixes */
-[data-theme="light"] .toolbar-btn {
-    color: #374151 !important;
-}
-
-[data-theme="light"] .toolbar-btn:hover {
-    background: rgba(0, 0, 0, 0.1) !important;
+/* QUOTE DETAIL SPECIFIC Light Theme Rich Editor Fixes */
+html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn {
     color: #111827 !important;
-}
-
-[data-theme="light"] .toolbar-btn.active {
-    background: var(--dark-purple) !important;
-    color: white !important;
-}
-
-[data-theme="light"] .rich-editor {
-    color: #000000 !important;
     background: #ffffff !important;
 }
 
-[data-theme="light"] .rich-editor p,
-[data-theme="light"] .rich-editor h1,
-[data-theme="light"] .rich-editor h2,
-[data-theme="light"] .rich-editor h3,
-[data-theme="light"] .rich-editor strong,
-[data-theme="light"] .rich-editor em,
-[data-theme="light"] .rich-editor u,
-[data-theme="light"] .rich-editor li {
+html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn:hover {
+    background: #f3f4f6 !important;
     color: #000000 !important;
 }
 
-[data-theme="light"] .rich-editor:empty:before {
-    color: #6b7280 !important;
+html[data-theme="light"] .rich-editor-container .rich-editor-toolbar .toolbar-btn.active {
+    background: var(--dark-purple) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="light"] .rich-editor-container .rich-editor {
+    color: #000000 !important;
+    background: #ffffff !important;
+    border-color: #e5e7eb !important;
+}
+
+html[data-theme="light"] .rich-editor p,
+html[data-theme="light"] .rich-editor h1,
+html[data-theme="light"] .rich-editor h2,
+html[data-theme="light"] .rich-editor h3,
+html[data-theme="light"] .rich-editor strong,
+html[data-theme="light"] .rich-editor em,
+html[data-theme="light"] .rich-editor u,
+html[data-theme="light"] .rich-editor li {
+    color: #000000 !important;
+}
+
+html[data-theme="light"] .rich-editor:empty:before {
+    color: #9ca3af !important;
 }
 
 /* Light Theme Action Button Icons Fix */

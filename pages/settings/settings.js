@@ -162,6 +162,7 @@ class SettingsPage {
         // Profile settings
         this.setValue('name', this.currentUser.name || '');
         this.setValue('email', this.currentUser.email || '');
+        this.setValue('phone', this.currentUser.phone || '');
         this.setValue('website', this.currentUser.website || '');
         
         // Company settings
@@ -254,6 +255,7 @@ class SettingsPage {
             // Prepare user data
             const userData = {
                 name: this.getValue('name'),
+                phone: this.getValue('phone'),
                 website: this.getValue('website'),
                 language: this.getValue('language'),
                 currency: this.getValue('currency'),

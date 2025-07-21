@@ -1723,7 +1723,7 @@ class QuoteDetailPage {
         const selectedClient = this.getSelectedClient();
         
         if (clientNameElement) {
-            clientNameElement.textContent = selectedClient?.name || "Client's name";
+            clientNameElement.textContent = selectedClient?.name ? `To: ${selectedClient.name}` : "To: Client's name";
         }
         
         if (clientAddressElement) {
@@ -1760,19 +1760,19 @@ class QuoteDetailPage {
             const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
             const unitPriceWithVat = this.calculateLineTotal(item);
             
-            // Create item name with description
-            let itemNameHtml = `<div class="item-name-cell">${item.name || 'Item'}</div>`;
+            // Create item name with description in proper structure
+            let itemNameHtml = `<div class="preview-item-name">${item.name || 'Item'}</div>`;
             if (item.description) {
-                itemNameHtml += `<div class="item-description-cell">${item.description}</div>`;
+                itemNameHtml += `<div class="preview-item-description">${item.description}</div>`;
             }
             
             row.innerHTML = `
-                <td>${itemNameHtml}</td>
-                <td>${item.quantity || 0}</td>
-                <td>${item.unit || 'pcs'}</td>
-                <td>${this.formatCurrency(item.unitPrice || 0)}</td>
-                <td>${vatRate}%</td>
-                <td>${this.formatCurrency(unitPriceWithVat)}</td>
+                <td class="col-item">${itemNameHtml}</td>
+                <td class="col-qty">${item.quantity || 0}</td>
+                <td class="col-unit">${item.unit || 'pcs'}</td>
+                <td class="col-price">${this.formatCurrency(item.unitPrice || 0)}</td>
+                <td class="col-vat">${vatRate}%</td>
+                <td class="col-total">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             
             lineItemsContainer.appendChild(row);
@@ -1859,7 +1859,7 @@ class QuoteDetailPage {
                         // Update company information elements
             const companyNameElement = document.getElementById('preview-company-name');
             const companyAddressElement = document.getElementById('preview-company-address');
-            const companyPhoneElement = document.getElementById('preview-company-phone');
+            const userPhoneElement = document.getElementById('preview-user-phone');
             const companyEmailElement = document.getElementById('preview-company-email');
             
             if (companyData) {
@@ -1875,8 +1875,8 @@ class QuoteDetailPage {
                     companyAddressElement.textContent = address || 'Company address';
                 }
                 
-                if (companyPhoneElement) {
-                    companyPhoneElement.textContent = 'Company phone';
+                if (userPhoneElement) {
+                    userPhoneElement.textContent = user?.phone || 'User phone';
                 }
                 
                 if (companyEmailElement) {
@@ -1900,7 +1900,7 @@ class QuoteDetailPage {
                 // Use fallback values
                 if (companyNameElement) companyNameElement.textContent = 'Company Name';
                 if (companyAddressElement) companyAddressElement.textContent = 'Company address';
-                if (companyPhoneElement) companyPhoneElement.textContent = 'Company phone';
+                if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'User phone';
                 if (companyEmailElement) companyEmailElement.textContent = user?.email || 'Company email';
             }
         } catch (error) {
@@ -1908,13 +1908,13 @@ class QuoteDetailPage {
             // Use fallback values on error
             const companyNameElement = document.getElementById('preview-company-name');
             const companyAddressElement = document.getElementById('preview-company-address');
-            const companyPhoneElement = document.getElementById('preview-company-phone');
+            const userPhoneElement = document.getElementById('preview-user-phone');
             const companyEmailElement = document.getElementById('preview-company-email');
             const companyOrgElement = document.getElementById('preview-company-org');
             
                          if (companyNameElement) companyNameElement.textContent = 'Your Company';
              if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-             if (companyPhoneElement) companyPhoneElement.style.display = 'none';
+             if (userPhoneElement) userPhoneElement.textContent = user?.phone || '';
              if (companyEmailElement) {
                  const user = window.authManager?.getUser();
                  companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';

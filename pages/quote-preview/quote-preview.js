@@ -289,7 +289,10 @@ class QuotePreviewPage {
     populateJobDescription() {
         const descriptionElement = document.getElementById('preview-project-description');
         if (descriptionElement) {
-            descriptionElement.innerHTML = this.quote.project_description || 'No job description provided.';
+            const content = this.quote.project_description || 'No job description provided.';
+            // Clean inline styles that override CSS
+            const cleanedContent = this.cleanInlineStyles(content);
+            descriptionElement.innerHTML = cleanedContent;
         }
     }
     
@@ -350,8 +353,33 @@ class QuotePreviewPage {
     populateTerms() {
         const termsElement = document.getElementById('preview-terms-conditions');
         if (termsElement) {
-            termsElement.innerHTML = this.quote.terms_conditions || 'No terms and conditions specified.';
+            const content = this.quote.terms_conditions || 'No terms and conditions specified.';
+            // Clean inline styles that override CSS
+            const cleanedContent = this.cleanInlineStyles(content);
+            termsElement.innerHTML = cleanedContent;
         }
+    }
+    
+    // Helper method to clean inline styles from HTML content
+    cleanInlineStyles(htmlContent) {
+        if (!htmlContent || typeof htmlContent !== 'string') {
+            return htmlContent;
+        }
+        
+        // Remove style attributes and problematic inline styles
+        let cleaned = htmlContent
+            // Remove style attributes
+            .replace(/\s+style\s*=\s*["'][^"']*["']/gi, '')
+            // Remove color styles
+            .replace(/\s+color\s*:\s*[^;]*;?/gi, '')
+            // Remove font-size styles
+            .replace(/\s+font-size\s*:\s*[^;]*;?/gi, '')
+            // Remove font-family styles that might interfere
+            .replace(/\s+font-family\s*:\s*[^;]*;?/gi, '')
+            // Clean up any remaining empty style attributes
+            .replace(/\s+style\s*=\s*["']\s*["']/gi, '');
+            
+        return cleaned;
     }
     
     updateTotals(subtotal, vat, total) {

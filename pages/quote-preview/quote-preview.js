@@ -234,12 +234,31 @@ class QuotePreviewPage {
                 
                 // Update company logo
                 const companyLogoElement = document.getElementById('preview-company-logo');
-                if (companyLogoElement && companyData.company_logo) {
-                    const logoUrl = window.apiClient.getFileUrl('companies', companyData.id, companyData.company_logo);
-                    companyLogoElement.src = logoUrl;
-                    this.updateFavicon(logoUrl);
-                } else {
-                    this.updateFavicon('/assets/images/BV Icon.svg');
+                if (companyLogoElement) {
+                    if (companyData.company_logo) {
+                        // Company has a logo - load and show it
+                        const logoUrl = window.apiClient.getFileUrl('companies', companyData.id, companyData.company_logo);
+                        
+                        // Create a new image to preload and check if it loads successfully
+                        const img = new Image();
+                        img.onload = () => {
+                            // Logo loaded successfully - show it
+                            companyLogoElement.src = logoUrl;
+                            companyLogoElement.style.display = 'block';
+                            this.updateFavicon(logoUrl);
+                        };
+                        img.onerror = () => {
+                            // Logo failed to load - hide logo element
+                            console.warn('Company logo failed to load:', logoUrl);
+                            companyLogoElement.style.display = 'none';
+                            this.updateFavicon('/assets/images/BV Icon.svg');
+                        };
+                        img.src = logoUrl;
+                    } else {
+                        // No company logo - hide logo element
+                        companyLogoElement.style.display = 'none';
+                        this.updateFavicon('/assets/images/BV Icon.svg');
+                    }
                 }
             }
         } catch (error) {

@@ -238,8 +238,13 @@
 }
 
 .toolbar-btn.active {
-    background: var(--light-purple);
-    color: var(--text-white);
+    background: var(--primary-color);
+    color: white;
+    transform: scale(0.95);
+}
+
+.rich-editor.editor-active {
+    box-shadow: 0 0 0 2px var(--primary-color);
 }
 
 .toolbar-separator {

@@ -210,46 +210,293 @@ class QuoteDetailPage {
     }
     
     initRichEditors() {
+        console.log('🔧 Initializing rich editors...');
+        
         // Initialize rich text editors
         this.initEditor('projectDescription');
         this.initEditor('termsConditions');
         
-        // Initialize toolbar buttons
+        // Initialize toolbar buttons with proper event delegation
         document.querySelectorAll('.toolbar-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
+                
                 const command = btn.getAttribute('data-command');
+                console.log('🔧 Toolbar button clicked:', command);
+                
+                // Add visual feedback
+                btn.classList.add('active');
+                setTimeout(() => btn.classList.remove('active'), 200);
+                
                 this.executeCommand(command);
             });
         });
+        
+        console.log('🔧 Rich editors initialized successfully');
     }
     
     initEditor(editorId) {
         const editor = document.getElementById(editorId);
-        if (!editor) return;
+        if (!editor) {
+            console.warn(`Editor with ID ${editorId} not found`);
+            return;
+        }
         
+        console.log(`🔧 Initializing editor: ${editorId}`);
+        
+        // Set active editor on focus
         editor.addEventListener('focus', () => {
+            console.log(`🔧 Editor focused: ${editorId}`);
             this.activeEditor = editor;
+            
+            // Add visual indicator for active editor
+            document.querySelectorAll('.rich-editor').forEach(e => e.classList.remove('editor-active'));
+            editor.classList.add('editor-active');
         });
         
+        // Handle content changes
         editor.addEventListener('input', () => {
             this.updateEditorContent(editorId, editor.innerHTML);
         });
+        
+        // Handle paste events to clean up pasted content
+        editor.addEventListener('paste', (e) => {
+            e.preventDefault();
+            
+            // Get plain text from clipboard
+            const paste = (e.clipboardData || window.clipboardData).getData('text');
+            
+            // Insert as plain text
+            const selection = window.getSelection();
+            if (selection.getRangeAt && selection.rangeCount) {
+                const range = selection.getRangeAt(0);
+                range.deleteContents();
+                
+                // Create text node to preserve line breaks
+                const textNode = document.createTextNode(paste);
+                range.insertNode(textNode);
+                
+                // Move cursor to end of inserted text
+                range.setStartAfter(textNode);
+                range.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                
+                // Trigger input event
+                this.updateEditorContent(editorId, editor.innerHTML);
+            }
+        });
+        
+        // Prevent default behavior for Enter key to maintain formatting
+        editor.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                
+                // Insert a line break
+                const selection = window.getSelection();
+                if (selection.getRangeAt && selection.rangeCount) {
+                    const range = selection.getRangeAt(0);
+                    const br = document.createElement('br');
+                    range.insertNode(br);
+                    
+                    // Move cursor after the break
+                    range.setStartAfter(br);
+                    range.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    
+                    this.updateEditorContent(editorId, editor.innerHTML);
+                }
+            }
+        });
+        
+        console.log(`✅ Editor ${editorId} initialized successfully`);
     }
     
     executeCommand(command) {
-        if (!this.activeEditor) return;
+        if (!this.activeEditor) {
+            console.warn('No active editor found');
+            return;
+        }
         
         this.activeEditor.focus();
         
-        if (command === 'heading') {
-            document.execCommand('formatBlock', false, 'h3');
-        } else {
-            document.execCommand(command, false, null);
+        try {
+            // Modern implementation using Selection API
+            const selection = window.getSelection();
+            
+            if (command === 'bold') {
+                this.toggleBold();
+            } else if (command === 'italic') {
+                this.toggleItalic();
+            } else if (command === 'underline') {
+                this.toggleUnderline();
+            } else if (command === 'heading') {
+                this.toggleHeading();
+            } else if (command === 'insertUnorderedList') {
+                this.toggleList('ul');
+            } else if (command === 'insertOrderedList') {
+                this.toggleList('ol');
+            }
+            
+            // Update content
+            this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
+            
+        } catch (error) {
+            console.error('Error executing command:', command, error);
+            // Fallback to deprecated execCommand for older browsers
+            try {
+                if (command === 'heading') {
+                    document.execCommand('formatBlock', false, 'h3');
+                } else {
+                    document.execCommand(command, false, null);
+                }
+                this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
+            } catch (fallbackError) {
+                console.error('Fallback execCommand also failed:', fallbackError);
+            }
         }
+    }
+    
+    toggleBold() {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
         
-        // Update content
-        this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const bold = document.createElement('strong');
+            bold.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(bold);
+            
+            // Clear selection
+            selection.removeAllRanges();
+            
+            // Place cursor after the bold element
+            const newRange = document.createRange();
+            newRange.setStartAfter(bold);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        }
+    }
+    
+    toggleItalic() {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const italic = document.createElement('em');
+            italic.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(italic);
+            
+            // Clear selection and place cursor after
+            selection.removeAllRanges();
+            const newRange = document.createRange();
+            newRange.setStartAfter(italic);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        }
+    }
+    
+    toggleUnderline() {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const underline = document.createElement('u');
+            underline.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(underline);
+            
+            // Clear selection and place cursor after
+            selection.removeAllRanges();
+            const newRange = document.createRange();
+            newRange.setStartAfter(underline);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        }
+    }
+    
+    toggleHeading() {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const heading = document.createElement('h3');
+            heading.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(heading);
+            
+            // Clear selection and place cursor after
+            selection.removeAllRanges();
+            const newRange = document.createRange();
+            newRange.setStartAfter(heading);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        } else {
+            // If no selection, create empty heading at cursor position
+            const heading = document.createElement('h3');
+            heading.innerHTML = 'Heading';
+            range.insertNode(heading);
+            
+            // Select the heading text for easy editing
+            const newRange = document.createRange();
+            newRange.selectNodeContents(heading);
+            selection.removeAllRanges();
+            selection.addRange(newRange);
+        }
+    }
+    
+    toggleList(listType) {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const list = document.createElement(listType);
+            const listItem = document.createElement('li');
+            listItem.textContent = selectedText;
+            list.appendChild(listItem);
+            
+            range.deleteContents();
+            range.insertNode(list);
+            
+            // Clear selection and place cursor after
+            selection.removeAllRanges();
+            const newRange = document.createRange();
+            newRange.setStartAfter(list);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        } else {
+            // If no selection, create empty list at cursor position
+            const list = document.createElement(listType);
+            const listItem = document.createElement('li');
+            listItem.innerHTML = 'List item';
+            list.appendChild(listItem);
+            
+            range.insertNode(list);
+            
+            // Select the list item text for easy editing
+            const newRange = document.createRange();
+            newRange.selectNodeContents(listItem);
+            selection.removeAllRanges();
+            selection.addRange(newRange);
+        }
     }
     
     updateEditorContent(editorId, content) {

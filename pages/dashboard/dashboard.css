@@ -1,8 +1,7 @@
 /* Dashboard Page Styles */
 
-/* Dashboard Button Overrides - Reduced Height */
+/* Dashboard Button Font Override - Compact padding now handled by components.css */
 .btn {
-    padding: 6px 14px !important;
     font-size: 0.9rem !important;
 }
 

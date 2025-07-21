@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Preview - ByggCRM</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme_color') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/pages/quote-preview/quote-preview.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-1200 p-8-8">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-overlay" style="display: block;">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading quote preview...</p>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" style="display: none;">
+                    <div class="error-state">
+                        <div class="card">
+                            <div style="text-align: center; padding: 32px;">
+                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                                <h3>Failed to Load Quote</h3>
+                                <p class="text-gray" id="error-message">An error occurred while loading the quote preview.</p>
+                                <button class="btn btn-primary" onclick="window.location.reload()" style="margin-top: 16px;">
+                                    <i class="fas fa-redo"></i> Retry
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Content -->
+                <div id="preview-content" style="display: none;">
+                    <!-- Page Header -->
+                    <div class="preview-header">
+                        <div class="header-actions">
+                            <button class="btn btn-light" onclick="window.history.back()">
+                                <i class="fas fa-arrow-left"></i> Back to Edit
+                            </button>
+                            <button class="btn btn-primary" onclick="window.print()">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quote Preview Document -->
+                    <div class="quote-document">
+                        <!-- Header Section -->
+                        <div class="document-header">
+                            <div class="job-title-section">
+                                <h1 class="job-title-main" id="preview-job-title">Job Title</h1>
+                                <div class="client-info-compact">
+                                    <div id="preview-client-name">To: Client's name</div>
+                                    <div id="preview-client-address">Client's address</div>
+                                </div>
+                            </div>
+                            <div class="company-section">
+                                <div class="company-logo">
+                                    <img id="preview-company-logo" src="/assets/images/BV Icon.svg" alt="Logo">
+                                </div>
+                                <div class="company-details">
+                                    <div id="preview-company-name">Company Name</div>
+                                    <div id="preview-company-address">Company address</div>
+                                    <div id="preview-user-phone">User phone</div>
+                                    <div id="preview-company-email">Company email</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metadata Strip -->
+                        <div class="metadata-strip">
+                            <span>Issued on: <span id="preview-issue-date">Issue Date</span></span>
+                            <span> | </span>
+                            <span>Expires at: <span id="preview-expiry-date">Expiry date</span></span>
+                            <span> | </span>
+                            <span>Quote number: <span id="preview-quote-number">Quote number</span></span>
+                        </div>
+
+                        <!-- Job Description -->
+                        <div class="document-section" id="preview-project-section">
+                            <h2>Job Description</h2>
+                            <div class="section-content" id="preview-project-description">
+                                Job description content will be loaded here...
+                            </div>
+                        </div>
+
+                        <!-- Line Items -->
+                        <div class="document-section" id="preview-line-items-section">
+                            <h2>Line Items</h2>
+                            <div class="line-items-container">
+                                <table class="line-items-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-item">Item</th>
+                                            <th class="col-qty">Quantity</th>
+                                            <th class="col-type">Type</th>
+                                            <th class="col-amount">Amount</th>
+                                            <th class="col-vat">VAT</th>
+                                            <th class="col-price-inc">Price inc VAT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="preview-line-items">
+                                        <!-- Line items populated by JS -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="totals-row">
+                                            <td colspan="5" class="totals-label">Sub Total</td>
+                                            <td class="totals-value" id="preview-subtotal">0.00 NOK</td>
+                                        </tr>
+                                        <tr class="totals-row">
+                                            <td colspan="5" class="totals-label">VAT</td>
+                                            <td class="totals-value" id="preview-vat">0.00 NOK</td>
+                                        </tr>
+                                        <tr class="totals-row totals-final">
+                                            <td colspan="5" class="totals-label-final">Total inc VAT</td>
+                                            <td class="totals-value-final" id="preview-total">0.00 NOK</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Terms -->
+                        <div class="document-section" id="preview-terms-section">
+                            <h2>Terms & Conditions</h2>
+                            <div class="section-content" id="preview-terms-conditions">
+                                Terms and conditions content will be loaded here...
+                            </div>
+                        </div>
+
+                        <!-- Digital Acceptance -->
+                        <div class="document-section acceptance-section">
+                            <h2>Want to accept this offer?</h2>
+                            <div class="section-content">
+                                <p>If you want to accept this offer, you can do it digitally by pressing the button below. By doing this you agree to the terms and conditions outlined above.</p>
+                                <button class="accept-button" id="accept-quote-btn">
+                                    <i class="fas fa-check-circle"></i>
+                                    Accept and Sign
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/shared/js/menu.js"></script>
+    <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/api-client.js"></script>
+    <script src="/pages/quote-preview/quote-preview.js"></script>
+</body>
+</html> 

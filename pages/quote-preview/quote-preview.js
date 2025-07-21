@@ -21,35 +21,54 @@ class QuotePreviewPage {
     
     async init() {
         try {
+            console.log('🔧 QuotePreview: Starting initialization...');
+            
             // Wait for authentication
+            console.log('🔧 QuotePreview: Waiting for authentication...');
             await this.waitForAuthentication();
+            console.log('🔧 QuotePreview: Authentication ready');
             
             // Get quote ID from URL
             this.quoteId = this.getQuoteIdFromUrl();
+            console.log('🔧 QuotePreview: Quote ID from URL:', this.quoteId);
+            
             if (!this.quoteId) {
-                throw new Error('No quote ID provided in URL');
+                throw new Error('No quote ID provided in URL. Please check the URL format: ?id=QUOTE_ID');
             }
             
             // Load quote data
+            console.log('🔧 QuotePreview: Loading quote data...');
             await this.loadQuoteData();
+            console.log('🔧 QuotePreview: Quote data loaded successfully');
             
             // Populate preview
+            console.log('🔧 QuotePreview: Populating preview...');
             this.populatePreview();
             
             // Show content
+            console.log('🔧 QuotePreview: Showing content');
             this.showContent();
             
         } catch (error) {
-            console.error('Failed to initialize quote preview:', error);
+            console.error('🔧 QuotePreview: Failed to initialize:', error);
             this.showError(error.message);
         }
     }
     
     async waitForAuthentication() {
-        return new Promise((resolve) => {
+        return new Promise((resolve, reject) => {
+            let attempts = 0;
+            const maxAttempts = 50; // 5 seconds timeout
+            
             const checkAuth = () => {
+                attempts++;
+                
                 if (window.authManager && window.authManager.isAuthenticated()) {
+                    console.log('🔧 QuotePreview: Authentication confirmed');
                     resolve();
+                } else if (attempts >= maxAttempts) {
+                    console.error('🔧 QuotePreview: Authentication timeout');
+                    reject(new Error('Authentication timeout. Please log in again.'));
                 } else {
                     setTimeout(checkAuth, 100);
                 }
@@ -65,19 +84,47 @@ class QuotePreviewPage {
     
     async loadQuoteData() {
         try {
+            console.log('🔧 QuotePreview: Fetching quote with ID:', this.quoteId);
+            
+            // Check if apiClient is available
+            if (!window.apiClient) {
+                throw new Error('API client not available. Please check if authentication is working.');
+            }
+            
             // Fetch quote with expanded relations
             this.quote = await window.apiClient.getRecord('quotes', this.quoteId, {
                 expand: 'client,company'
             });
             
-            console.log('Quote loaded:', this.quote);
+            console.log('🔧 QuotePreview: Quote loaded successfully:', this.quote);
             
             // Parse line items
-            this.lineItems = this.quote.line_items ? JSON.parse(this.quote.line_items) : [];
+            if (this.quote.line_items) {
+                try {
+                    this.lineItems = JSON.parse(this.quote.line_items);
+                    console.log('🔧 QuotePreview: Line items parsed:', this.lineItems.length, 'items');
+                } catch (parseError) {
+                    console.error('🔧 QuotePreview: Failed to parse line items:', parseError);
+                    this.lineItems = [];
+                }
+            } else {
+                console.log('🔧 QuotePreview: No line items found');
+                this.lineItems = [];
+            }
             
         } catch (error) {
-            console.error('Failed to load quote data:', error);
-            throw new Error('Quote not found or access denied');
+            console.error('🔧 QuotePreview: Failed to load quote data:', error);
+            
+            // Provide more specific error messages
+            if (error.status === 404) {
+                throw new Error(`Quote with ID "${this.quoteId}" was not found. It may have been deleted or you don't have permission to view it.`);
+            } else if (error.status === 403) {
+                throw new Error('Access denied. You don\'t have permission to view this quote.');
+            } else if (error.status === 401) {
+                throw new Error('Authentication failed. Please log in again.');
+            } else {
+                throw new Error(`Failed to load quote: ${error.message || 'Unknown error occurred'}`);
+            }
         }
     }
     

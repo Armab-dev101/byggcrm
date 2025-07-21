@@ -1,9 +1,6 @@
 /* Dashboard Page Styles */
 
-/* Dashboard Button Font Override - Compact padding now handled by components.css */
-.btn {
-    font-size: 0.9rem !important;
-}
+/* Dashboard buttons now use standard font-size (1rem) with compact padding from components.css */
 
 /* Stats Grid */
 .stats-grid {

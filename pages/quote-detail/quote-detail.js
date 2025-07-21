@@ -1588,6 +1588,34 @@ class QuoteDetailPage {
     }
     
     async togglePreviewMode() {
+        try {
+            // Validate required fields before showing preview
+            const validationErrors = this.validatePreviewData();
+            if (validationErrors.length > 0) {
+                this.showError('Please fix the following issues before previewing:\n' + validationErrors.join('\n'));
+                return;
+            }
+            
+            // Save the quote first
+            console.log('🔧 Saving quote before preview...');
+            await this.saveQuote();
+            
+            // Navigate to standalone preview page
+            const quoteId = this.isEditing ? this.quoteId : this.quote?.id;
+            if (quoteId) {
+                window.location.href = `/pages/quote-preview/quote-preview.html?id=${quoteId}`;
+            } else {
+                this.showError('Unable to preview: Quote ID not found. Please save the quote first.');
+            }
+            
+        } catch (error) {
+            console.error('🔧 Error in preview mode:', error);
+            this.showError('Failed to save and preview quote: ' + error.message);
+        }
+    }
+    
+    // Legacy preview mode function (kept for backwards compatibility)
+    async legacyTogglePreviewMode() {
         this.isPreviewMode = !this.isPreviewMode;
         
         const editMode = document.getElementById('edit-mode');

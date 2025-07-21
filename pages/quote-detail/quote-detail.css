@@ -277,6 +277,87 @@
     margin-bottom: 0;
 }
 
+/* Light Theme Rich Editor Fixes */
+[data-theme="light"] .toolbar-btn {
+    color: #374151 !important;
+}
+
+[data-theme="light"] .toolbar-btn:hover {
+    background: rgba(0, 0, 0, 0.1) !important;
+    color: #111827 !important;
+}
+
+[data-theme="light"] .toolbar-btn.active {
+    background: var(--dark-purple) !important;
+    color: white !important;
+}
+
+[data-theme="light"] .rich-editor {
+    color: #000000 !important;
+    background: #ffffff !important;
+}
+
+[data-theme="light"] .rich-editor p,
+[data-theme="light"] .rich-editor h1,
+[data-theme="light"] .rich-editor h2,
+[data-theme="light"] .rich-editor h3,
+[data-theme="light"] .rich-editor strong,
+[data-theme="light"] .rich-editor em,
+[data-theme="light"] .rich-editor u,
+[data-theme="light"] .rich-editor li {
+    color: #000000 !important;
+}
+
+[data-theme="light"] .rich-editor:empty:before {
+    color: #6b7280 !important;
+}
+
+/* Light Theme Action Button Icons Fix */
+[data-theme="light"] .quote-actions .btn-light i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-primary i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-success i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-danger i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-light:hover i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-primary:hover i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-success:hover i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .quote-actions .btn-danger:hover i {
+    color: var(--dark-purple) !important;
+}
+
+/* Light Theme Action Button Icons for Summary Card */
+[data-theme="light"] .action-buttons .btn-light i,
+[data-theme="light"] .action-buttons .btn-primary i,
+[data-theme="light"] .action-buttons .btn-success i {
+    color: var(--dark-purple) !important;
+}
+
+[data-theme="light"] .action-buttons .btn-light:hover i,
+[data-theme="light"] .action-buttons .btn-primary:hover i,
+[data-theme="light"] .action-buttons .btn-success:hover i {
+    color: var(--dark-purple) !important;
+}
+
 /* ========================================
    LINE ITEMS
    ======================================== */

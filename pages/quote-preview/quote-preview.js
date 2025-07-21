@@ -141,8 +141,14 @@ class QuotePreviewPage {
     }
     
     populatePreview() {
-        // Update document title
-        document.title = `Quote Preview - ${this.quote.job_title || 'Quote'} - ByggCRM`;
+        // Update document title and page title element
+        const jobTitle = this.quote.title || this.quote.job_title || 'Quote';
+        document.title = `${jobTitle} - ByggCRM`;
+        
+        const pageTitleElement = document.getElementById('page-title');
+        if (pageTitleElement) {
+            pageTitleElement.textContent = `${jobTitle} - ByggCRM`;
+        }
         
         // Populate header information
         this.populateHeader();
@@ -163,7 +169,7 @@ class QuotePreviewPage {
         // Job title
         const jobTitle = document.getElementById('preview-job-title');
         if (jobTitle) {
-            jobTitle.textContent = this.quote.job_title || 'Quote';
+            jobTitle.textContent = this.quote.title || this.quote.job_title || 'Quote';
         }
         
         // Client information

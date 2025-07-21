@@ -194,6 +194,7 @@
     vertical-align: top;
     line-height: 1.5;
     background: #ffffff;
+    color: #374151;
 }
 
 .line-items-table tbody tr {
@@ -225,7 +226,7 @@
 .line-items-table td:nth-child(6) { 
     text-align: right; 
     font-weight: 600; 
-    color: var(--color-success); 
+    color: #16a34a; 
 }
 
 /* Item Content Styling */

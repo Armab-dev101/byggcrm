@@ -1761,18 +1761,18 @@ class QuoteDetailPage {
             const unitPriceWithVat = this.calculateLineTotal(item);
             
             // Create item name with description
-            let itemContent = `<div class="item-name-compact">${item.name || 'Item'}</div>`;
+            let itemContent = `<div class="preview-item-name">${item.name || 'Item'}</div>`;
             if (item.description) {
-                itemContent += `<div class="item-description-compact">${item.description}</div>`;
+                itemContent += `<div class="preview-item-description">${item.description}</div>`;
             }
             
             row.innerHTML = `
                 <td class="col-item">${itemContent}</td>
                 <td class="col-qty">${item.quantity || 0}</td>
                 <td class="col-type">${item.unit || 'pcs'}</td>
-                <td class="col-amount">${this.formatCurrency(item.unitPrice || 0)}</td>
+                <td class="col-amount">${this.formatCurrency(subtotal)}</td>
                 <td class="col-vat">${vatRate}%</td>
-                <td class="col-price">${this.formatCurrency(unitPriceWithVat)}</td>
+                <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             
             lineItemsContainer.appendChild(row);

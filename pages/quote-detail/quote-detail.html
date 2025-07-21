@@ -457,8 +457,8 @@
                             <!-- Line Items -->
                             <div class="wireframe-section" id="preview-line-items-section">
                                 <h2>Line Items</h2>
-                                <div class="line-items-table-container">
-                                    <table class="line-items-table-compact">
+                                <div class="preview-table-container">
+                                    <table class="preview-line-items-table">
                                         <thead>
                                             <tr>
                                                 <th class="col-item">Item</th>
@@ -466,28 +466,27 @@
                                                 <th class="col-type">Type</th>
                                                 <th class="col-amount">Amount</th>
                                                 <th class="col-vat">VAT</th>
-                                                <th class="col-price">Price inc VAT</th>
+                                                <th class="col-price-inc">Price inc VAT</th>
                                             </tr>
                                         </thead>
                                         <tbody id="preview-line-items">
                                             <!-- Line items populated by JS -->
                                         </tbody>
+                                        <tfoot>
+                                            <tr class="totals-row">
+                                                <td colspan="5" class="totals-label">Sub total</td>
+                                                <td class="totals-value" id="preview-subtotal">0.00 NOK</td>
+                                            </tr>
+                                            <tr class="totals-row">
+                                                <td colspan="5" class="totals-label">VAT</td>
+                                                <td class="totals-value" id="preview-vat">0.00 NOK</td>
+                                            </tr>
+                                            <tr class="totals-row totals-final">
+                                                <td colspan="5" class="totals-label-final">Total inc VAT</td>
+                                                <td class="totals-value-final" id="preview-total">0.00 NOK</td>
+                                            </tr>
+                                        </tfoot>
                                     </table>
-                                    
-                                    <div class="totals-sidebar">
-                                        <div class="total-line">
-                                            <span>Sub total</span>
-                                            <span id="preview-subtotal">0.00 NOK</span>
-                                        </div>
-                                        <div class="total-line">
-                                            <span>VAT</span>
-                                            <span id="preview-vat">0.00 NOK</span>
-                                        </div>
-                                        <div class="total-line total-final">
-                                            <span>Total inc VAT</span>
-                                            <span id="preview-total">0.00 NOK</span>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
 

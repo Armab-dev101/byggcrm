@@ -1734,10 +1734,13 @@
     }
 } 
 
-/* Compact Table Line Items for Preview */
+/* Modern Clean Line Items for Preview */
 .preview-table-container {
     background: #ffffff;
-    border: 1px solid #000000;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     margin-bottom: 24px;
 }
 
@@ -1745,115 +1748,174 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
-    font-family: Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .preview-line-items-table thead th {
-    background: #f8f9fa;
-    border: 1px solid #000000;
-    padding: 8px 6px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid #dee2e6;
+    border-right: 1px solid #dee2e6;
+    padding: 14px 12px;
     text-align: left;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    color: #495057;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.preview-line-items-table thead th:last-child {
+    border-right: none;
 }
 
 .preview-line-items-table tbody td {
-    border: 1px solid #000000;
-    padding: 6px 6px;
+    border-bottom: 1px solid #f1f3f4;
+    border-right: 1px solid #f1f3f4;
+    padding: 12px;
     text-align: left;
     font-size: 0.9rem;
     vertical-align: top;
+    line-height: 1.5;
+}
+
+.preview-line-items-table tbody td:last-child {
+    border-right: none;
+}
+
+.preview-line-items-table tbody tr:hover {
+    background: #f8f9fa;
+    transition: background-color 0.2s ease;
 }
 
 .preview-line-items-table tfoot td {
-    border: 1px solid #000000;
-    padding: 6px 6px;
+    border-top: 2px solid #dee2e6;
+    border-right: 1px solid #dee2e6;
+    padding: 12px;
     font-size: 0.9rem;
+    background: #f8f9fa;
+    font-weight: 500;
 }
 
-/* Column alignments */
-.col-item { text-align: left; }
-.col-qty { text-align: center; }
-.col-type { text-align: center; }
-.col-amount { text-align: right; }
-.col-vat { text-align: center; }
-.col-price-inc { text-align: right; }
+.preview-line-items-table tfoot td:last-child {
+    border-right: none;
+}
+
+/* Column alignments and widths */
+.col-item { text-align: left; width: 35%; }
+.col-qty { text-align: center; width: 10%; }
+.col-type { text-align: center; width: 10%; }
+.col-amount { text-align: right; width: 15%; }
+.col-vat { text-align: center; width: 10%; }
+.col-price-inc { text-align: right; width: 20%; }
 
 .preview-line-items-table td:nth-child(1) { text-align: left; }
 .preview-line-items-table td:nth-child(2) { text-align: center; }
 .preview-line-items-table td:nth-child(3) { text-align: center; }
-.preview-line-items-table td:nth-child(4) { text-align: right; }
+.preview-line-items-table td:nth-child(4) { text-align: right; font-family: 'SF Mono', Monaco, monospace; }
 .preview-line-items-table td:nth-child(5) { text-align: center; }
-.preview-line-items-table td:nth-child(6) { text-align: right; font-weight: 600; }
+.preview-line-items-table td:nth-child(6) { text-align: right; font-weight: 600; font-family: 'SF Mono', Monaco, monospace; color: #198754; }
 
 /* Item content styling */
 .preview-item-name {
     font-weight: 600;
-    color: #000000;
-    line-height: 1.3;
+    color: #212529;
+    line-height: 1.4;
+    margin-bottom: 4px;
 }
 
 .preview-item-description {
-    font-size: 0.85rem;
-    color: #555555;
-    line-height: 1.2;
-    margin-top: 2px;
+    font-size: 0.8rem;
+    color: #6c757d;
+    line-height: 1.3;
+    font-style: italic;
 }
 
-/* Totals styling */
+/* Enhanced Totals styling */
 .totals-row {
-    background: #f8f9fa;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.totals-row:nth-child(2) {
+    background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
 }
 
 .totals-final {
-    background: #e9ecef;
+    background: linear-gradient(135deg, #198754 0%, #157347 100%) !important;
+    color: white !important;
     font-weight: bold;
+}
+
+.totals-final td {
+    color: white !important;
+    font-weight: 700;
 }
 
 .totals-label {
     text-align: right;
-    font-weight: 500;
-    padding-right: 12px;
+    font-weight: 600;
+    padding-right: 16px;
+    color: #495057;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
 }
 
 .totals-label-final {
     text-align: right;
     font-weight: 700;
-    padding-right: 12px;
+    padding-right: 16px;
+    color: white;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
 }
 
 .totals-value {
     text-align: right;
     font-weight: 600;
+    font-family: 'SF Mono', Monaco, monospace;
+    color: #495057;
 }
 
 .totals-value-final {
     text-align: right;
     font-weight: 700;
+    font-family: 'SF Mono', Monaco, monospace;
+    color: white;
+    font-size: 1rem;
 }
 
-/* Responsive Design */
+/* Enhanced Responsive Design */
 @media (max-width: 768px) {
+    .preview-table-container {
+        border-radius: 8px;
+        margin: 0 -8px 24px -8px;
+    }
+    
     .preview-line-items-table {
         font-size: 0.8rem;
     }
     
     .preview-line-items-table th,
     .preview-line-items-table td {
-        padding: 4px 3px;
+        padding: 8px 6px;
     }
     
     .col-type {
         display: none;
     }
     
-    .preview-line-items-table td:nth-child(3) {
-        display: none;
-    }
-    
+    .preview-line-items-table td:nth-child(3),
     .preview-line-items-table th:nth-child(3) {
         display: none;
     }
+    
+    /* Adjust column widths for mobile */
+    .col-item { width: 45%; }
+    .col-qty { width: 12%; }
+    .col-amount { width: 18%; }
+    .col-vat { width: 10%; }
+    .col-price-inc { width: 25%; }
 }
 
 @media (max-width: 480px) {
@@ -1863,18 +1925,25 @@
     
     .preview-line-items-table th,
     .preview-line-items-table td {
-        padding: 3px 2px;
+        padding: 6px 4px;
     }
     
     .col-amount {
         display: none;
     }
     
-    .preview-line-items-table td:nth-child(4) {
+    .preview-line-items-table td:nth-child(4),
+    .preview-line-items-table th:nth-child(4) {
         display: none;
     }
     
-    .preview-line-items-table th:nth-child(4) {
-        display: none;
+    /* Further adjust for very small screens */
+    .col-item { width: 50%; }
+    .col-qty { width: 15%; }
+    .col-vat { width: 15%; }
+    .col-price-inc { width: 20%; }
+    
+    .preview-item-description {
+        font-size: 0.7rem;
     }
 } 

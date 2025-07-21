@@ -1603,7 +1603,7 @@ class QuoteDetailPage {
             // Navigate to standalone preview page
             const quoteId = this.isEditing ? this.quoteId : this.quote?.id;
             if (quoteId) {
-                window.location.href = `/pages/quote-preview/quote-preview.html?id=${quoteId}`;
+                window.location.href = `/quote-preview?id=${quoteId}`;
             } else {
                 this.showError('Unable to preview: Quote ID not found. Please save the quote first.');
             }

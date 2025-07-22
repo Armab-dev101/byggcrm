@@ -183,8 +183,9 @@ class QuoteDetailPage {
         document.getElementById('send-quote-btn-header')?.addEventListener('click', () => this.saveQuote(true));
         document.getElementById('send-quote-btn-footer')?.addEventListener('click', () => this.saveQuote(true));
         
-        // Delete quote button
+        // Delete quote buttons (header and footer)
         document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
+        document.getElementById('delete-quote-btn-footer')?.addEventListener('click', () => this.deleteQuote());
         
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());

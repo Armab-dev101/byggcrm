@@ -265,7 +265,7 @@
 .line-items-table td:nth-child(6) { 
     text-align: right; 
     font-weight: 600; 
-    color: #16a34a; 
+    color: #374151; 
 }
 
 /* Item Content Styling */
@@ -286,39 +286,42 @@
 /* Simplified Totals Styling */
 .line-items-table tfoot td {
     border-top: 2px solid var(--border-light);
-    border-right: 1px solid var(--border-light);
+    border-right: none;
     padding: 14px 12px;
     font-size: 0.9rem;
     font-weight: 600;
 }
 
-.line-items-table tfoot td:last-child {
-    border-right: none;
+.line-items-table tfoot tr:first-child td {
+    border-top: 2px solid var(--border-light);
+}
+
+.line-items-table tfoot tr:not(:first-child) td {
+    border-top: 1px solid #f1f3f4;
 }
 
 .totals-row {
-    background: var(--surface-secondary);
+    background: #fafbfc;
 }
 
 .totals-row:nth-child(2) {
-    background: var(--surface-tertiary);
+    background: #fafbfc;
 }
 
 .totals-final {
-    background: var(--color-success) !important;
-    color: white !important;
+    background: #f8f9fa !important;
 }
 
 .totals-final td {
-    color: white !important;
-    font-weight: 600 !important;
+    color: #111827 !important;
+    font-weight: 700 !important;
 }
 
 .totals-label {
     text-align: right;
     font-weight: 500;
     padding-right: 20px;
-    color: var(--text-secondary);
+    color: #6b7280;
     font-size: 0.9rem;
 }
 
@@ -326,22 +329,29 @@
     text-align: right;
     font-weight: 600;
     padding-right: 20px;
-    color: #1e4d2b;
+    color: #111827;
     font-size: 0.95rem;
 }
 
 .totals-value {
-    text-align: right;
+    text-align: right !important;
     font-weight: 600;
-    color: var(--text-primary);
+    color: #374151;
     font-size: 0.9rem;
 }
 
 .totals-value-final {
-    text-align: right;
+    text-align: right !important;
     font-weight: 700;
-    color: #1e4d2b;
+    color: #111827;
     font-size: 1rem;
+}
+
+/* Ensure all totals values are right-aligned */
+#preview-subtotal,
+#preview-vat,
+#preview-total {
+    text-align: right !important;
 }
 
 /* Acceptance Section */

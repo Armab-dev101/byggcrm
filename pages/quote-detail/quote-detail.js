@@ -84,12 +84,12 @@ class QuoteDetailPage {
                 this.quoteId = idFromQuery;
             } else {
                 // Try clean URLs: /quote-detail/xxx/
-                const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
-                this.quoteId = pathParts[pathParts.length - 1] || null;
-                
-                // If the last part is empty or 'quote-detail', it's a new quote
-                if (!this.quoteId || this.quoteId === 'quote-detail') {
-                    this.quoteId = null;
+            const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
+            this.quoteId = pathParts[pathParts.length - 1] || null;
+            
+            // If the last part is empty or 'quote-detail', it's a new quote
+            if (!this.quoteId || this.quoteId === 'quote-detail') {
+                this.quoteId = null;
                 }
             }
             
@@ -856,23 +856,23 @@ class QuoteDetailPage {
         return `
             <div class="line-item-row ${isEditing ? 'editing' : ''}" data-line-id="${item.id}" data-index="${index}">
                 <div class="line-items-grid" onclick="window.quoteDetailPage.toggleLineItemEdit(${index})">
-                    <div class="line-items-col-name">
+                    <div class="line-items-col-name" data-label="Name">
                         <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
                         ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
                     </div>
-                    <div class="line-items-col-qty">
+                    <div class="line-items-col-qty" data-label="Qty">
                         <span class="line-qty-display">${item.quantity || 1}</span>
                     </div>
-                    <div class="line-items-col-type">
+                    <div class="line-items-col-type" data-label="Type">
                         <span class="line-type-display">${this.getUnitLabel(item.unit || 'hours')}</span>
                     </div>
-                    <div class="line-items-col-price">
+                    <div class="line-items-col-price" data-label="Price">
                         <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
                     </div>
-                    <div class="line-items-col-discount">
+                    <div class="line-items-col-discount" data-label="Discount">
                         <span class="line-discount-display">${item.discount || 0}%</span>
                     </div>
-                    <div class="line-items-col-total">
+                    <div class="line-items-col-total" data-label="Total">
                         <div class="line-total-display">
                             <div class="total-ex-vat">${this.formatCurrency(subtotal)}</div>
                             <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
@@ -890,7 +890,8 @@ class QuoteDetailPage {
     renderLineItemInlineEditForm(item, index) {
         return `
             <div class="inline-edit-form">
-                <div class="inline-edit-grid">
+                <!-- First row: Name and Description -->
+                <div class="inline-edit-name-row">
                     <div class="form-field">
                         <label>Name</label>
                         <input type="text" 
@@ -907,6 +908,10 @@ class QuoteDetailPage {
                                class="input"
                                placeholder="Item description">
                     </div>
+                </div>
+                
+                <!-- Second row: Other fields -->
+                <div class="inline-edit-grid">
                     <div class="form-field">
                         <label>Quantity</label>
                         <input type="number" 
@@ -922,16 +927,16 @@ class QuoteDetailPage {
                         <select onchange="window.quoteDetailPage.updateEditableLineItem('unit', this.value)" class="input">
                             <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Hours</option>
                             <option value="pieces" ${item.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
-                            <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>Square Meters</option>
+                            <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
                             <option value="meters" ${item.unit === 'meters' ? 'selected' : ''}>Meters</option>
-                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>Kilograms</option>
+                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
                             <option value="liters" ${item.unit === 'liters' ? 'selected' : ''}>Liters</option>
                             <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Days</option>
                             <option value="each" ${item.unit === 'each' ? 'selected' : ''}>Each</option>
                         </select>
                     </div>
                     <div class="form-field">
-                        <label>Cost Price</label>
+                        <label>Cost</label>
                         <div class="input-with-suffix">
                             <input type="number" 
                                    value="${item.costPrice || 0}" 
@@ -977,7 +982,7 @@ class QuoteDetailPage {
                         </div>
                     </div>
                     <div class="form-field">
-                        <label>VAT Rate</label>
+                        <label>VAT</label>
                         <div class="input-with-suffix">
                             <input type="number" 
                                    value="${item.vatRate || 25}" 
@@ -991,6 +996,8 @@ class QuoteDetailPage {
                         </div>
                     </div>
                 </div>
+                
+                <!-- Actions -->
                 <div class="inline-edit-actions">
                     <button class="btn btn-light" onclick="window.quoteDetailPage.cancelLineItemEdit()">
                         <i class="fas fa-times"></i> Cancel

@@ -687,10 +687,41 @@
     gap: 6px;
 }
 
+/* Line Item Display Spans */
+.line-name-display {
+    color: var(--text-white);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.line-description-display {
+    color: var(--text-gray);
+    font-size: 0.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .edit-field {
     display: flex;
     flex-direction: column;
     gap: 3px;
+}
+
+.edit-field-name-desc {
+    grid-column: span 2;
+}
+
+.description-label {
+    margin-top: 8px;
+    font-size: 0.75rem !important;
+    color: var(--text-gray) !important;
+}
+
+.edit-description {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    min-height: 50px;
 }
 
 
@@ -747,14 +778,7 @@
 
 
 
-/* Edit Panel Actions */
-.edit-panel-actions {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-    padding-top: 8px;
-    border-top: 1px solid var(--border-light);
-}
+
 
 /* Responsive Design */
 @media (max-width: 1200px) {
@@ -768,6 +792,10 @@
     .edit-grid {
         grid-template-columns: repeat(3, 1fr);
         gap: 6px;
+    }
+    
+    .edit-field-name-desc {
+        grid-column: span 3;
     }
     
     .edit-panel-content {
@@ -788,6 +816,10 @@
         gap: 6px;
     }
     
+    .edit-field-name-desc {
+        grid-column: span 2;
+    }
+    
     .edit-panel-content {
         padding: 6px;
     }
@@ -806,6 +838,10 @@
     .edit-grid {
         grid-template-columns: 1fr;
         gap: 4px;
+    }
+    
+    .edit-field-name-desc {
+        grid-column: span 1;
     }
     
     .edit-panel-content {

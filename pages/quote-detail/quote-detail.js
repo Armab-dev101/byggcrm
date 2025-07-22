@@ -835,9 +835,11 @@ class QuoteDetailPage {
         row.setAttribute('data-line-id', item.id);
         row.setAttribute('data-index', index);
         
+        // Populate display values
+        row.querySelector('.line-name-display').textContent = item.name || 'Unnamed item';
+        row.querySelector('.line-description-display').textContent = item.description || '';
+        
         // Populate input values
-        row.querySelector('.line-name-input').value = item.name || '';
-        row.querySelector('.line-description-input').value = item.description || '';
         row.querySelector('.line-qty-input').value = item.quantity || 1;
         row.querySelector('.line-unit-input').value = item.unit || 'hours';
         row.querySelector('.line-discount-input').value = item.discount || 0;
@@ -851,15 +853,13 @@ class QuoteDetailPage {
         row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
         row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
         
-        // Add event listeners to inputs for direct editing
-        const nameInput = row.querySelector('.line-name-input');
-        const descInput = row.querySelector('.line-description-input');
+        // Add event listeners to inputs for direct editing (only qty, unit, discount)
         const qtyInput = row.querySelector('.line-qty-input');
         const unitSelect = row.querySelector('.line-unit-input');
         const discountInput = row.querySelector('.line-discount-input');
         
         // Real-time updates on input change
-        [nameInput, descInput, qtyInput, unitSelect, discountInput].forEach(input => {
+        [qtyInput, unitSelect, discountInput].forEach(input => {
             input.addEventListener('input', () => this.updateLineItemFromInput(row, index));
             input.addEventListener('change', () => this.updateLineItemFromInput(row, index));
         });
@@ -923,15 +923,11 @@ class QuoteDetailPage {
      updateLineItemFromInput(row, index) {
          if (!this.lineItems[index]) return;
          
-         const nameInput = row.querySelector('.line-name-input');
-         const descInput = row.querySelector('.line-description-input');
          const qtyInput = row.querySelector('.line-qty-input');
          const unitSelect = row.querySelector('.line-unit-input');
          const discountInput = row.querySelector('.line-discount-input');
          
-         // Update line item data
-         this.lineItems[index].name = nameInput.value;
-         this.lineItems[index].description = descInput.value;
+         // Update line item data (name and description only updated from edit panel)
          this.lineItems[index].quantity = parseFloat(qtyInput.value) || 1;
          this.lineItems[index].unit = unitSelect.value;
          this.lineItems[index].discount = parseFloat(discountInput.value) || 0;
@@ -993,24 +989,14 @@ class QuoteDetailPage {
      }
      
      addEditPanelListeners(panel, index) {
-         // Escape key to close
+         // Escape key to close and save
          const handleKeyDown = (e) => {
              if (e.key === 'Escape') {
-                 this.closeEditPanel();
+                 this.saveEditPanel(index);
                  document.removeEventListener('keydown', handleKeyDown);
              }
          };
          document.addEventListener('keydown', handleKeyDown);
-         
-         // Cancel button
-         panel.querySelector('[data-action="cancel"]').addEventListener('click', () => {
-             this.closeEditPanel();
-         });
-         
-         // Save button
-         panel.querySelector('[data-action="save"]').addEventListener('click', () => {
-             this.saveEditPanel(index);
-         });
          
          // Markup type change
          panel.querySelector('.edit-markup-type').addEventListener('change', (e) => {
@@ -1082,8 +1068,8 @@ class QuoteDetailPage {
          // Update the visible line item row
          const lineRow = document.querySelector(`[data-index="${index}"]`);
          if (lineRow) {
-             lineRow.querySelector('.line-name-input').value = name || '';
-             lineRow.querySelector('.line-description-input').value = description || '';
+             lineRow.querySelector('.line-name-display').textContent = name || 'Unnamed item';
+             lineRow.querySelector('.line-description-display').textContent = description || '';
              lineRow.querySelector('.line-qty-input').value = quantity;
              lineRow.querySelector('.line-unit-input').value = unit;
              lineRow.querySelector('.line-price-display').textContent = this.formatCurrency(unitPrice);

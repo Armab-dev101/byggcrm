@@ -297,12 +297,15 @@
                                     <div class="line-item-edit-panel" data-line-id="" style="display: none;">
                                         <div class="edit-panel-content">
                                             <div class="edit-grid">
-                                                <!-- Row 1: Name, Unit Type, Quantity, Cost Price -->
-                                                <div class="edit-field">
+                                                <!-- Name and Description Section -->
+                                                <div class="edit-field edit-field-name-desc">
                                                     <label for="edit-name">Name</label>
                                                     <input type="text" class="input edit-name" placeholder="Item name" />
+                                                    <label for="edit-description" class="description-label">Description</label>
+                                                    <textarea class="input edit-description" rows="2" placeholder="Item description"></textarea>
                                                 </div>
                                                 
+                                                <!-- Unit Type -->
                                                 <div class="edit-field">
                                                     <label for="edit-unit-type">Unit Type</label>
                                                     <select class="input edit-unit-type">
@@ -317,11 +320,13 @@
                                                     </select>
                                                 </div>
                                                 
+                                                <!-- Quantity -->
                                                 <div class="edit-field">
                                                     <label for="edit-quantity">Quantity</label>
                                                     <input type="number" class="input edit-quantity" step="0.01" min="0.01" />
                                                 </div>
                                                 
+                                                <!-- Cost Price -->
                                                 <div class="edit-field">
                                                     <label for="edit-cost-price">Cost Price</label>
                                                     <div class="currency-input">
@@ -330,12 +335,7 @@
                                                     </div>
                                                 </div>
                                                 
-                                                <!-- Row 2: Description (narrow), Markup Type, Markup Value, VAT Rate -->
-                                                <div class="edit-field">
-                                                    <label for="edit-description">Description</label>
-                                                    <textarea class="input edit-description" rows="2" placeholder="Item description"></textarea>
-                                                </div>
-                                                
+                                                <!-- Markup Type -->
                                                 <div class="edit-field">
                                                     <label for="edit-markup-type">Markup Type</label>
                                                     <select class="input edit-markup-type">
@@ -344,6 +344,7 @@
                                                     </select>
                                                 </div>
                                                 
+                                                <!-- Markup Value -->
                                                 <div class="edit-field">
                                                     <label for="edit-markup-value">Markup Value</label>
                                                     <div class="markup-input">
@@ -352,6 +353,7 @@
                                                     </div>
                                                 </div>
                                                 
+                                                <!-- VAT Rate -->
                                                 <div class="edit-field">
                                                     <label for="edit-vat-rate">VAT Rate</label>
                                                     <div class="percent-input">
@@ -361,15 +363,7 @@
                                                 </div>
                                             </div>
                                             
-                                            <!-- Action Buttons -->
-                                            <div class="edit-panel-actions">
-                                                <button type="button" class="btn btn-light" data-action="cancel">
-                                                    <i class="fas fa-times"></i> Cancel
-                                                </button>
-                                                <button type="button" class="btn btn-primary" data-action="save">
-                                                    <i class="fas fa-save"></i> Save Changes
-                                                </button>
-                                            </div>
+
                                         </div>
                                     </div>
                                 </template>
@@ -378,11 +372,11 @@
                                 <template id="line-item-row-template">
                                     <div class="line-item-row" data-line-id="">
                                         <div class="line-col-name">
-                                            <input type="text" class="line-item-input line-name-input" placeholder="Item name" />
+                                            <span class="line-name-display"></span>
                                         </div>
                                         
                                         <div class="line-col-description">
-                                            <input type="text" class="line-item-input line-description-input" placeholder="Description" />
+                                            <span class="line-description-display"></span>
                                         </div>
                                         
                                         <div class="line-col-qty">

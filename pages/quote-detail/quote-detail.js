@@ -183,6 +183,9 @@ class QuoteDetailPage {
         document.getElementById('send-quote-btn-header')?.addEventListener('click', () => this.saveQuote(true));
         document.getElementById('send-quote-btn-footer')?.addEventListener('click', () => this.saveQuote(true));
         
+        // Delete quote button
+        document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
+        
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
         document.getElementById('new-client-btn')?.addEventListener('click', () => this.showCreateClientModal());
@@ -1050,12 +1053,7 @@ class QuoteDetailPage {
                 
                 <!-- Actions -->
                 <div class="inline-edit-actions">
-                    <button class="btn btn-danger" onclick="window.quoteDetailPage.removeLineItem(${index})">
-                        <i class="fas fa-trash"></i> Delete
-                    </button>
-                    <button class="btn btn-light" onclick="window.quoteDetailPage.cancelLineItemEdit()">
-                        <i class="fas fa-times"></i> Close
-                    </button>
+                    <!-- Auto-save active - no buttons needed -->
                 </div>
             </div>
         `;
@@ -2194,9 +2192,7 @@ class QuoteDetailPage {
                     </div>
                 </div>
                 <div class="inline-editor-actions">
-                    <button type="button" class="btn btn-light btn-sm" onclick="window.quoteDetailPage.cancelInlineEdit()">
-                        <i class="fas fa-times"></i> Close
-                    </button>
+                    <!-- Auto-save active - no buttons needed -->
                 </div>
             </div>
         `;

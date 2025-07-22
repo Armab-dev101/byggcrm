@@ -405,10 +405,106 @@
 
 /* Line Items Table */
 .line-items-table-container {
-    border: 1px solid var(--border-light);
-    border-radius: var(--border-radius);
     overflow: hidden;
-    margin-bottom: 24px;
+}
+
+/* New Line Items Grid Structure (like products) */
+.line-items-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1.2fr 1fr 1.5fr;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 16px;
+}
+
+.line-items-table-header {
+    background: var(--table-hover-bg);
+    font-weight: 600;
+    color: var(--text-white);
+    border-bottom: 1px solid var(--border-dark);
+    cursor: pointer;
+}
+
+.line-items-table-header > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: color 0.2s ease;
+}
+
+.line-items-table-header > div:hover {
+    color: var(--light-purple);
+}
+
+.line-item-row {
+    border-bottom: 1px solid var(--border-dark);
+    transition: background-color 0.2s ease;
+    position: relative;
+}
+
+.line-item-row:hover {
+    background-color: var(--table-hover-bg);
+}
+
+/* Line item inputs styling */
+.line-qty-input, .line-unit-input, .line-discount-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    background: var(--section-bg);
+    color: var(--text-white);
+    font-size: 0.85rem;
+    transition: border-color 0.2s ease;
+}
+
+.line-qty-input:focus, .line-unit-input:focus, .line-discount-input:focus {
+    outline: none;
+    border-color: var(--light-purple);
+}
+
+.line-name-display {
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 4px;
+}
+
+.line-description-display {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+}
+
+.line-price-display {
+    font-weight: 500;
+    color: var(--text-white);
+}
+
+.line-total-display {
+    text-align: right;
+}
+
+.total-ex-vat {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+}
+
+.total-inc-vat {
+    font-weight: 600;
+    color: var(--text-white);
+}
+
+.btn-delete {
+    background: none !important;
+    border: none !important;
+    color: #dc3545 !important;
+    cursor: pointer !important;
+    padding: 4px !important;
+    border-radius: 4px !important;
+    transition: background-color 0.2s ease !important;
+}
+
+.btn-delete:hover {
+    background-color: rgba(220, 53, 69, 0.1) !important;
 }
 
 .line-items-table-header {

@@ -413,7 +413,7 @@
 
 .line-items-table-header {
     display: grid;
-    grid-template-columns: 2fr 2fr 80px 100px 120px 80px 140px 160px;
+    grid-template-columns: 3fr 80px 100px 120px 80px 140px 160px;
     gap: 12px;
     padding: 10px 16px;
     background: var(--table-hover-bg);
@@ -431,7 +431,7 @@
 
 .line-item-row {
     display: grid;
-    grid-template-columns: 2fr 2fr 80px 100px 120px 80px 140px 160px;
+    grid-template-columns: 3fr 80px 100px 120px 80px 140px 160px;
     gap: 12px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--border-light);
@@ -688,18 +688,28 @@
 }
 
 /* Line Item Display Spans */
+.line-col-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+}
+
 .line-name-display {
     color: var(--text-white);
     font-size: 0.9rem;
     font-weight: 500;
+    line-height: 1.2;
 }
 
 .line-description-display {
     color: var(--text-gray);
-    font-size: 0.85rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    max-width: 100%;
 }
 
 .edit-field {
@@ -712,11 +722,16 @@
     grid-column: span 2;
 }
 
+.description-label {
+    margin-top: 8px;
+    font-size: 0.75rem !important;
+    color: var(--text-gray) !important;
+}
+
 .edit-description {
     font-size: 0.8rem;
     color: var(--text-gray);
     min-height: 50px;
-    margin-top: 4px;
 }
 
 
@@ -779,7 +794,7 @@
 @media (max-width: 1200px) {
     .line-items-table-header,
     .line-item-row {
-        grid-template-columns: 1.5fr 1.5fr 70px 90px 100px 70px 120px 140px;
+        grid-template-columns: 2.5fr 70px 90px 100px 70px 120px 140px;
         gap: 6px;
         font-size: 0.8rem;
     }
@@ -801,7 +816,7 @@
 @media (max-width: 992px) {
     .line-items-table-header,
     .line-item-row {
-        grid-template-columns: 1fr 1fr 60px 80px 90px 60px 100px 120px;
+        grid-template-columns: 2fr 60px 80px 90px 60px 100px 120px;
         gap: 4px;
         font-size: 0.75rem;
     }
@@ -827,7 +842,7 @@
     
     .line-items-table-header,
     .line-item-row {
-        min-width: 800px;
+        min-width: 700px;
     }
     
     .edit-grid {

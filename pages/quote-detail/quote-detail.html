@@ -262,7 +262,6 @@
                                     <!-- Table Header -->
                                     <div class="line-items-table-header">
                                         <div class="line-col-name">Name</div>
-                                        <div class="line-col-description">Description</div>
                                         <div class="line-col-qty">Qty</div>
                                         <div class="line-col-unit-type">Unit Type</div>
                                         <div class="line-col-price">Price</div>
@@ -301,6 +300,7 @@
                                                 <div class="edit-field edit-field-name-desc">
                                                     <label for="edit-name">Name</label>
                                                     <input type="text" class="input edit-name" placeholder="Item name" />
+                                                    <label for="edit-description" class="description-label">Description</label>
                                                     <textarea class="input edit-description" rows="2" placeholder="Item description"></textarea>
                                                 </div>
                                                 
@@ -371,11 +371,8 @@
                                 <template id="line-item-row-template">
                                     <div class="line-item-row" data-line-id="">
                                         <div class="line-col-name">
-                                            <span class="line-name-display"></span>
-                                        </div>
-                                        
-                                        <div class="line-col-description">
-                                            <span class="line-description-display"></span>
+                                            <div class="line-name-display"></div>
+                                            <div class="line-description-display"></div>
                                         </div>
                                         
                                         <div class="line-col-qty">

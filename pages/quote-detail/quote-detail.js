@@ -877,7 +877,7 @@ class QuoteDetailPage {
                             <div class="total-ex-vat">${this.formatCurrency(subtotal)}</div>
                             <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
                         </div>
-                        <button type="button" class="btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});" style="margin-left: 8px; background: none; border: none; color: #dc3545; cursor: pointer;">
+                        <button type="button" class="btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>

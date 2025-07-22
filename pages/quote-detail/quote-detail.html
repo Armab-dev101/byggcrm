@@ -258,26 +258,38 @@
                                 </div>
                                 
                                 <!-- Line Items Table -->
-                                <div class="line-items-table-container">
+                                <div class="line-items-table-container" id="line-items-table-container" style="display: none;">
                                     <!-- Table Header -->
-                                    <div class="line-items-table-header">
-                                        <div class="line-col-name">Name</div>
-                                        <div class="line-col-qty">Qty</div>
-                                        <div class="line-col-unit-type">Unit Type</div>
-                                        <div class="line-col-price">Price</div>
-                                        <div class="line-col-discount">Discount</div>
-                                        <div class="line-col-total">Total</div>
-                                        <div class="line-col-actions">Actions</div>
+                                    <div class="line-items-table-header line-items-grid">
+                                        <div class="line-items-col-name" data-sort="name">
+                                            Name 
+                                            <i class="fas fa-sort sort-icon" id="sort-name"></i>
+                                        </div>
+                                        <div class="line-items-col-qty" data-sort="quantity">
+                                            Qty 
+                                            <i class="fas fa-sort sort-icon" id="sort-qty"></i>
+                                        </div>
+                                        <div class="line-items-col-type" data-sort="unit_type">
+                                            Type 
+                                            <i class="fas fa-sort sort-icon" id="sort-type"></i>
+                                        </div>
+                                        <div class="line-items-col-price" data-sort="unit_price">
+                                            Price 
+                                            <i class="fas fa-sort sort-icon" id="sort-price"></i>
+                                        </div>
+                                        <div class="line-items-col-discount" data-sort="discount">
+                                            Discount 
+                                            <i class="fas fa-sort sort-icon" id="sort-discount"></i>
+                                        </div>
+                                        <div class="line-items-col-total" data-sort="line_total">
+                                            Total 
+                                            <i class="fas fa-sort sort-icon" id="sort-total"></i>
+                                        </div>
                                     </div>
                                     
                                     <!-- Table Body -->
                                     <div class="line-items-table-body" id="line-items-body">
                                         <!-- Line items will be populated by JS -->
-                                    </div>
-                                    
-                                    <!-- Edit Panel Container (for expandable line item editing) -->
-                                    <div id="line-item-edit-panels">
-                                        <!-- Edit panels will be inserted here by JS -->
                                     </div>
                                 </div>
                                 
@@ -291,140 +303,9 @@
                                     </button>
                                 </div>
                                 
-                                <!-- Line Item Edit Panel Template (Hidden) -->
-                                <template id="line-item-edit-template">
-                                    <div class="line-item-edit-panel" data-line-id="" style="display: none;">
-                                        <div class="edit-panel-content">
-                                            <div class="edit-grid">
-                                                <!-- Name and Description Section -->
-                                                <div class="edit-field edit-field-name-desc">
-                                                    <label for="edit-name">Name</label>
-                                                    <input type="text" class="input edit-name" placeholder="Item name" />
-                                                    <label for="edit-description" class="description-label">Description</label>
-                                                    <textarea class="input edit-description" rows="2" placeholder="Item description"></textarea>
-                                                </div>
-                                                
-                                                <!-- Unit Type -->
-                                                <div class="edit-field">
-                                                    <label for="edit-unit-type">Unit Type</label>
-                                                    <select class="input edit-unit-type">
-                                                        <option value="hours">Hours</option>
-                                                        <option value="pieces">Pieces</option>
-                                                        <option value="m2">Square Meters</option>
-                                                        <option value="meters">Meters</option>
-                                                        <option value="kg">Kilograms</option>
-                                                        <option value="liters">Liters</option>
-                                                        <option value="days">Days</option>
-                                                        <option value="each">Each</option>
-                                                    </select>
-                                                </div>
-                                                
-                                                <!-- Quantity -->
-                                                <div class="edit-field">
-                                                    <label for="edit-quantity">Quantity</label>
-                                                    <input type="number" class="input edit-quantity" step="0.01" min="0.01" />
-                                                </div>
-                                                
-                                                <!-- Cost Price -->
-                                                <div class="edit-field">
-                                                    <label for="edit-cost-price">Cost Price</label>
-                                                    <div class="currency-input">
-                                                        <input type="number" class="input edit-cost-price" step="0.01" min="0" />
-                                                        <span class="currency-symbol">NOK</span>
-                                                    </div>
-                                                </div>
-                                                
-                                                <!-- Markup Type -->
-                                                <div class="edit-field">
-                                                    <label for="edit-markup-type">Markup Type</label>
-                                                    <select class="input edit-markup-type">
-                                                        <option value="percent">Percentage (%)</option>
-                                                        <option value="fixed">Fixed Amount</option>
-                                                    </select>
-                                                </div>
-                                                
-                                                <!-- Markup Value -->
-                                                <div class="edit-field">
-                                                    <label for="edit-markup-value">Markup Value</label>
-                                                    <div class="markup-input">
-                                                        <input type="number" class="input edit-markup-value" step="0.01" min="0" />
-                                                        <span class="markup-unit">%</span>
-                                                    </div>
-                                                </div>
-                                                
-                                                <!-- VAT Rate -->
-                                                <div class="edit-field">
-                                                    <label for="edit-vat-rate">VAT Rate</label>
-                                                    <div class="percent-input">
-                                                        <input type="number" class="input edit-vat-rate" step="0.01" min="0" max="100" value="25" />
-                                                        <span class="percent-symbol">%</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
 
-                                        </div>
-                                    </div>
-                                </template>
                                 
-                                <!-- Line Item Row Template (Hidden) -->
-                                <template id="line-item-row-template">
-                                    <div class="line-item-row" data-line-id="">
-                                        <div class="line-col-name">
-                                            <div class="line-name-display"></div>
-                                            <div class="line-description-display"></div>
-                                        </div>
-                                        
-                                        <div class="line-col-qty">
-                                            <input type="number" class="line-item-input line-qty-input" step="0.01" min="0.01" />
-                                        </div>
-                                        
-                                        <div class="line-col-unit-type">
-                                            <select class="line-item-input line-unit-input">
-                                                <option value="hours">Hours</option>
-                                                <option value="pieces">Pieces</option>
-                                                <option value="m2">m²</option>
-                                                <option value="meters">Meters</option>
-                                                <option value="kg">kg</option>
-                                                <option value="liters">Liters</option>
-                                                <option value="days">Days</option>
-                                                <option value="each">Each</option>
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="line-col-price">
-                                            <div class="line-price-display-container">
-                                                <span class="line-price-display"></span>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="line-col-discount">
-                                            <input type="number" class="line-item-input line-discount-input" min="0" max="100" step="0.01" placeholder="0" />
-                                        </div>
-                                        
-                                        <div class="line-col-total">
-                                            <div class="line-total-display">
-                                                <div class="total-ex-vat"></div>
-                                                <div class="total-inc-vat"></div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="line-col-actions">
-                                            <button type="button" class="btn-icon btn-edit" title="Advanced edit" data-action="expand">
-                                                <i class="fas fa-cog"></i>
-                                            </button>
-                                            <button type="button" class="btn-icon btn-move-up" title="Move up" data-action="move-up">
-                                                <i class="fas fa-arrow-up"></i>
-                                            </button>
-                                            <button type="button" class="btn-icon btn-move-down" title="Move down" data-action="move-down">
-                                                <i class="fas fa-arrow-down"></i>
-                                            </button>
-                                            <button type="button" class="btn-icon btn-delete" title="Delete" data-action="delete">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </template>
+
                                 
                                 <!-- Line Items Summary -->
                                 <div id="line-items-summary" class="line-items-summary-row" style="display: none;">

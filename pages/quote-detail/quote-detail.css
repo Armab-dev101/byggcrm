@@ -51,30 +51,15 @@
     align-items: center;
 }
 
-#edit-mode-actions {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-#preview-mode-actions {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-}
-
-/* Bottom Actions (matching header style) */
+/* Bottom Actions - match header styling */
 .bottom-actions {
     display: flex;
-    justify-content: flex-end;
-    padding-top: 24px;
-    border-top: 1px solid var(--border-dark);
-}
-
-#bottom-edit-actions {
-    display: flex;
     gap: 12px;
     align-items: center;
+    justify-content: flex-end;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-dark);
 }
 
 /* ========================================
@@ -492,24 +477,7 @@
     padding: 12px 16px;
 }
 
-.line-items-table-header {
-    background: var(--table-hover-bg);
-    font-weight: 600;
-    color: var(--text-white);
-    border-bottom: 1px solid var(--border-dark);
-    cursor: pointer;
-}
-
-.line-items-table-header > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: color 0.2s ease;
-}
-
-.line-items-table-header > div:hover {
-    color: var(--light-purple);
-}
+/* Removed duplicate - styles now consolidated above */
 
 .sort-icon {
     font-size: 0.8rem;
@@ -839,16 +807,25 @@
 
 .line-items-table-header {
     display: grid;
-    grid-template-columns: 2fr 80px 100px 120px 80px 140px 160px;
-    gap: 12px;
-    padding: 10px 16px;
+    grid-template-columns: 2fr 80px 100px 120px 80px 140px;
+    gap: 16px;
+    padding: 12px 16px;
     background: var(--table-hover-bg);
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-dark);
     font-weight: 600;
-    font-size: 0.8rem;
-    color: var(--text-gray);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: var(--text-white);
+    cursor: pointer;
+}
+
+.line-items-table-header > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: color 0.2s ease;
+}
+
+.line-items-table-header > div:hover {
+    color: var(--light-purple);
 }
 
 .line-items-table-body {
@@ -1589,17 +1566,6 @@
     
     .action-buttons {
         flex-direction: column;
-    }
-    
-    .bottom-actions {
-        justify-content: center;
-        padding-top: 16px;
-    }
-    
-    #bottom-edit-actions {
-        flex-direction: column;
-        gap: 8px;
-        width: 100%;
     }
     
     .form-grid {

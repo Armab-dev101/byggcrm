@@ -183,7 +183,7 @@ class QuoteDetailPage {
         document.getElementById('send-quote-btn-header')?.addEventListener('click', () => this.saveQuote(true));
         document.getElementById('send-quote-btn-footer')?.addEventListener('click', () => this.saveQuote(true));
         
-        // Delete quote buttons (header and footer)
+        // Delete quote buttons
         document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
         document.getElementById('delete-quote-btn-footer')?.addEventListener('click', () => this.deleteQuote());
         
@@ -909,7 +909,8 @@ class QuoteDetailPage {
         const isEditing = this.editingLineItemIndex === index;
         
         return `
-            <div class="line-item-row line-items-grid ${isEditing ? 'editing' : ''}" data-line-id="${item.id}" data-index="${index}" onclick="window.quoteDetailPage.toggleLineItemEdit(${index})">
+            <div class="line-item-row ${isEditing ? 'editing' : ''}" data-line-id="${item.id}" data-index="${index}">
+                <div class="line-items-grid" onclick="window.quoteDetailPage.toggleLineItemEdit(${index})">
                     <div class="line-items-col-name" data-label="Name">
                         <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
                         ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
@@ -935,6 +936,7 @@ class QuoteDetailPage {
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
+                </div>
                 ${isEditing ? this.renderLineItemInlineEditForm(item, index) : ''}
             </div>
         `;

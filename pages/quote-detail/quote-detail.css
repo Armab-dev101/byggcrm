@@ -640,15 +640,60 @@
     margin-bottom: 12px;
 }
 
+/* Inline Editing in Main Table */
+.line-item-input {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-white);
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+}
+
+.line-item-input:hover {
+    background: var(--section-bg);
+    border-color: var(--border-light);
+}
+
+.line-item-input:focus {
+    outline: none;
+    background: var(--section-bg);
+    border-color: var(--light-purple);
+}
+
+.line-name-input {
+    font-weight: 500;
+}
+
+.line-description-input {
+    color: var(--text-gray);
+    font-size: 0.85rem;
+}
+
+.line-qty-input,
+.line-discount-input {
+    text-align: center;
+}
+
+.line-unit-input {
+    font-size: 0.85rem;
+}
+
+.line-price-display-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
 .edit-field {
     display: flex;
     flex-direction: column;
     gap: 3px;
 }
 
-.edit-field-wide {
-    grid-column: span 2;
-}
+
 
 .edit-field label {
     font-size: 0.85rem;
@@ -761,10 +806,6 @@
     .edit-grid {
         grid-template-columns: 1fr;
         gap: 4px;
-    }
-    
-    .edit-field-wide {
-        grid-column: span 1;
     }
     
     .edit-panel-content {

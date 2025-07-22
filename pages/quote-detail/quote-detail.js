@@ -54,6 +54,17 @@ class QuoteDetailPage {
         this.activeEditor = null;
         
         this.init();
+        
+        // Global click handler to close edit panel
+        document.addEventListener('click', (e) => {
+            // Check if click is outside edit panel and not on a line item
+            if (this.currentEditPanel && 
+                !e.target.closest('.line-item-edit-panel') && 
+                !e.target.closest('.line-item-row') &&
+                !e.target.closest('.btn-icon')) {
+                this.saveEditPanel(this.currentEditIndex);
+            }
+        });
     }
     
     async init() {
@@ -824,13 +835,15 @@ class QuoteDetailPage {
         row.setAttribute('data-line-id', item.id);
         row.setAttribute('data-index', index);
         
-        // Populate display values
-        row.querySelector('.line-name-display').textContent = item.name || 'Unnamed item';
-        row.querySelector('.line-description-display').textContent = item.description || '';
-        row.querySelector('.line-qty-display').textContent = item.quantity;
-        row.querySelector('.line-unit-display').textContent = this.getUnitLabel(item.unit);
-        row.querySelector('.line-price-display').textContent = this.formatCurrency(item.unitPrice);
-        row.querySelector('.line-discount-display').textContent = `${item.discount}%`;
+        // Populate input values
+        row.querySelector('.line-name-input').value = item.name || '';
+        row.querySelector('.line-description-input').value = item.description || '';
+        row.querySelector('.line-qty-input').value = item.quantity || 1;
+        row.querySelector('.line-unit-input').value = item.unit || 'hours';
+        row.querySelector('.line-discount-input').value = item.discount || 0;
+        
+        // Display calculated price (read-only)
+        row.querySelector('.line-price-display').textContent = this.formatCurrency(item.unitPrice || 0);
         
         // Calculate and display totals
         const subtotal = this.calculateSubtotal(item);
@@ -838,16 +851,51 @@ class QuoteDetailPage {
         row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
         row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
         
+        // Add event listeners to inputs for direct editing
+        const nameInput = row.querySelector('.line-name-input');
+        const descInput = row.querySelector('.line-description-input');
+        const qtyInput = row.querySelector('.line-qty-input');
+        const unitSelect = row.querySelector('.line-unit-input');
+        const discountInput = row.querySelector('.line-discount-input');
+        
+        // Real-time updates on input change
+        [nameInput, descInput, qtyInput, unitSelect, discountInput].forEach(input => {
+            input.addEventListener('input', () => this.updateLineItemFromInput(row, index));
+            input.addEventListener('change', () => this.updateLineItemFromInput(row, index));
+        });
+        
+        // Close edit panel and save on click elsewhere
+        row.addEventListener('click', (e) => {
+            // If edit panel is open for different item, close it and save
+            if (this.currentEditPanel && this.currentEditIndex !== index) {
+                this.saveEditPanel(this.currentEditIndex);
+            }
+            // Stop propagation to prevent closing when clicking on this row's edit panel
+            e.stopPropagation();
+        });
+        
         // Add event listeners to action buttons
         const editBtn = row.querySelector('.btn-edit');
         const moveUpBtn = row.querySelector('.btn-move-up');
         const moveDownBtn = row.querySelector('.btn-move-down');
         const deleteBtn = row.querySelector('.btn-delete');
         
-        editBtn.addEventListener('click', () => this.openEditPanel(index));
-        moveUpBtn.addEventListener('click', () => this.moveLineItem(index, index - 1));
-        moveDownBtn.addEventListener('click', () => this.moveLineItem(index, index + 1));
-        deleteBtn.addEventListener('click', () => this.removeLineItem(index));
+        editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openEditPanel(index);
+        });
+        moveUpBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.moveLineItem(index, index - 1);
+        });
+        moveDownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.moveLineItem(index, index + 1);
+        });
+        deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.removeLineItem(index);
+        });
         
         // Disable move buttons at edges
         if (index === 0) moveUpBtn.disabled = true;
@@ -870,6 +918,34 @@ class QuoteDetailPage {
              'timer': 'Hours'
          };
          return unitLabels[unit] || unit;
+     }
+     
+     updateLineItemFromInput(row, index) {
+         if (!this.lineItems[index]) return;
+         
+         const nameInput = row.querySelector('.line-name-input');
+         const descInput = row.querySelector('.line-description-input');
+         const qtyInput = row.querySelector('.line-qty-input');
+         const unitSelect = row.querySelector('.line-unit-input');
+         const discountInput = row.querySelector('.line-discount-input');
+         
+         // Update line item data
+         this.lineItems[index].name = nameInput.value;
+         this.lineItems[index].description = descInput.value;
+         this.lineItems[index].quantity = parseFloat(qtyInput.value) || 1;
+         this.lineItems[index].unit = unitSelect.value;
+         this.lineItems[index].discount = parseFloat(discountInput.value) || 0;
+         
+         // Recalculate totals and update display
+         const item = this.lineItems[index];
+         const subtotal = this.calculateSubtotal(item);
+         const lineTotal = this.calculateLineTotal(item);
+         
+         row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
+         row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
+         
+         // Update quote summary
+         this.updateSummary();
      }
      
      openEditPanel(index) {
@@ -1006,10 +1082,10 @@ class QuoteDetailPage {
          // Update the visible line item row
          const lineRow = document.querySelector(`[data-index="${index}"]`);
          if (lineRow) {
-             lineRow.querySelector('.line-name-display').textContent = name || 'Unnamed item';
-             lineRow.querySelector('.line-description-display').textContent = description || '';
-             lineRow.querySelector('.line-qty-display').textContent = quantity;
-             lineRow.querySelector('.line-unit-display').textContent = this.getUnitLabel(unit);
+             lineRow.querySelector('.line-name-input').value = name || '';
+             lineRow.querySelector('.line-description-input').value = description || '';
+             lineRow.querySelector('.line-qty-input').value = quantity;
+             lineRow.querySelector('.line-unit-input').value = unit;
              lineRow.querySelector('.line-price-display').textContent = this.formatCurrency(unitPrice);
              
              const subtotal = unitPrice * quantity * (1 - (this.lineItems[index].discount || 0) / 100);

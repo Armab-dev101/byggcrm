@@ -274,13 +274,8 @@ class QuoteDetailPage {
             await this.saveQuote(false); // Save as draft
             this.hasUnsavedChanges = false;
             console.log('✅ Auto-saved successfully');
-            console.log('🔧 Current attachments after auto-save:', this.attachments);
         } catch (error) {
             console.error('❌ Auto-save failed:', error);
-            console.error('❌ Auto-save error details:', {
-                message: error.message,
-                stack: error.stack
-            });
             // Don't show error messages for auto-save failures to avoid annoying users
         }
     }
@@ -768,7 +763,6 @@ class QuoteDetailPage {
         
         // Attachments (File Multiple field in PocketBase)
         if (quote.attachments && quote.attachments.length > 0) {
-            console.log('🔧 Loading existing attachments from server:', quote.attachments);
             // Convert PocketBase file URLs to attachment objects
             this.attachments = quote.attachments.map((filename, index) => ({
                 id: `existing_${index}`,
@@ -776,11 +770,7 @@ class QuoteDetailPage {
                 url: window.apiClient.getFileUrl('quotes', quote.id, filename),
                 isExisting: true
             }));
-            console.log('🔧 Processed attachments for display:', this.attachments);
             this.renderAttachments();
-        } else {
-            console.log('🔧 No attachments found on server for this quote');
-            this.attachments = [];
         }
         
         this.currentCurrency = quote.currency || 'NOK';
@@ -1638,9 +1628,6 @@ class QuoteDetailPage {
         console.log('🔧 Updated attachments array:', this.attachments);
         this.renderAttachments();
         
-        // Trigger auto-save when attachments are added
-        this.triggerAutoSave();
-        
         // Clear file input
         const fileInput = document.getElementById('file-input');
         if (fileInput) fileInput.value = '';
@@ -1687,9 +1674,6 @@ class QuoteDetailPage {
     removeAttachment(index) {
         this.attachments.splice(index, 1);
         this.renderAttachments();
-        
-        // Trigger auto-save when attachments are removed
-        this.triggerAutoSave();
     }
     
     formatFileSize(bytes) {
@@ -1963,29 +1947,12 @@ class QuoteDetailPage {
             
             console.log('🔧 New attachments uploaded successfully', response);
             
-            // Update local attachments with server response
-            if (response.attachments && response.attachments.length > 0) {
-                console.log('🔧 Updating local attachments with server data:', response.attachments);
-                
-                // Replace local attachments with server data
-                this.attachments = response.attachments.map((filename, index) => ({
-                    id: `existing_${index}`,
-                    name: filename,
-                    url: window.apiClient.getFileUrl('quotes', this.quoteId, filename),
-                    isExisting: true
-                }));
-                
-                // Re-render attachments to show updated list
-                this.renderAttachments();
-                console.log('🔧 Updated local attachments:', this.attachments);
-            } else {
-                // Fallback: just mark as existing if no server data
-                this.attachments.forEach(attachment => {
-                    if (!attachment.isExisting) {
-                        attachment.isExisting = true;
-                    }
-                });
-            }
+            // Update local attachments to mark new ones as existing
+            this.attachments.forEach(attachment => {
+                if (!attachment.isExisting) {
+                    attachment.isExisting = true;
+                }
+            });
             
         } catch (error) {
             console.error('🔧 Error uploading new attachments:', error);

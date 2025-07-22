@@ -827,31 +827,16 @@ class QuoteDetailPage {
     }
     
     createLineItemElement(item, index) {
-        const template = document.getElementById('line-item-row-template');
-        const element = template.content.cloneNode(true);
-        const row = element.querySelector('.line-item-row');
+        // Create line item row dynamically like products page
+        const container = document.createElement('div');
         
-        // Set data attributes
-        row.setAttribute('data-line-id', item.id);
-        row.setAttribute('data-index', index);
-        
-        // Populate display values
-        row.querySelector('.line-name-display').textContent = item.name || 'Unnamed item';
-        row.querySelector('.line-description-display').textContent = item.description || '';
-        
-        // Populate input values
-        row.querySelector('.line-qty-input').value = item.quantity || 1;
-        row.querySelector('.line-unit-input').value = item.unit || 'hours';
-        row.querySelector('.line-discount-input').value = item.discount || 0;
-        
-        // Display calculated price (read-only)
-        row.querySelector('.line-price-display').textContent = this.formatCurrency(item.unitPrice || 0);
-        
-        // Calculate and display totals
+        // Calculate values
         const subtotal = this.calculateSubtotal(item);
         const lineTotal = this.calculateLineTotal(item);
-        row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
-        row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
+        
+        container.innerHTML = this.renderLineItemRow(item, index, subtotal, lineTotal);
+        
+        const row = container.firstElementChild;
         
         // Add event listeners to inputs for direct editing (only qty, unit, discount)
         const qtyInput = row.querySelector('.line-qty-input');
@@ -864,44 +849,62 @@ class QuoteDetailPage {
             input.addEventListener('change', () => this.updateLineItemFromInput(row, index));
         });
         
-        // Close edit panel and save on click elsewhere
-        row.addEventListener('click', (e) => {
-            // If edit panel is open for different item, close it and save
-            if (this.currentEditPanel && this.currentEditIndex !== index) {
-                this.saveEditPanel(this.currentEditIndex);
-            }
-            // Stop propagation to prevent closing when clicking on this row's edit panel
-            e.stopPropagation();
-        });
-        
         // Add event listeners to action buttons
-        const editBtn = row.querySelector('.btn-edit');
-        const moveUpBtn = row.querySelector('.btn-move-up');
-        const moveDownBtn = row.querySelector('.btn-move-down');
         const deleteBtn = row.querySelector('.btn-delete');
         
-        editBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.openEditPanel(index);
-        });
-        moveUpBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.moveLineItem(index, index - 1);
-        });
-        moveDownBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.moveLineItem(index, index + 1);
-        });
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             this.removeLineItem(index);
         });
         
-        // Disable move buttons at edges
-        if (index === 0) moveUpBtn.disabled = true;
-        if (index === this.lineItems.length - 1) moveDownBtn.disabled = true;
-        
-        return element;
+        return row;
+    }
+    
+    renderLineItemRow(item, index, subtotal, lineTotal) {
+        return `
+            <div class="line-item-row line-items-grid" data-line-id="${item.id}" data-index="${index}">
+                <div class="line-items-col-name">
+                    <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
+                    ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
+                </div>
+                <div class="line-items-col-qty">
+                    <input type="number" class="line-qty-input" value="${item.quantity || 1}" step="0.01" min="0.01" />
+                </div>
+                <div class="line-items-col-type">
+                    <select class="line-unit-input">
+                        <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Hours</option>
+                        <option value="pieces" ${item.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
+                        <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
+                        <option value="meters" ${item.unit === 'meters' ? 'selected' : ''}>Meters</option>
+                        <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
+                        <option value="liters" ${item.unit === 'liters' ? 'selected' : ''}>Liters</option>
+                        <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Days</option>
+                        <option value="each" ${item.unit === 'each' ? 'selected' : ''}>Each</option>
+                    </select>
+                </div>
+                <div class="line-items-col-price">
+                    <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
+                </div>
+                <div class="line-items-col-discount">
+                    <input type="number" class="line-discount-input" value="${item.discount || 0}" min="0" max="100" step="0.01" placeholder="0" />
+                </div>
+                <div class="line-items-col-total">
+                    <div class="line-total-display">
+                        <div class="total-ex-vat">${this.formatCurrency(subtotal)}</div>
+                        <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
+                    </div>
+                    <button type="button" class="btn-delete" title="Delete line item" style="margin-left: 8px; background: none; border: none; color: #dc3545; cursor: pointer;">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+    
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
     
          getUnitLabel(unit) {
@@ -1123,7 +1126,7 @@ class QuoteDetailPage {
              this.currentEditPanel = null;
              this.currentEditIndex = null;
          }
-     }
+    }
     
     updateLineItem(index, field, value) {
         if (this.lineItems[index]) {

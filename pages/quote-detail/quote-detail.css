@@ -51,6 +51,18 @@
     align-items: center;
 }
 
+#edit-mode-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+#preview-mode-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
 /* ========================================
    FORM LAYOUTS
    ======================================== */

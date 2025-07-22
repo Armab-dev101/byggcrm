@@ -628,39 +628,6 @@
     overflow: hidden;
 }
 
-.edit-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 12px;
-    background: var(--table-hover-bg);
-    border-bottom: 1px solid var(--border-light);
-}
-
-.edit-panel-header h4 {
-    margin: 0;
-    color: var(--text-white);
-    font-size: 0.85rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.btn-close-panel {
-    background: transparent;
-    border: none;
-    color: var(--text-gray);
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
-    transition: color 0.2s ease;
-}
-
-.btn-close-panel:hover {
-    color: var(--text-white);
-}
-
 .edit-panel-content {
     padding: 12px;
 }
@@ -684,11 +651,11 @@
 }
 
 .edit-field label {
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-gray);
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.5px;
 }
 
 /* Input Styling */
@@ -704,24 +671,24 @@
 .markup-unit,
 .percent-symbol {
     position: absolute;
-    right: 8px;
+    right: 10px;
     color: var(--text-gray);
-    font-size: 0.75rem;
+    font-size: 0.85rem;
     pointer-events: none;
 }
 
 .currency-input input,
 .markup-input input,
 .percent-input input {
-    padding: 6px 30px 6px 8px;
-    font-size: 0.85rem;
+    padding: 8px 35px 8px 10px;
+    font-size: 0.9rem;
 }
 
 .edit-field input,
 .edit-field select,
 .edit-field textarea {
-    padding: 6px 8px;
-    font-size: 0.85rem;
+    padding: 8px 10px;
+    font-size: 0.9rem;
     border: 1px solid var(--border-light);
     border-radius: 4px;
     background: var(--section-bg);
@@ -733,77 +700,7 @@
     min-height: 60px;
 }
 
-/* Calculation Preview */
-.calculation-preview {
-    background: var(--section-bg);
-    border: 1px solid var(--border-light);
-    border-radius: 4px;
-    padding: 8px;
-    margin-bottom: 12px;
-}
 
-.calculation-preview h5 {
-    margin: 0 0 6px 0;
-    color: var(--text-white);
-    font-size: 0.75rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.calc-grid {
-    display: grid;
-    gap: 2px;
-}
-
-.calc-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 2px 0;
-    font-size: 0.75rem;
-}
-
-.calc-row span:first-child {
-    color: var(--text-gray);
-}
-
-.calc-value {
-    color: var(--text-white);
-    font-weight: 500;
-    font-family: 'SF Mono', Monaco, monospace;
-}
-
-.calc-row.calc-result {
-    border-top: 1px solid var(--border-light);
-    padding-top: 4px;
-    margin-top: 2px;
-}
-
-.calc-row.calc-result .calc-value {
-    color: var(--light-purple);
-    font-weight: 600;
-}
-
-.calc-row.calc-final {
-    border-top: 1px solid var(--border-light);
-    border-bottom: 1px solid var(--border-light);
-    padding: 4px 0;
-    margin-top: 4px;
-    background: var(--table-hover-bg);
-    margin-left: -4px;
-    margin-right: -4px;
-    padding-left: 4px;
-    padding-right: 4px;
-    border-radius: 2px;
-}
-
-.calc-row.calc-final .calc-value {
-    color: #22c55e;
-    font-weight: 700;
-    font-size: 0.8rem;
-}
 
 /* Edit Panel Actions */
 .edit-panel-actions {

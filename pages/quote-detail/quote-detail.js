@@ -760,13 +760,13 @@ class QuoteDetailPage {
             name: productData?.name || '',
             description: productData?.description || '',
             quantity: 1,
-            unit: 'stk',
+            unit: productData?.unit || 'hours',
+            costPrice: productData?.cost_price || 0,
+            markupType: productData?.markup_type || 'percent',
+            markupValue: productData?.markup_value || productData?.markup_percentage || 25,
             unitPrice: productData ? this.calculateSellingPrice(productData) : 0,
             discount: 0,
-            vatRate: this.defaultVatRate,
-            costPrice: productData?.cost_price || 0,
-            markupType: 'percent',
-            markupValue: productData?.markup_percentage || 25
+            vatRate: productData?.vat_rate || this.defaultVatRate
         };
         
         this.lineItems.push(newItem);
@@ -805,65 +805,233 @@ class QuoteDetailPage {
         if (emptyState) emptyState.style.display = 'none';
         if (summary) summary.style.display = 'flex';
         
-        container.innerHTML = this.lineItems.map((item, index) => `
-            <div class="line-items-table-row">
-                <div class="line-col-name">
-                    <div class="line-item-name-editable" onclick="window.quoteDetailPage.editLineItemName(${index})">
-                        ${item.name || 'Click to add item name'}
-                    </div>
-                </div>
-                <div class="line-col-qty">
-                    <div class="qty-unit-compact">
-                        <input type="number" min="1" placeholder="Qty" value="${item.quantity}" 
-                               class="line-item-input qty-input-compact" 
-                               onchange="window.quoteDetailPage.updateLineItem(${index}, 'quantity', parseFloat(this.value))">
-                        <select class="line-item-select unit-select-compact" 
-                                onchange="window.quoteDetailPage.updateLineItem(${index}, 'unit', this.value)">
-                            <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>stk</option>
-                            <option value="timer" ${item.unit === 'timer' ? 'selected' : ''}>timer</option>
-                            <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
-                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="line-col-price">
-                    <div class="price-input-compact">
-                        <input type="number" min="0" step="0.01" placeholder="0.00" value="${item.unitPrice}" 
-                               class="line-item-input" onchange="window.quoteDetailPage.updateLineItem(${index}, 'unitPrice', parseFloat(this.value))">
-                        <span class="currency-suffix-compact">${this.currentCurrency}</span>
-                    </div>
-                </div>
-                <div class="line-col-discount">
-                    <div class="discount-input-compact">
-                        <input type="number" min="0" step="0.01" placeholder="0" value="${item.discount}" 
-                               class="line-item-input" onchange="window.quoteDetailPage.updateLineItem(${index}, 'discount', parseFloat(this.value))">
-                        <span class="percent-suffix-compact">%</span>
-                    </div>
-                </div>
-                <div class="line-col-total">
-                    <div class="line-item-total">${this.formatCurrency(this.calculateLineTotal(item))}</div>
-                </div>
-                <div class="line-col-actions">
-                    <div class="line-item-actions-compact">
-                        <button type="button" class="line-action-btn" onclick="window.quoteDetailPage.editLineItemSettings(${index})" title="Edit item">
-                            <i class="fas fa-cog"></i>
-                        </button>
-                        <button type="button" class="line-action-btn" onclick="window.quoteDetailPage.moveLineItem(${index}, ${index - 1})" 
-                                ${index === 0 ? 'disabled' : ''} title="Move up">
-                            <i class="fas fa-chevron-up"></i>
-                        </button>
-                        <button type="button" class="line-action-btn" onclick="window.quoteDetailPage.moveLineItem(${index}, ${index + 1})" 
-                                ${index === this.lineItems.length - 1 ? 'disabled' : ''} title="Move down">
-                            <i class="fas fa-chevron-down"></i>
-                        </button>
-                        <button type="button" class="line-action-btn delete-btn" onclick="window.quoteDetailPage.removeLineItem(${index})" title="Delete item">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        `).join('');
+        // Clear container
+        container.innerHTML = '';
+        
+        // Render each line item using template
+        this.lineItems.forEach((item, index) => {
+            const lineItemElement = this.createLineItemElement(item, index);
+            container.appendChild(lineItemElement);
+        });
     }
+    
+    createLineItemElement(item, index) {
+        const template = document.getElementById('line-item-row-template');
+        const element = template.content.cloneNode(true);
+        const row = element.querySelector('.line-item-row');
+        
+        // Set data attributes
+        row.setAttribute('data-line-id', item.id);
+        row.setAttribute('data-index', index);
+        
+        // Populate display values
+        row.querySelector('.line-name-display').textContent = item.name || 'Unnamed item';
+        row.querySelector('.line-description-display').textContent = item.description || '';
+        row.querySelector('.line-qty-display').textContent = item.quantity;
+        row.querySelector('.line-unit-display').textContent = this.getUnitLabel(item.unit);
+        row.querySelector('.line-price-display').textContent = this.formatCurrency(item.unitPrice);
+        row.querySelector('.line-discount-display').textContent = `${item.discount}%`;
+        
+        // Calculate and display totals
+        const subtotal = this.calculateSubtotal(item);
+        const lineTotal = this.calculateLineTotal(item);
+        row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
+        row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
+        
+        // Add event listeners to action buttons
+        const editBtn = row.querySelector('.btn-edit');
+        const moveUpBtn = row.querySelector('.btn-move-up');
+        const moveDownBtn = row.querySelector('.btn-move-down');
+        const deleteBtn = row.querySelector('.btn-delete');
+        
+        editBtn.addEventListener('click', () => this.openEditPanel(index));
+        moveUpBtn.addEventListener('click', () => this.moveLineItem(index, index - 1));
+        moveDownBtn.addEventListener('click', () => this.moveLineItem(index, index + 1));
+        deleteBtn.addEventListener('click', () => this.removeLineItem(index));
+        
+        // Disable move buttons at edges
+        if (index === 0) moveUpBtn.disabled = true;
+        if (index === this.lineItems.length - 1) moveDownBtn.disabled = true;
+        
+        return element;
+    }
+    
+         getUnitLabel(unit) {
+         const unitLabels = {
+             'hours': 'Hours',
+             'pieces': 'Pieces', 
+             'm2': 'Square Meters',
+             'meters': 'Meters',
+             'kg': 'Kilograms',
+             'liters': 'Liters',
+             'days': 'Days',
+             'each': 'Each',
+             'stk': 'Pieces',
+             'timer': 'Hours'
+         };
+         return unitLabels[unit] || unit;
+     }
+     
+     openEditPanel(index) {
+         // Close any existing edit panel
+         this.closeEditPanel();
+         
+         const item = this.lineItems[index];
+         const container = document.getElementById('line-item-edit-panels');
+         
+         // Create edit panel from template
+         const template = document.getElementById('line-item-edit-template');
+         const panelElement = template.content.cloneNode(true);
+         const panel = panelElement.querySelector('.line-item-edit-panel');
+         
+         // Set data attributes
+         panel.setAttribute('data-line-id', item.id);
+         panel.setAttribute('data-index', index);
+         
+         // Populate form fields
+         panel.querySelector('.edit-name').value = item.name || '';
+         panel.querySelector('.edit-description').value = item.description || '';
+         panel.querySelector('.edit-quantity').value = item.quantity || 1;
+         panel.querySelector('.edit-unit-type').value = item.unit || 'hours';
+         panel.querySelector('.edit-cost-price').value = item.costPrice || 0;
+         panel.querySelector('.edit-markup-type').value = item.markupType || 'percent';
+         panel.querySelector('.edit-markup-value').value = item.markupValue || 25;
+         panel.querySelector('.edit-vat-rate').value = item.vatRate || 25;
+         
+         // Update currency symbols
+         panel.querySelector('.currency-symbol').textContent = this.currentCurrency;
+         
+         // Update markup unit based on type
+         this.updateMarkupUnit(panel, item.markupType);
+         
+         // Add event listeners
+         this.addEditPanelListeners(panel, index);
+         
+         // Show panel with animation
+         container.appendChild(panelElement);
+         panel.style.display = 'block';
+         
+         // Store reference
+         this.currentEditPanel = panel;
+         this.currentEditIndex = index;
+         
+         // Update calculations
+         this.updateEditPanelCalculations(panel, index);
+     }
+     
+     addEditPanelListeners(panel, index) {
+         // Close button
+         panel.querySelector('.btn-close-panel').addEventListener('click', () => {
+             this.closeEditPanel();
+         });
+         
+         // Cancel button
+         panel.querySelector('[data-action="cancel"]').addEventListener('click', () => {
+             this.closeEditPanel();
+         });
+         
+         // Save button
+         panel.querySelector('[data-action="save"]').addEventListener('click', () => {
+             this.saveEditPanel(index);
+         });
+         
+         // Markup type change
+         panel.querySelector('.edit-markup-type').addEventListener('change', (e) => {
+             this.updateMarkupUnit(panel, e.target.value);
+             this.updateEditPanelCalculations(panel, index);
+         });
+         
+         // Real-time calculation updates
+         const calcFields = ['.edit-cost-price', '.edit-markup-value', '.edit-quantity', '.edit-vat-rate'];
+         calcFields.forEach(selector => {
+             const field = panel.querySelector(selector);
+             if (field) {
+                 field.addEventListener('input', () => {
+                     this.updateEditPanelCalculations(panel, index);
+                 });
+             }
+         });
+     }
+     
+     updateMarkupUnit(panel, markupType) {
+         const markupUnit = panel.querySelector('.markup-unit');
+         if (markupUnit) {
+             markupUnit.textContent = markupType === 'percent' ? '%' : this.currentCurrency;
+         }
+     }
+     
+     updateEditPanelCalculations(panel, index) {
+         const costPrice = parseFloat(panel.querySelector('.edit-cost-price').value) || 0;
+         const markupType = panel.querySelector('.edit-markup-type').value;
+         const markupValue = parseFloat(panel.querySelector('.edit-markup-value').value) || 0;
+         const quantity = parseFloat(panel.querySelector('.edit-quantity').value) || 0;
+         const vatRate = parseFloat(panel.querySelector('.edit-vat-rate').value) || 0;
+         
+         // Calculate unit price
+         let unitPrice;
+         if (markupType === 'percent') {
+             unitPrice = costPrice * (1 + markupValue / 100);
+         } else {
+             unitPrice = costPrice + markupValue;
+         }
+         
+         // Calculate line totals
+         const lineTotalExVat = unitPrice * quantity;
+         const vatAmount = lineTotalExVat * (vatRate / 100);
+         const lineTotalIncVat = lineTotalExVat + vatAmount;
+         
+         // Update calculation preview
+         panel.querySelector('.calc-cost-price').textContent = this.formatCurrency(costPrice);
+         panel.querySelector('.calc-markup').textContent = markupType === 'percent' 
+             ? `+${markupValue}%` 
+             : `+${this.formatCurrency(markupValue)}`;
+         panel.querySelector('.calc-unit-price').textContent = this.formatCurrency(unitPrice);
+         panel.querySelector('.calc-quantity').textContent = `× ${quantity}`;
+         panel.querySelector('.calc-line-total-ex').textContent = this.formatCurrency(lineTotalExVat);
+         panel.querySelector('.calc-vat-amount').textContent = `+${this.formatCurrency(vatAmount)}`;
+         panel.querySelector('.calc-line-total-inc').textContent = this.formatCurrency(lineTotalIncVat);
+     }
+     
+     saveEditPanel(index) {
+         const panel = this.currentEditPanel;
+         if (!panel) return;
+         
+         // Extract values from form
+         const updatedItem = {
+             ...this.lineItems[index],
+             name: panel.querySelector('.edit-name').value,
+             description: panel.querySelector('.edit-description').value,
+             quantity: parseFloat(panel.querySelector('.edit-quantity').value) || 1,
+             unit: panel.querySelector('.edit-unit-type').value,
+             costPrice: parseFloat(panel.querySelector('.edit-cost-price').value) || 0,
+             markupType: panel.querySelector('.edit-markup-type').value,
+             markupValue: parseFloat(panel.querySelector('.edit-markup-value').value) || 0,
+             vatRate: parseFloat(panel.querySelector('.edit-vat-rate').value) || 25
+         };
+         
+         // Calculate unit price based on markup
+         if (updatedItem.markupType === 'percent') {
+             updatedItem.unitPrice = updatedItem.costPrice * (1 + updatedItem.markupValue / 100);
+         } else {
+             updatedItem.unitPrice = updatedItem.costPrice + updatedItem.markupValue;
+         }
+         
+         // Update the line item
+         this.lineItems[index] = updatedItem;
+         
+         // Close panel and refresh display
+         this.closeEditPanel();
+         this.renderLineItems();
+         this.updateSummary();
+     }
+     
+     closeEditPanel() {
+         if (this.currentEditPanel) {
+             this.currentEditPanel.remove();
+             this.currentEditPanel = null;
+             this.currentEditIndex = null;
+         }
+     }
     
     updateLineItem(index, field, value) {
         if (this.lineItems[index]) {
@@ -896,9 +1064,14 @@ class QuoteDetailPage {
         if (!product.cost_price) return product.selling_price || 0;
         
         const costPrice = parseFloat(product.cost_price);
-        const markupPercentage = parseFloat(product.markup_percentage) || 25;
+        const markupType = product.markup_type || 'percent';
+        const markupValue = parseFloat(product.markup_value) || parseFloat(product.markup_percentage) || 25;
         
-        return costPrice * (1 + markupPercentage / 100);
+        if (markupType === 'percent') {
+            return costPrice * (1 + markupValue / 100);
+        } else {
+            return costPrice + markupValue;
+        }
     }
     
     toggleProductSelector() {

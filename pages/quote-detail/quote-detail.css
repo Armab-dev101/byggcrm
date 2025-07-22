@@ -712,16 +712,11 @@
     grid-column: span 2;
 }
 
-.description-label {
-    margin-top: 8px;
-    font-size: 0.75rem !important;
-    color: var(--text-gray) !important;
-}
-
 .edit-description {
     font-size: 0.8rem;
     color: var(--text-gray);
     min-height: 50px;
+    margin-top: 4px;
 }
 
 

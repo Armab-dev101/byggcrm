@@ -261,8 +261,10 @@
                                 <div class="line-items-table-container">
                                     <!-- Table Header -->
                                     <div class="line-items-table-header">
-                                        <div class="line-col-name">Item Name</div>
-                                        <div class="line-col-qty">Qty/Unit</div>
+                                        <div class="line-col-name">Name</div>
+                                        <div class="line-col-description">Description</div>
+                                        <div class="line-col-qty">Qty</div>
+                                        <div class="line-col-unit-type">Unit Type</div>
                                         <div class="line-col-price">Price</div>
                                         <div class="line-col-discount">Discount</div>
                                         <div class="line-col-total">Total</div>
@@ -272,6 +274,11 @@
                                     <!-- Table Body -->
                                     <div class="line-items-table-body" id="line-items-body">
                                         <!-- Line items will be populated by JS -->
+                                    </div>
+                                    
+                                    <!-- Edit Panel Container (for expandable line item editing) -->
+                                    <div id="line-item-edit-panels">
+                                        <!-- Edit panels will be inserted here by JS -->
                                     </div>
                                 </div>
                                 
@@ -284,6 +291,188 @@
                                         <i class="fas fa-plus"></i> Add First Item
                                     </button>
                                 </div>
+                                
+                                <!-- Line Item Edit Panel Template (Hidden) -->
+                                <template id="line-item-edit-template">
+                                    <div class="line-item-edit-panel" data-line-id="" style="display: none;">
+                                        <div class="edit-panel-header">
+                                            <h4><i class="fas fa-edit"></i> Edit Line Item Details</h4>
+                                            <button type="button" class="btn-close-panel" data-action="collapse">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        <div class="edit-panel-content">
+                                            <div class="edit-grid">
+                                                <!-- Name -->
+                                                <div class="edit-field">
+                                                    <label for="edit-name">Name</label>
+                                                    <input type="text" class="input edit-name" placeholder="Item name" />
+                                                </div>
+                                                
+                                                <!-- Unit Type -->
+                                                <div class="edit-field">
+                                                    <label for="edit-unit-type">Unit Type</label>
+                                                    <select class="input edit-unit-type">
+                                                        <option value="hours">Hours</option>
+                                                        <option value="pieces">Pieces</option>
+                                                        <option value="m2">Square Meters</option>
+                                                        <option value="meters">Meters</option>
+                                                        <option value="kg">Kilograms</option>
+                                                        <option value="liters">Liters</option>
+                                                        <option value="days">Days</option>
+                                                        <option value="each">Each</option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <!-- Quantity -->
+                                                <div class="edit-field">
+                                                    <label for="edit-quantity">Quantity</label>
+                                                    <input type="number" class="input edit-quantity" step="0.01" min="0.01" />
+                                                </div>
+                                                
+                                                <!-- Cost Price -->
+                                                <div class="edit-field">
+                                                    <label for="edit-cost-price">Cost Price</label>
+                                                    <div class="currency-input">
+                                                        <input type="number" class="input edit-cost-price" step="0.01" min="0" />
+                                                        <span class="currency-symbol">NOK</span>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Description -->
+                                                <div class="edit-field edit-field-wide">
+                                                    <label for="edit-description">Description</label>
+                                                    <textarea class="input edit-description" rows="2" placeholder="Item description"></textarea>
+                                                </div>
+                                                
+                                                <!-- Markup Type -->
+                                                <div class="edit-field">
+                                                    <label for="edit-markup-type">Markup Type</label>
+                                                    <select class="input edit-markup-type">
+                                                        <option value="percent">Percentage (%)</option>
+                                                        <option value="fixed">Fixed Amount</option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <!-- Markup Value -->
+                                                <div class="edit-field">
+                                                    <label for="edit-markup-value">Markup Value</label>
+                                                    <div class="markup-input">
+                                                        <input type="number" class="input edit-markup-value" step="0.01" min="0" />
+                                                        <span class="markup-unit">%</span>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- VAT Rate -->
+                                                <div class="edit-field">
+                                                    <label for="edit-vat-rate">VAT Rate</label>
+                                                    <div class="percent-input">
+                                                        <input type="number" class="input edit-vat-rate" step="0.01" min="0" max="100" value="25" />
+                                                        <span class="percent-symbol">%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Live Calculation Preview -->
+                                            <div class="calculation-preview">
+                                                <h5><i class="fas fa-calculator"></i> Live Calculation</h5>
+                                                <div class="calc-grid">
+                                                    <div class="calc-row">
+                                                        <span>Cost Price:</span>
+                                                        <span class="calc-value calc-cost-price">0.00 NOK</span>
+                                                    </div>
+                                                    <div class="calc-row">
+                                                        <span>Markup:</span>
+                                                        <span class="calc-value calc-markup">+0.00 NOK</span>
+                                                    </div>
+                                                    <div class="calc-row calc-result">
+                                                        <span>Unit Price:</span>
+                                                        <span class="calc-value calc-unit-price">0.00 NOK</span>
+                                                    </div>
+                                                    <div class="calc-row">
+                                                        <span>Quantity:</span>
+                                                        <span class="calc-value calc-quantity">× 0</span>
+                                                    </div>
+                                                    <div class="calc-row">
+                                                        <span>Line Total (ex VAT):</span>
+                                                        <span class="calc-value calc-line-total-ex">0.00 NOK</span>
+                                                    </div>
+                                                    <div class="calc-row">
+                                                        <span>VAT:</span>
+                                                        <span class="calc-value calc-vat-amount">+0.00 NOK</span>
+                                                    </div>
+                                                    <div class="calc-row calc-final">
+                                                        <span>Line Total (inc VAT):</span>
+                                                        <span class="calc-value calc-line-total-inc">0.00 NOK</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Action Buttons -->
+                                            <div class="edit-panel-actions">
+                                                <button type="button" class="btn btn-light" data-action="cancel">
+                                                    <i class="fas fa-times"></i> Cancel
+                                                </button>
+                                                <button type="button" class="btn btn-primary" data-action="save">
+                                                    <i class="fas fa-save"></i> Save Changes
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                
+                                <!-- Line Item Row Template (Hidden) -->
+                                <template id="line-item-row-template">
+                                    <div class="line-item-row" data-line-id="">
+                                        <div class="line-col-name">
+                                            <span class="line-name-display"></span>
+                                        </div>
+                                        
+                                        <div class="line-col-description">
+                                            <span class="line-description-display"></span>
+                                        </div>
+                                        
+                                        <div class="line-col-qty">
+                                            <span class="line-qty-display"></span>
+                                        </div>
+                                        
+                                        <div class="line-col-unit-type">
+                                            <span class="line-unit-display"></span>
+                                        </div>
+                                        
+                                        <div class="line-col-price">
+                                            <span class="line-price-display"></span>
+                                            <i class="fas fa-calculator calculated-indicator" title="Auto-calculated from cost + markup"></i>
+                                        </div>
+                                        
+                                        <div class="line-col-discount">
+                                            <span class="line-discount-display">0%</span>
+                                        </div>
+                                        
+                                        <div class="line-col-total">
+                                            <div class="line-total-display">
+                                                <div class="total-ex-vat"></div>
+                                                <div class="total-inc-vat"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="line-col-actions">
+                                            <button type="button" class="btn-icon btn-edit" title="Edit details" data-action="expand">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn-icon btn-move-up" title="Move up" data-action="move-up">
+                                                <i class="fas fa-arrow-up"></i>
+                                            </button>
+                                            <button type="button" class="btn-icon btn-move-down" title="Move down" data-action="move-down">
+                                                <i class="fas fa-arrow-down"></i>
+                                            </button>
+                                            <button type="button" class="btn-icon btn-delete" title="Delete" data-action="delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
                                 
                                 <!-- Line Items Summary -->
                                 <div id="line-items-summary" class="line-items-summary-row" style="display: none;">

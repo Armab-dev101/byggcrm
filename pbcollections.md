@@ -2,7 +2,7 @@
 
 Dette dokumentet viser strukturen for alle collections i ByggCRM PocketBase databasen.
 
-**Sist oppdatert:** Basert på PocketBase Admin screenshots, alle felter og constraints verifisert.
+**Sist oppdatert:** December 2024 - Inkluderar uppdaterade line items struktur och unit types.
 
 ## 🔐 Auth Collections
 
@@ -115,6 +115,7 @@ Fields:
 ├── id (Text) - Auto-generert, Nonempty
 ├── name (Text) - Nonempty
 ├── description (Text)
+├── unit_type (Select) - hours, pieces, m2, meters, kg, liters, days, each [Single]
 ├── cost_price (Number)
 ├── markup_type (Select) - percent, fixed [Single, Nonempty]
 ├── markup_value (Number)
@@ -148,6 +149,52 @@ Fields:
 ├── author (Relation) → users [Single, Nonempty]
 ├── created (Date) - Create
 └── updated (Date) - Create/Update
+```
+
+---
+
+## 📊 JSON Data Structures
+
+### line_items (i quotes collection)
+**Struktur för line items i tilbud**
+```json
+[
+  {
+    "id": "uuid-123",
+    "product_id": "prod_456", // null om custom item
+    "name": "Labor - Bathroom Renovation",
+    "description": "Complete bathroom renovation including tiling",
+    "quantity": 2.0,
+    "unit": "hours", // Se unit_types nedan
+    "cost_price": 100.00,
+    "markup_type": "percent", // eller "fixed"
+    "markup_value": 25.00,
+    "unit_price": 125.00, // Beräknat från cost_price + markup
+    "discount": 0.0, // Prosent rabatt
+    "vat_rate": 25.0,
+    "currency": "NOK",
+    "line_total_ex_vat": 250.00, // quantity × unit_price × (1 - discount/100)
+    "vat_amount": 62.50, // line_total_ex_vat × (vat_rate/100)
+    "line_total_inc_vat": 312.50, // line_total_ex_vat + vat_amount
+    "is_custom": false, // true om ikke fra product catalog
+    "margin_percent": 25.0 // För analytics
+  }
+]
+```
+
+### unit_types (Tillgängliga enhetstyper)
+**Standard enheter för produkter och line items**
+```
+Value     | Label
+----------|------------------
+hours     | Hours
+pieces    | Pieces
+m2        | Square Meters
+meters    | Meters
+kg        | Kilograms
+liters    | Liters
+days      | Days
+each      | Each
 ```
 
 ---

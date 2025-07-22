@@ -591,6 +591,15 @@ app.get('/quote-preview/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
 });
 
+// Playground routes (hidden from main navigation)
+app.get('/playground', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/playground/playground.html'));
+});
+
+app.get('/playground/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/playground/playground.html'));
+});
+
 // Serve the main application
 app.get('*', (req, res) => {
     // If it's an API request, return 404

@@ -609,6 +609,55 @@ tr:hover td {
 [data-theme="light"] .btn-dark:hover i,
 [data-theme="light"] .btn-light:hover i {
   color: #FFFFFF !important;
+}
+
+/* ========================================
+   ACTION BUTTONS (used across multiple pages)
+   ======================================== */
+.btn-action {
+    background: transparent;
+    border: 1px solid var(--border-light);
+    color: var(--text-gray);
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-action:hover {
+    background: var(--dark-purple);
+    color: var(--text-white);
+    border-color: var(--dark-purple);
+}
+
+.btn-action.danger:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+/* Light mode overrides for action buttons */
+[data-theme="light"] .btn-action {
+    color: #741C47;
+}
+
+[data-theme="light"] .btn-action:hover {
+    background: #741C47;
+    color: #fff;
+    border-color: #741C47;
+}
+
+[data-theme="light"] .btn-action.danger {
+    color: #d32f2f;
+}
+
+[data-theme="light"] .btn-action.danger:hover {
+    background: #d32f2f;
+    color: #fff;
+    border-color: #d32f2f;
 } 
 
 /* ========================================
@@ -716,4 +765,107 @@ tr:hover td {
 
 [data-theme="light"] .toast-message {
     color: #6b7280;
+}
+
+/* ========================================
+   UTILITY CLASSES FOR STEG 2 CLEANUP
+   ======================================== */
+
+/* Error State Utilities */
+.error-container {
+    text-align: center;
+    padding: 32px;
+}
+
+.error-icon {
+    font-size: 3rem;
+    color: #f59e0b;
+    margin-bottom: 16px;
+    display: block;
+}
+
+/* Stats Display Utilities */
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-white);
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-gray);
+    font-weight: 500;
+}
+
+/* Chart Subtitle Utility */
+.chart-subtitle {
+    margin-top: 0;
+    margin-bottom: 32px;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+/* ========================================
+   ADDITIONAL UTILITY CLASSES
+   ======================================== */
+
+/* Color Utilities */
+.text-green {
+    color: #22c55e !important;
+}
+
+.text-blue {
+    color: #3b82f6 !important;
+}
+
+.text-orange {
+    color: #f59e0b !important;
+}
+
+/* Font Size Utilities */
+.fs-0-7 { font-size: 0.7rem; }
+.fs-0-75 { font-size: 0.75rem; }
+.fs-0-8 { font-size: 0.8rem; }
+.fs-0-85 { font-size: 0.85rem; }
+.fs-0-9 { font-size: 0.9rem; }
+.fs-1-15 { font-size: 1.15rem; }
+.fs-1-25 { font-size: 1.25rem; }
+.fs-1-5 { font-size: 1.5rem; }
+
+/* Additional Margin Utilities */
+.mb-12 { margin-bottom: 12px; }
+
+/* Display Utilities */
+.hidden {
+    display: none !important;
+}
+
+/* Empty State Utility */
+.empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-gray);
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    color: var(--light-purple);
+    opacity: 0.5;
+}
+
+.empty-state h3 {
+    font-size: 1.25rem;
+    margin: 16px 0 8px;
+    color: var(--text-white);
+}
+
+.empty-state h4 {
+    margin-bottom: 8px;
+    color: var(--text-white);
+}
+
+.empty-state p {
+    margin-bottom: 16px;
 } 

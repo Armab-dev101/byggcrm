@@ -526,43 +526,9 @@
     color: #9ca3af;
 }
 
-/* Empty State */
-.empty-state {
-    text-align: center;
-    padding: 48px 24px;
-}
+/* .empty-state styles moved to shared/css/components.css */
 
-.empty-state h3 {
-    font-size: 1.25rem;
-    margin: 16px 0 8px;
-}
-
-.empty-state i {
-    color: var(--text-gray);
-    font-size: 3rem;
-    margin-bottom: 16px;
-}
-
-/* Utility Classes */
-.fs-0-85 { font-size: 0.85rem; }
-.fs-0-9 { font-size: 0.9rem; }
-.fs-1-15 { font-size: 1.15rem; }
-.fs-1-5 { font-size: 1.5rem; }
-.text-gray { color: var(--text-gray); }
-.text-green { color: #22c55e; }
-.text-blue { color: #3b82f6; }
-.text-orange { color: #f59e0b; }
-.mb-8 { margin-bottom: 8px; }
-.mb-12 { margin-bottom: 12px; }
-.mb-16 { margin-bottom: 16px; }
-.mb-24 { margin-bottom: 24px; }
-.mt-16 { margin-top: 16px; }
-.mt-24 { margin-top: 24px; }
-.gap-8 { gap: 8px; }
-.gap-16 { gap: 16px; }
-.flex { display: flex; }
-.container-center { margin: 0 auto; }
-.p-8-8 { padding: 8px; }
+/* All utility classes moved to shared/css/components.css and shared/css/global.css */
 
 /* Responsive */
 @media (max-width: 768px) {

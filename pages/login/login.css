@@ -68,16 +68,7 @@
     font-size: 0.9rem;
 }
 
-.error-message {
-    background: rgba(220, 38, 38, 0.1);
-    border: 1px solid #dc2626;
-    color: #dc2626;
-    padding: 12px;
-    border-radius: var(--border-radius);
-    margin-top: 16px;
-    font-size: 0.9rem;
-    text-align: center;
-}
+/* .error-message styles exist as .alert-error in shared/css/components.css */
 
 .login-footer {
     text-align: center;

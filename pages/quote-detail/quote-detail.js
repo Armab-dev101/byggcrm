@@ -29,6 +29,11 @@ class QuoteDetailPage {
         // VAT rate (can be made configurable later)
         this.defaultVatRate = 25;
         
+        // Auto-save settings
+        this.autoSaveTimeout = null;
+        this.autoSaveDelay = 1000; // 1 second delay
+        this.hasUnsavedChanges = false;
+        
         // DOM elements
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
@@ -174,15 +179,9 @@ class QuoteDetailPage {
     }
     
     initEventListeners() {
-        // Header action buttons (preview buttons handled in initPreviewFunctionality)
-        document.getElementById('save-draft-btn')?.addEventListener('click', () => this.saveQuote(false));
-        document.getElementById('save-send-btn')?.addEventListener('click', () => this.saveQuote(true));
-        document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
-        
-        // Footer action buttons (preview buttons handled in initPreviewFunctionality)
-        document.getElementById('cancel-btn')?.addEventListener('click', () => this.cancelQuote());
-        document.getElementById('save-draft-btn-2')?.addEventListener('click', () => this.saveQuote(false));
-        document.getElementById('save-send-btn-2')?.addEventListener('click', () => this.saveQuote(true));
+        // Header and footer send quote buttons
+        document.getElementById('send-quote-btn-header')?.addEventListener('click', () => this.saveQuote(true));
+        document.getElementById('send-quote-btn-footer')?.addEventListener('click', () => this.saveQuote(true));
         
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
@@ -229,6 +228,52 @@ class QuoteDetailPage {
         
         // Edit client button
         document.getElementById('edit-client-btn')?.addEventListener('click', () => this.editSelectedClient());
+        
+        // Auto-save event listeners for all form inputs
+        this.initAutoSaveListeners();
+    }
+    
+    initAutoSaveListeners() {
+        // Main quote fields
+        this.jobTitleInput?.addEventListener('input', () => this.triggerAutoSave());
+        this.issueDateInput?.addEventListener('change', () => this.triggerAutoSave());
+        this.expiryDateInput?.addEventListener('change', () => this.triggerAutoSave());
+        this.currencySelect?.addEventListener('change', () => this.triggerAutoSave());
+        this.customerSelect?.addEventListener('change', () => this.triggerAutoSave());
+        
+        // Rich editors - these will be handled in their own update methods
+        // Project description and terms & conditions auto-save handled in updateEditorContent
+        
+        // Currency and expiry time changes
+        this.currencySelect?.addEventListener('change', () => this.triggerAutoSave());
+        document.getElementById('expiryTime')?.addEventListener('change', () => this.triggerAutoSave());
+    }
+    
+    triggerAutoSave() {
+        this.hasUnsavedChanges = true;
+        
+        // Clear existing timeout
+        if (this.autoSaveTimeout) {
+            clearTimeout(this.autoSaveTimeout);
+        }
+        
+        // Set new timeout for auto-save
+        this.autoSaveTimeout = setTimeout(() => {
+            this.autoSave();
+        }, this.autoSaveDelay);
+    }
+    
+    async autoSave() {
+        if (!this.hasUnsavedChanges) return;
+        
+        try {
+            await this.saveQuote(false); // Save as draft
+            this.hasUnsavedChanges = false;
+            console.log('✅ Auto-saved successfully');
+        } catch (error) {
+            console.error('❌ Auto-save failed:', error);
+            // Don't show error messages for auto-save failures to avoid annoying users
+        }
     }
     
     initRichEditors() {
@@ -527,6 +572,9 @@ class QuoteDetailPage {
         } else if (editorId === 'termsConditions') {
             this.termsConditions = content;
         }
+        
+        // Trigger auto-save when editor content changes
+        this.triggerAutoSave();
     }
     
     async fetchClients() {
@@ -744,6 +792,9 @@ class QuoteDetailPage {
             this.selectedClient = null;
             if (clientInfo) clientInfo.style.display = 'none';
         }
+        
+        // Trigger auto-save when client changes
+        this.triggerAutoSave();
     }
     
     updateClientInfoDisplay(client) {
@@ -999,14 +1050,11 @@ class QuoteDetailPage {
                 
                 <!-- Actions -->
                 <div class="inline-edit-actions">
-                    <button class="btn btn-light" onclick="window.quoteDetailPage.cancelLineItemEdit()">
-                        <i class="fas fa-times"></i> Cancel
-                    </button>
                     <button class="btn btn-danger" onclick="window.quoteDetailPage.removeLineItem(${index})">
                         <i class="fas fa-trash"></i> Delete
                     </button>
-                    <button class="btn btn-dark" onclick="window.quoteDetailPage.saveLineItemEdit()">
-                        <i class="fas fa-save"></i> Save
+                    <button class="btn btn-light" onclick="window.quoteDetailPage.cancelLineItemEdit()">
+                        <i class="fas fa-times"></i> Close
                     </button>
                 </div>
             </div>
@@ -1067,8 +1115,27 @@ class QuoteDetailPage {
             this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
         }
         
+        // Auto-save the line item changes
+        this.autoSaveLineItem();
+        
         // Re-render to show updated values
         this.renderLineItems();
+    }
+    
+    autoSaveLineItem() {
+        if (this.editingLineItemIndex === null || !this.editableLineItem) return;
+        
+        // Calculate unit price from cost + markup
+        this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
+        
+        // Update the line item in the array
+        this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
+        
+        // Update summary
+        this.updateQuoteSummary();
+        
+        // Trigger auto-save of the entire quote
+        this.triggerAutoSave();
     }
     
     calculateUnitPrice(item) {
@@ -1266,6 +1333,9 @@ class QuoteDetailPage {
          
          // Update quote summary
          this.updateSummary();
+         
+         // Trigger auto-save
+         this.triggerAutoSave();
      }
      
      saveEditPanel(index) {
@@ -1471,6 +1541,9 @@ class QuoteDetailPage {
         this.currentCurrency = this.currencySelect.value;
         this.renderLineItems();
         this.updateSummary();
+        
+        // Trigger auto-save when currency changes
+        this.triggerAutoSave();
     }
     
     onExpiryTimeChange() {
@@ -1485,12 +1558,17 @@ class QuoteDetailPage {
         expiryDate.setDate(issueDate.getDate() + days);
         
         expiryDateInput.value = expiryDate.toISOString().split('T')[0];
+        
+        // Trigger auto-save when expiry time changes
+        this.triggerAutoSave();
     }
     
     updateQuoteTitle() {
         const title = this.jobTitleInput?.value || 'New Quote';
         document.getElementById('quote-title').textContent = title;
         this.updatePageTitle();
+        
+        // Auto-save is triggered by the input event listener, no need to call here
     }
     
     // File handling
@@ -2116,11 +2194,8 @@ class QuoteDetailPage {
                     </div>
                 </div>
                 <div class="inline-editor-actions">
-                    <button type="button" class="btn btn-success btn-sm" onclick="window.quoteDetailPage.saveInlineEdit(${index})">
-                        <i class="fas fa-save"></i> Save
-                    </button>
                     <button type="button" class="btn btn-light btn-sm" onclick="window.quoteDetailPage.cancelInlineEdit()">
-                        <i class="fas fa-times"></i> Cancel
+                        <i class="fas fa-times"></i> Close
                     </button>
                 </div>
             </div>
@@ -2138,6 +2213,40 @@ class QuoteDetailPage {
             const firstInput = inlineEditor.querySelector('input');
             if (firstInput) firstInput.focus();
         }, 100);
+        
+        // Add auto-save event listeners to all inputs
+        const inputs = inlineEditor.querySelectorAll('input, select, textarea');
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                // Auto-save inline changes
+                this.autoSaveInlineEdit(index);
+            });
+            input.addEventListener('change', () => {
+                // Auto-save inline changes
+                this.autoSaveInlineEdit(index);
+            });
+        });
+    }
+    
+    autoSaveInlineEdit(index) {
+        try {
+            // Update line item with current form data
+            this.lineItems[index].name = document.getElementById(`inline-name-${index}`)?.value || '';
+            this.lineItems[index].description = document.getElementById(`inline-description-${index}`)?.value || '';
+            this.lineItems[index].quantity = parseFloat(document.getElementById(`inline-quantity-${index}`)?.value) || 1;
+            this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`)?.value || '';
+            this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`)?.value) || 0;
+            this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`)?.value) || 0;
+            
+            // Update summary
+            this.updateSummary();
+            
+            // Trigger auto-save
+            this.triggerAutoSave();
+            
+        } catch (error) {
+            console.error('Error in auto-save inline edit:', error);
+        }
     }
     
     saveInlineEdit(index) {
@@ -2157,7 +2266,8 @@ class QuoteDetailPage {
             this.renderLineItems();
             this.updateSummary();
             
-            this.showSuccessMessage('Line item updated successfully!');
+            // Trigger auto-save
+            this.triggerAutoSave();
         } catch (error) {
             console.error('Error saving inline edit:', error);
             this.showError('Failed to save line item');

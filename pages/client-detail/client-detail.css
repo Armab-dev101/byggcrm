@@ -28,15 +28,7 @@
     gap: 12px;
 }
 
-.btn-action {
-    padding: 6px 14px;  /* Use standard compact padding */
-    font-size: 1rem;    /* Use standard font-size */
-    font-weight: 500;
-    border-radius: var(--border-radius);
-    transition: all 0.2s ease;
-    border: none;
-    cursor: pointer;
-}
+/* .btn-action styles moved to shared/css/components.css - using specific button classes here */
 
 .btn-call {
     background: var(--light-purple);

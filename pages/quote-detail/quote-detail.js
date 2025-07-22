@@ -20,6 +20,8 @@ class QuoteDetailPage {
         this.currentCurrency = 'NOK';
         this.selectedClient = null;
         this.isProductSelectorOpen = false;
+        this.editingLineItemIndex = null;
+        this.editableLineItem = null;
         
         // Available currencies
         this.availableCurrencies = ['NOK', 'USD', 'EUR'];
@@ -836,69 +838,232 @@ class QuoteDetailPage {
         
         container.innerHTML = this.renderLineItemRow(item, index, subtotal, lineTotal);
         
-        const row = container.firstElementChild;
-        
-        // Add event listeners to inputs for direct editing (only qty, unit, discount)
-        const qtyInput = row.querySelector('.line-qty-input');
-        const unitSelect = row.querySelector('.line-unit-input');
-        const discountInput = row.querySelector('.line-discount-input');
-        
-        // Real-time updates on input change
-        [qtyInput, unitSelect, discountInput].forEach(input => {
-            input.addEventListener('input', () => this.updateLineItemFromInput(row, index));
-            input.addEventListener('change', () => this.updateLineItemFromInput(row, index));
-        });
-        
-        // Add event listeners to action buttons
-        const deleteBtn = row.querySelector('.btn-delete');
-        
-        deleteBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.removeLineItem(index);
-        });
-        
-        return row;
+        return container.firstElementChild;
     }
     
     renderLineItemRow(item, index, subtotal, lineTotal) {
+        const isEditing = this.editingLineItemIndex === index;
+        
         return `
-            <div class="line-item-row line-items-grid" data-line-id="${item.id}" data-index="${index}">
-                <div class="line-items-col-name">
-                    <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
-                    ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
-                </div>
-                <div class="line-items-col-qty">
-                    <input type="number" class="line-qty-input" value="${item.quantity || 1}" step="0.01" min="0.01" />
-                </div>
-                <div class="line-items-col-type">
-                    <select class="line-unit-input">
-                        <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Hours</option>
-                        <option value="pieces" ${item.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
-                        <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
-                        <option value="meters" ${item.unit === 'meters' ? 'selected' : ''}>Meters</option>
-                        <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
-                        <option value="liters" ${item.unit === 'liters' ? 'selected' : ''}>Liters</option>
-                        <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Days</option>
-                        <option value="each" ${item.unit === 'each' ? 'selected' : ''}>Each</option>
-                    </select>
-                </div>
-                <div class="line-items-col-price">
-                    <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
-                </div>
-                <div class="line-items-col-discount">
-                    <input type="number" class="line-discount-input" value="${item.discount || 0}" min="0" max="100" step="0.01" placeholder="0" />
-                </div>
-                <div class="line-items-col-total">
-                    <div class="line-total-display">
-                        <div class="total-ex-vat">${this.formatCurrency(subtotal)}</div>
-                        <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
+            <div class="line-item-row ${isEditing ? 'editing' : ''}" data-line-id="${item.id}" data-index="${index}">
+                <div class="line-items-grid" onclick="window.quoteDetailPage.toggleLineItemEdit(${index})">
+                    <div class="line-items-col-name">
+                        <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
+                        ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
                     </div>
-                    <button type="button" class="btn-delete" title="Delete line item" style="margin-left: 8px; background: none; border: none; color: #dc3545; cursor: pointer;">
-                        <i class="fas fa-trash"></i>
+                    <div class="line-items-col-qty">
+                        <span class="line-qty-display">${item.quantity || 1}</span>
+                    </div>
+                    <div class="line-items-col-type">
+                        <span class="line-type-display">${this.getUnitLabel(item.unit || 'hours')}</span>
+                    </div>
+                    <div class="line-items-col-price">
+                        <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
+                    </div>
+                    <div class="line-items-col-discount">
+                        <span class="line-discount-display">${item.discount || 0}%</span>
+                    </div>
+                    <div class="line-items-col-total">
+                        <div class="line-total-display">
+                            <div class="total-ex-vat">${this.formatCurrency(subtotal)}</div>
+                            <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
+                        </div>
+                        <button type="button" class="btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});" style="margin-left: 8px; background: none; border: none; color: #dc3545; cursor: pointer;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                ${isEditing ? this.renderLineItemInlineEditForm(item, index) : ''}
+            </div>
+        `;
+    }
+    
+    renderLineItemInlineEditForm(item, index) {
+        return `
+            <div class="inline-edit-form">
+                <div class="inline-edit-grid">
+                    <div class="form-field">
+                        <label>Name</label>
+                        <input type="text" 
+                               value="${this.escapeHtml(item.name || '')}" 
+                               onchange="window.quoteDetailPage.updateEditableLineItem('name', this.value)"
+                               class="input"
+                               placeholder="Item name">
+                    </div>
+                    <div class="form-field">
+                        <label>Description</label>
+                        <input type="text" 
+                               value="${this.escapeHtml(item.description || '')}" 
+                               onchange="window.quoteDetailPage.updateEditableLineItem('description', this.value)"
+                               class="input"
+                               placeholder="Item description">
+                    </div>
+                    <div class="form-field">
+                        <label>Quantity</label>
+                        <input type="number" 
+                               value="${item.quantity || 1}" 
+                               onchange="window.quoteDetailPage.updateEditableLineItem('quantity', this.value)"
+                               class="input"
+                               step="0.01"
+                               min="0.01"
+                               placeholder="1">
+                    </div>
+                    <div class="form-field">
+                        <label>Unit Type</label>
+                        <select onchange="window.quoteDetailPage.updateEditableLineItem('unit', this.value)" class="input">
+                            <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Hours</option>
+                            <option value="pieces" ${item.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
+                            <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>Square Meters</option>
+                            <option value="meters" ${item.unit === 'meters' ? 'selected' : ''}>Meters</option>
+                            <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>Kilograms</option>
+                            <option value="liters" ${item.unit === 'liters' ? 'selected' : ''}>Liters</option>
+                            <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Days</option>
+                            <option value="each" ${item.unit === 'each' ? 'selected' : ''}>Each</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label>Cost Price</label>
+                        <div class="input-with-suffix">
+                            <input type="number" 
+                                   value="${item.costPrice || 0}" 
+                                   onchange="window.quoteDetailPage.updateEditableLineItem('costPrice', this.value)"
+                                   class="input"
+                                   step="0.01"
+                                   min="0"
+                                   placeholder="0">
+                            <span>${this.currentCurrency}</span>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>Markup</label>
+                        <div class="markup-container">
+                            <input type="number" 
+                                   value="${item.markupValue || 0}" 
+                                   onchange="window.quoteDetailPage.updateEditableLineItem('markupValue', this.value)"
+                                   class="input"
+                                   step="0.01"
+                                   placeholder="25">
+                            <div class="markup-toggle">
+                                <button type="button" 
+                                        onclick="window.quoteDetailPage.updateEditableLineItem('markupType', 'percent')"
+                                        class="markup-btn ${item.markupType === 'percent' || !item.markupType ? 'active' : ''}">%</button>
+                                <button type="button" 
+                                        onclick="window.quoteDetailPage.updateEditableLineItem('markupType', 'fixed')"
+                                        class="markup-btn ${item.markupType === 'fixed' ? 'active' : ''}">${this.currentCurrency}</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>Discount</label>
+                        <div class="input-with-suffix">
+                            <input type="number" 
+                                   value="${item.discount || 0}" 
+                                   onchange="window.quoteDetailPage.updateEditableLineItem('discount', this.value)"
+                                   class="input"
+                                   min="0"
+                                   max="100"
+                                   step="0.01"
+                                   placeholder="0">
+                            <span>%</span>
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label>VAT Rate</label>
+                        <div class="input-with-suffix">
+                            <input type="number" 
+                                   value="${item.vatRate || 25}" 
+                                   onchange="window.quoteDetailPage.updateEditableLineItem('vatRate', this.value)"
+                                   class="input"
+                                   min="0"
+                                   max="100"
+                                   step="0.1"
+                                   placeholder="25">
+                            <span>%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="inline-edit-actions">
+                    <button class="btn btn-light" onclick="window.quoteDetailPage.cancelLineItemEdit()">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button class="btn btn-danger" onclick="window.quoteDetailPage.removeLineItem(${index})">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <button class="btn btn-dark" onclick="window.quoteDetailPage.saveLineItemEdit()">
+                        <i class="fas fa-save"></i> Save
                     </button>
                 </div>
             </div>
         `;
+    }
+    
+    // ========================================
+    // INLINE EDITING METHODS FOR LINE ITEMS
+    // ========================================
+    
+    toggleLineItemEdit(index) {
+        if (this.editingLineItemIndex === index) {
+            this.editingLineItemIndex = null;
+            this.editableLineItem = null;
+        } else {
+            this.editingLineItemIndex = index;
+            
+            // Copy line item data for editing
+            const lineItem = this.lineItems[index];
+            if (lineItem) {
+                this.editableLineItem = { ...lineItem };
+            }
+        }
+        this.renderLineItems();
+    }
+    
+    cancelLineItemEdit() {
+        this.editingLineItemIndex = null;
+        this.editableLineItem = null;
+        this.renderLineItems();
+    }
+    
+    saveLineItemEdit() {
+        if (this.editingLineItemIndex === null || !this.editableLineItem) return;
+        
+        // Calculate unit price from cost + markup
+        this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
+        
+        // Update the line item in the array
+        this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
+        
+        // Close editing mode
+        this.editingLineItemIndex = null;
+        this.editableLineItem = null;
+        
+        // Re-render
+        this.renderLineItems();
+        this.updateQuoteSummary();
+    }
+    
+    updateEditableLineItem(field, value) {
+        if (!this.editableLineItem) return;
+        
+        this.editableLineItem[field] = value;
+        
+        // If it's a price-related field, recalculate unit price
+        if (['costPrice', 'markupValue', 'markupType'].includes(field)) {
+            this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
+        }
+        
+        // Re-render to show updated values
+        this.renderLineItems();
+    }
+    
+    calculateUnitPrice(item) {
+        const cost = parseFloat(item.costPrice) || 0;
+        const markup = parseFloat(item.markupValue) || 0;
+        
+        if (item.markupType === 'fixed') {
+            return cost + markup;
+        }
+        // Percentage markup
+        return cost * (1 + markup / 100);
     }
     
     escapeHtml(text) {

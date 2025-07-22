@@ -75,13 +75,22 @@ class QuoteDetailPage {
             console.log('🔧 Current URL:', window.location.href);
             console.log('🔧 Pathname:', window.location.pathname);
             
-            // Get quote ID from URL path (clean URLs)
-            const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
-            this.quoteId = pathParts[pathParts.length - 1] || null;
+            // Get quote ID from URL - check both clean URLs and query parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const idFromQuery = urlParams.get('id');
             
-            // If the last part is empty or 'quote-detail', it's a new quote
-            if (!this.quoteId || this.quoteId === 'quote-detail') {
-                this.quoteId = null;
+            if (idFromQuery) {
+                // URL uses query parameter: ?id=xxx
+                this.quoteId = idFromQuery;
+            } else {
+                // Try clean URLs: /quote-detail/xxx/
+                const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
+                this.quoteId = pathParts[pathParts.length - 1] || null;
+                
+                // If the last part is empty or 'quote-detail', it's a new quote
+                if (!this.quoteId || this.quoteId === 'quote-detail') {
+                    this.quoteId = null;
+                }
             }
             
             console.log('Quote ID extracted from URL:', this.quoteId);
@@ -1669,8 +1678,8 @@ class QuoteDetailPage {
                 this.quoteId = savedQuote.id;
                 this.quote = savedQuote;
                 
-                // Update URL without refresh (clean URLs)
-                const newUrl = `/quote-detail/${this.quoteId}/`;
+                // Update URL without refresh (keep consistent with current format)
+                const newUrl = `/quote-detail/?id=${this.quoteId}`;
                 window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
                 
                 // Show delete button
@@ -1736,10 +1745,16 @@ class QuoteDetailPage {
         const expiryTimeSelect = document.getElementById('expiryTime');
         const currentUser = window.authManager?.getUser();
         
+        // Validate required fields
+        const clientId = this.customerSelect?.value;
+        if (!clientId) {
+            throw new Error('Please select a client before saving the quote.');
+        }
+        
         const quoteData = {
-            quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'Draft',
-            title: this.jobTitleInput?.value || '',
-            client: this.customerSelect?.value || '',
+            quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'DRAFT-' + Date.now(),
+            title: this.jobTitleInput?.value || 'Untitled Quote',
+            client: clientId,
             quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
             expiry_date: this.expiryDateInput?.value || '',
             currency: this.currencySelect?.value || 'NOK',

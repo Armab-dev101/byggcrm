@@ -26,7 +26,7 @@
                 <div id="loading-state" class="loading-overlay" style="display: block;">
                     <div class="loading-spinner">
                         <div class="spinner"></div>
-                        <p>Loading quote preview...</p>
+                        <p class="text-body">Loading quote preview...</p>
                     </div>
                 </div>
 
@@ -34,10 +34,10 @@
                 <div id="error-state" style="display: none;">
                     <div class="error-state">
                         <div class="card">
-                            <div style="text-align: center; padding: 32px;">
-                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
-                                <h3>Failed to Load Quote</h3>
-                                <p class="text-gray" id="error-message">An error occurred while loading the quote preview.</p>
+                            <div class="error-container">
+                                <i class="fas fa-exclamation-triangle error-icon"></i>
+                                <h3 class="heading-component">Failed to Load Quote</h3>
+                                <p class="text-body text-gray" id="error-message">An error occurred while loading the quote preview.</p>
                                 <button class="btn btn-primary mt-16" onclick="window.location.reload()">
                                     <i class="fas fa-redo"></i> Retry
                                 </button>
@@ -65,55 +65,55 @@
                         <!-- Header Section -->
                         <div class="document-header">
                             <div class="job-title-section">
-                                <h1 class="job-title-main" id="preview-job-title">Job Title</h1>
+                                <h1 class="job-title-main heading-page" id="preview-job-title">Job Title</h1>
                                 <div class="client-info-compact">
-                                    <div id="preview-client-name">To: Client's name</div>
-                                    <div id="preview-client-address">Client's address</div>
+                                    <div class="text-body-large" id="preview-client-name">To: Client's name</div>
+                                    <div class="text-body" id="preview-client-address">Client's address</div>
                                 </div>
                             </div>
                             <div class="company-section">
-                                                            <div class="company-logo">
-                                <img id="preview-company-logo" alt="Logo" style="display: none;">
-                            </div>
+                                <div class="company-logo">
+                                    <img id="preview-company-logo" alt="Company Logo" style="display: none;">
+                                </div>
                                 <div class="company-details">
-                                    <div id="preview-company-name">Company Name</div>
-                                    <div id="preview-company-address">Company address</div>
-                                    <div id="preview-user-phone">User phone</div>
-                                    <div id="preview-company-email">Company email</div>
+                                    <div class="text-body-large" id="preview-company-name">Company Name</div>
+                                    <div class="text-body" id="preview-company-address">Company address</div>
+                                    <div class="text-body" id="preview-user-phone">User phone</div>
+                                    <div class="text-body" id="preview-company-email">Company email</div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Metadata Strip -->
                         <div class="metadata-strip">
-                            <span>Issued on: <span id="preview-issue-date">Issue Date</span></span>
-                            <span> | </span>
-                            <span>Expires at: <span id="preview-expiry-date">Expiry date</span></span>
-                            <span> | </span>
-                            <span>Quote number: <span id="preview-quote-number">Quote number</span></span>
+                            <span class="text-caption">Issued on: <span id="preview-issue-date">Issue Date</span></span>
+                            <span class="text-caption"> | </span>
+                            <span class="text-caption">Expires at: <span id="preview-expiry-date">Expiry date</span></span>
+                            <span class="text-caption"> | </span>
+                            <span class="text-caption">Quote number: <span id="preview-quote-number">Quote number</span></span>
                         </div>
 
                         <!-- Job Description -->
                         <div class="document-section" id="preview-project-section">
-                            <h2>Job Description</h2>
-                            <div class="section-content" id="preview-project-description">
-                                Job description content will be loaded here...
+                            <h2 class="heading-section">Job Description</h2>
+                            <div class="section-content text-body" id="preview-project-description">
+                                <!-- Content loaded from database -->
                             </div>
                         </div>
 
                         <!-- Line Items -->
                         <div class="document-section" id="preview-line-items-section">
-                            <h2>Line Items</h2>
+                            <h2 class="heading-section">Line Items</h2>
                             <div class="line-items-container">
                                 <table class="line-items-table">
                                     <thead>
                                         <tr>
-                                            <th class="col-item">Item</th>
-                                            <th class="col-qty">Quantity</th>
-                                            <th class="col-type">Type</th>
-                                            <th class="col-amount">Amount</th>
-                                            <th class="col-vat">VAT</th>
-                                            <th class="col-price-inc">Price inc VAT</th>
+                                            <th class="col-item label-form">Item</th>
+                                            <th class="col-qty label-form">Quantity</th>
+                                            <th class="col-type label-form">Type</th>
+                                            <th class="col-amount label-form">Amount</th>
+                                            <th class="col-vat label-form">VAT</th>
+                                            <th class="col-price-inc label-form">Price inc VAT</th>
                                         </tr>
                                     </thead>
                                     <tbody id="preview-line-items">
@@ -121,16 +121,16 @@
                                     </tbody>
                                     <tfoot>
                                         <tr class="totals-row">
-                                            <td colspan="5" class="totals-label">Sub Total</td>
-                                            <td class="totals-value" id="preview-subtotal">0.00 NOK</td>
+                                            <td colspan="5" class="totals-label text-body">Sub Total</td>
+                                            <td class="totals-value text-body" id="preview-subtotal">0.00 NOK</td>
                                         </tr>
                                         <tr class="totals-row">
-                                            <td colspan="5" class="totals-label">VAT</td>
-                                            <td class="totals-value" id="preview-vat">0.00 NOK</td>
+                                            <td colspan="5" class="totals-label text-body">VAT</td>
+                                            <td class="totals-value text-body" id="preview-vat">0.00 NOK</td>
                                         </tr>
                                         <tr class="totals-row totals-final">
-                                            <td colspan="5" class="totals-label-final">Total inc VAT</td>
-                                            <td class="totals-value-final" id="preview-total">0.00 NOK</td>
+                                            <td colspan="5" class="totals-label-final text-body-large">Total inc VAT</td>
+                                            <td class="totals-value-final text-body-large" id="preview-total">0.00 NOK</td>
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -139,18 +139,18 @@
 
                         <!-- Terms -->
                         <div class="document-section" id="preview-terms-section">
-                            <h2>Terms & Conditions</h2>
-                            <div class="section-content" id="preview-terms-conditions">
-                                Terms and conditions content will be loaded here...
+                            <h2 class="heading-section">Terms & Conditions</h2>
+                            <div class="section-content text-body" id="preview-terms-conditions">
+                                <!-- Content loaded from database -->
                             </div>
                         </div>
 
                         <!-- Digital Acceptance -->
                         <div class="document-section acceptance-section">
-                            <h2>Want to accept this offer?</h2>
+                            <h2 class="heading-section">Want to accept this offer?</h2>
                             <div class="section-content">
-                                <p>If you want to accept this offer, you can do it digitally by pressing the button below. By doing this you agree to the terms and conditions outlined above.</p>
-                                <button class="accept-button" id="accept-quote-btn">
+                                <p class="text-body-large">If you want to accept this offer, you can do it digitally by pressing the button below. By doing this you agree to the terms and conditions outlined above.</p>
+                                <button class="accept-button btn btn-success btn-lg" id="accept-quote-btn">
                                     <i class="fas fa-check-circle"></i>
                                     Accept and Sign
                                 </button>

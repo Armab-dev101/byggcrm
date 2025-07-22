@@ -135,6 +135,45 @@
     color: #374151;
     line-height: 1.6;
     font-size: 1rem;
+    padding: 24px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 6px rgba(0, 0, 0, 0.02);
+    margin-top: 16px;
+}
+
+/* Specific styling for list items and paragraphs within boxes */
+.section-content ul,
+.section-content ol {
+    padding-left: 20px;
+    margin-bottom: 16px;
+}
+
+.section-content li {
+    margin-bottom: 6px;
+    padding-left: 4px;
+}
+
+.section-content p {
+    margin-bottom: 12px;
+}
+
+.section-content p:last-child {
+    margin-bottom: 0;
+}
+
+.section-content h3,
+.section-content h4 {
+    margin-top: 20px;
+    margin-bottom: 12px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.section-content h3:first-child,
+.section-content h4:first-child {
+    margin-top: 0;
 }
 
 /* Modern Sleek Line Items Table */
@@ -415,6 +454,15 @@
         padding: 24px;
     }
     
+    .section-content {
+        padding: 20px;
+    }
+    
+    .section-content ul,
+    .section-content ol {
+        padding-left: 16px;
+    }
+    
     .line-items-table {
         font-size: 0.8rem;
     }
@@ -476,5 +524,15 @@
     
     .document-section {
         padding: 20px;
+    }
+    
+    .section-content {
+        padding: 16px;
+        border-radius: 8px;
+    }
+    
+    .section-content ul,
+    .section-content ol {
+        padding-left: 12px;
     }
 } 

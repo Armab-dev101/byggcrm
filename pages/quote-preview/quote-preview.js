@@ -141,6 +141,13 @@ class QuotePreviewPage {
     }
     
     populatePreview() {
+        console.log('🔧 QuotePreview: Starting to populate preview with quote data:', {
+            title: this.quote.title,
+            project_description: this.quote.project_description ? 'Present' : 'Missing',
+            terms_conditions: this.quote.terms_conditions ? 'Present' : 'Missing',
+            line_items: this.lineItems.length
+        });
+        
         // Update document title and page title element
         const jobTitle = this.quote.title || this.quote.job_title || 'Quote';
         document.title = `${jobTitle} - ByggCRM`;
@@ -288,11 +295,31 @@ class QuotePreviewPage {
     
     populateJobDescription() {
         const descriptionElement = document.getElementById('preview-project-description');
+        const descriptionSection = document.getElementById('preview-project-section');
+        
+        console.log('🔧 QuotePreview: Populating job description...', {
+            hasElement: !!descriptionElement,
+            hasSection: !!descriptionSection,
+            content: this.quote.project_description ? 'Present' : 'Missing',
+            contentLength: this.quote.project_description?.length || 0
+        });
+        
         if (descriptionElement) {
-            const content = this.quote.project_description || 'No job description provided.';
-            // Clean inline styles that override CSS
-            const cleanedContent = this.cleanInlineStyles(content);
-            descriptionElement.innerHTML = cleanedContent;
+            const content = this.quote.project_description || '';
+            
+            if (content && content.trim()) {
+                console.log('🔧 QuotePreview: Setting job description content');
+                // Clean inline styles that override CSS
+                const cleanedContent = this.cleanInlineStyles(content);
+                descriptionElement.innerHTML = cleanedContent;
+                if (descriptionSection) descriptionSection.style.display = 'block';
+            } else {
+                console.log('🔧 QuotePreview: Hiding job description section (no content)');
+                // Hide section if no description provided
+                if (descriptionSection) descriptionSection.style.display = 'none';
+            }
+        } else {
+            console.warn('🔧 QuotePreview: Job description element not found!');
         }
     }
     
@@ -352,11 +379,31 @@ class QuotePreviewPage {
     
     populateTerms() {
         const termsElement = document.getElementById('preview-terms-conditions');
+        const termsSection = document.getElementById('preview-terms-section');
+        
+        console.log('🔧 QuotePreview: Populating terms & conditions...', {
+            hasElement: !!termsElement,
+            hasSection: !!termsSection,
+            content: this.quote.terms_conditions ? 'Present' : 'Missing',
+            contentLength: this.quote.terms_conditions?.length || 0
+        });
+        
         if (termsElement) {
-            const content = this.quote.terms_conditions || 'No terms and conditions specified.';
-            // Clean inline styles that override CSS
-            const cleanedContent = this.cleanInlineStyles(content);
-            termsElement.innerHTML = cleanedContent;
+            const content = this.quote.terms_conditions || '';
+            
+            if (content && content.trim()) {
+                console.log('🔧 QuotePreview: Setting terms & conditions content');
+                // Clean inline styles that override CSS
+                const cleanedContent = this.cleanInlineStyles(content);
+                termsElement.innerHTML = cleanedContent;
+                if (termsSection) termsSection.style.display = 'block';
+            } else {
+                console.log('🔧 QuotePreview: Hiding terms section (no content)');
+                // Hide section if no terms provided
+                if (termsSection) termsSection.style.display = 'none';
+            }
+        } else {
+            console.warn('🔧 QuotePreview: Terms & conditions element not found!');
         }
     }
     

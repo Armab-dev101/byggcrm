@@ -179,10 +179,6 @@ class QuoteDetailPage {
     }
     
     initEventListeners() {
-        // Header and footer send quote buttons
-        document.getElementById('send-quote-btn-header')?.addEventListener('click', () => this.saveQuote(true));
-        document.getElementById('send-quote-btn-footer')?.addEventListener('click', () => this.saveQuote(true));
-        
         // Delete quote buttons
         document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
         document.getElementById('delete-quote-btn-footer')?.addEventListener('click', () => this.deleteQuote());
@@ -2511,11 +2507,7 @@ class QuoteDetailPage {
             printBtn.addEventListener('click', () => this.printQuote());
         }
         
-        // Send quote button
-        const sendQuoteBtn = document.getElementById('send-quote-btn');
-        if (sendQuoteBtn) {
-            sendQuoteBtn.addEventListener('click', () => this.sendQuote());
-        }
+
     }
     
     async togglePreviewMode() {
@@ -2943,16 +2935,7 @@ class QuoteDetailPage {
         window.print();
     }
     
-    sendQuote() {
-        console.log('🔧 Sending quote');
-        // This will integrate with the existing save and send functionality
-        const saveAndSendBtn = document.getElementById('save-send-btn');
-        if (saveAndSendBtn) {
-            // Switch back to edit mode and trigger save and send
-            this.togglePreviewMode();
-            saveAndSendBtn.click();
-        }
-    }
+
     
     updateFavicon(logoUrl) {
         try {

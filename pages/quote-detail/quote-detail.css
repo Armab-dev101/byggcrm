@@ -61,6 +61,14 @@
     justify-content: flex-end;
 }
 
+/* Edit Mode Actions and Preview Mode Actions - match bottom actions styling */
+#edit-mode-actions,
+#preview-mode-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
 /* Bottom Actions - match header styling */
 .bottom-actions {
     display: flex;

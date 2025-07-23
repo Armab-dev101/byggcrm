@@ -258,14 +258,34 @@
 
 /* Removed hover effect for cleaner look */
 
-/* Column Alignments and Widths */
-.col-item { text-align: left; width: 35%; }
-.col-qty { text-align: center; width: 6%; }
-.col-type { text-align: center; width: 8%; }
-.col-amount { text-align: right; width: 15%; }
-.col-vat { text-align: right; width: 8%; }
-.col-discount { text-align: right; width: 6%; }
-.col-price-inc { text-align: right; width: 22%; }
+/* Column Alignments and Widths - High Specificity */
+.line-items-table .col-item,
+.line-items-table th.col-item,
+.line-items-table td.col-item { text-align: left; width: 35% !important; }
+
+.line-items-table .col-qty,
+.line-items-table th.col-qty,
+.line-items-table td.col-qty { text-align: center; width: 6% !important; }
+
+.line-items-table .col-type,
+.line-items-table th.col-type,
+.line-items-table td.col-type { text-align: center; width: 8% !important; }
+
+.line-items-table .col-amount,
+.line-items-table th.col-amount,
+.line-items-table td.col-amount { text-align: right; width: 15% !important; }
+
+.line-items-table .col-vat,
+.line-items-table th.col-vat,
+.line-items-table td.col-vat { text-align: right; width: 8% !important; }
+
+.line-items-table .col-discount,
+.line-items-table th.col-discount,
+.line-items-table td.col-discount { text-align: right; width: 6% !important; }
+
+.line-items-table .col-price-inc,
+.line-items-table th.col-price-inc,
+.line-items-table td.col-price-inc { text-align: right; width: 22% !important; }
 
 /* Apply same alignment to headers */
 .line-items-table th:nth-child(1) { text-align: left; }

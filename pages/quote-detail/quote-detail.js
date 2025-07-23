@@ -267,6 +267,21 @@ class QuoteDetailPage {
         }, this.autoSaveDelay);
     }
     
+    // Silent auto-save for inline editing - no success popup
+    triggerSilentAutoSave() {
+        this.hasUnsavedChanges = true;
+        
+        // Clear existing timeout
+        if (this.autoSaveTimeout) {
+            clearTimeout(this.autoSaveTimeout);
+        }
+        
+        // Set new timeout for auto-save
+        this.autoSaveTimeout = setTimeout(() => {
+            this.silentAutoSave();
+        }, this.autoSaveDelay);
+    }
+    
     async autoSave() {
         if (!this.hasUnsavedChanges) return;
         
@@ -277,6 +292,18 @@ class QuoteDetailPage {
         } catch (error) {
             console.error('❌ Auto-save failed:', error);
             // Don't show error messages for auto-save failures to avoid annoying users
+        }
+    }
+    
+    async silentAutoSave() {
+        if (!this.hasUnsavedChanges) return;
+        
+        try {
+            await this.saveQuote(false, true); // Save as draft, silent mode
+            this.hasUnsavedChanges = false;
+            console.log('✅ Silent auto-saved successfully');
+        } catch (error) {
+            console.error('❌ Silent auto-save failed:', error);
         }
     }
     
@@ -850,8 +877,8 @@ class QuoteDetailPage {
         this.renderLineItems();
         this.updateSummary();
         
-        // Save to backend so new items persist
-        this.triggerAutoSave();
+        // Save to backend silently (no popup)
+        this.triggerSilentAutoSave();
     }
     
     removeLineItem(index) {
@@ -859,8 +886,8 @@ class QuoteDetailPage {
         this.renderLineItems();
         this.updateSummary();
         
-        // Save to backend so deletion persists
-        this.triggerAutoSave();
+        // Save to backend silently (no popup)
+        this.triggerSilentAutoSave();
     }
     
     moveLineItem(fromIndex, toIndex) {
@@ -1172,11 +1199,57 @@ class QuoteDetailPage {
         // Update the line item in the array
         this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
         
+        // Update the visible table values in real-time
+        this.updateTableValuesRealTime(this.editingLineItemIndex, this.editableLineItem);
+        
         // Update summary
         this.updateSummary();
         
-        // Trigger auto-save of the entire quote
-        this.triggerAutoSave();
+        // Trigger silent auto-save (no popup)
+        this.triggerSilentAutoSave();
+    }
+    
+    updateTableValuesRealTime(index, item) {
+        // Find the table row for this line item
+        const row = document.querySelector(`[data-index="${index}"]`);
+        if (!row) return;
+        
+        try {
+            // Update visible values in the main table
+            const nameDisplay = row.querySelector('.line-name-display');
+            const descDisplay = row.querySelector('.line-description-display');
+            const qtyDisplay = row.querySelector('.line-qty-display');
+            const typeDisplay = row.querySelector('.line-type-display');
+            const priceDisplay = row.querySelector('.line-price-display');
+            const discountDisplay = row.querySelector('.line-discount-display');
+            
+            if (nameDisplay) nameDisplay.textContent = item.name || 'Unnamed item';
+            if (descDisplay) {
+                if (item.description) {
+                    descDisplay.textContent = item.description;
+                    descDisplay.style.display = 'block';
+                } else {
+                    descDisplay.style.display = 'none';
+                }
+            }
+            if (qtyDisplay) qtyDisplay.textContent = item.quantity || 1;
+            if (typeDisplay) typeDisplay.textContent = this.getUnitLabel(item.unit || 'hours');
+            if (priceDisplay) priceDisplay.textContent = this.formatCurrency(item.unitPrice || 0);
+            if (discountDisplay) discountDisplay.textContent = `${item.discount || 0}%`;
+            
+            // Update totals
+            const subtotal = this.calculateSubtotal(item);
+            const lineTotal = this.calculateLineTotal(item);
+            
+            const totalExVat = row.querySelector('.total-ex-vat');
+            const totalIncVat = row.querySelector('.total-inc-vat');
+            
+            if (totalExVat) totalExVat.textContent = this.formatCurrency(subtotal);
+            if (totalIncVat) totalIncVat.textContent = this.formatCurrency(lineTotal);
+            
+        } catch (error) {
+            console.warn('Could not update table values in real-time:', error);
+        }
     }
     
     calculateUnitPrice(item) {
@@ -1789,7 +1862,7 @@ class QuoteDetailPage {
     }
     
     // Quote operations
-    async saveQuote(sendToClient = false) {
+    async saveQuote(sendToClient = false, silent = false) {
         try {
             const quoteData = this.gatherQuoteData();
             quoteData.status = sendToClient ? 'sent' : 'draft';
@@ -1834,9 +1907,11 @@ class QuoteDetailPage {
             // Update UI
             this.updatePageTitle();
             
-            // Show success message
-            const message = sendToClient ? 'Quote saved and sent successfully!' : 'Quote saved as draft!';
-            this.showSuccessMessage(message);
+            // Show success message only if not in silent mode
+            if (!silent) {
+                const message = sendToClient ? 'Quote saved and sent successfully!' : 'Quote saved as draft!';
+                this.showSuccessMessage(message);
+            }
             
             if (sendToClient) {
                 // Here you would typically send the quote via email

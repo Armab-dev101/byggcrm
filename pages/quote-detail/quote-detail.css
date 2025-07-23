@@ -4,14 +4,195 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    /* New dynamic grid system with optimized column widths */
-    --line-items-grid: 280px 80px 90px 120px 70px 90px 110px auto;
-    --line-items-gap: 16px;
+    /* Removed fixed pixel grid - using percentage widths like quote-preview */
+    --line-items-gap: 0px; /* No gaps needed for table layout */
     --line-items-padding: 12px 16px;
-    
-    /* Alternative grid for smaller screens */
-    --line-items-grid-tablet: 240px 70px 100px 60px 80px 100px auto;
-    --line-items-grid-mobile: 200px repeat(2, minmax(min-content, 1fr)) auto;
+}
+
+/* ========================================
+   LINE ITEMS TABLE - FULL WIDTH PERCENTAGE LAYOUT
+   ======================================== */
+
+/* Line Items Table Container */
+.line-items-table-container {
+    overflow: hidden;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    background: var(--table-bg);
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Convert grid to table-like layout with percentage widths */
+.line-items-grid,
+.line-items-table-header {
+    display: grid;
+    grid-template-columns: 32% 8% 10% 12% 8% 10% 14% auto;
+    gap: 0;
+    align-items: center;
+    padding: 0;
+    box-sizing: border-box;
+    min-height: 48px;
+    width: 100%;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.875rem;
+}
+
+/* Grid columns with padding instead of gaps */
+.line-items-grid > div,
+.line-items-table-header > div {
+    padding: var(--line-items-padding);
+    box-sizing: border-box;
+    height: 100%;
+    display: flex;
+    align-items: center;
+}
+
+/* Line Items Table Header */
+.line-items-table-header {
+    background: var(--table-hover-bg);
+    border-bottom: 1px solid var(--border-dark);
+    font-weight: 600;
+    color: var(--text-white);
+    cursor: pointer;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.line-items-table-header > div {
+    justify-content: flex-start;
+    transition: var(--transition-fast);
+    user-select: none;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    color: var(--text-gray);
+}
+
+/* Column-specific alignments */
+.line-items-table-header > div:nth-child(1) { /* Name */
+    justify-content: flex-start;
+    font-size: 0.875rem;
+    color: var(--text-white);
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.line-items-table-header > div:nth-child(2), /* Qty */
+.line-items-table-header > div:nth-child(3) { /* Type */
+    justify-content: center;
+}
+
+.line-items-table-header > div:nth-child(4), /* Price */
+.line-items-table-header > div:nth-child(5), /* VAT */
+.line-items-table-header > div:nth-child(6), /* Discount */
+.line-items-table-header > div:nth-child(7) { /* Total */
+    justify-content: flex-end;
+}
+
+.line-items-table-header > div:last-child { /* Actions */
+    justify-content: center;
+}
+
+.line-items-table-header > div:hover {
+    color: var(--light-purple);
+}
+
+/* Sort Icons */
+.sort-icon {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    margin-left: 4px;
+    transition: var(--transition-fast);
+}
+
+.sort-asc .sort-icon {
+    transform: rotate(180deg);
+    color: var(--light-purple);
+    opacity: 1;
+}
+
+.sort-desc .sort-icon {
+    color: var(--light-purple);
+    opacity: 1;
+}
+
+/* Line Items Table Body */
+.line-items-table-body {
+    background: var(--table-bg);
+    max-height: 600px;
+    overflow-y: auto;
+    width: 100%;
+}
+
+/* Individual Line Item Row */
+.line-item-row {
+    border-bottom: 1px solid var(--border-dark);
+    transition: var(--transition-fast);
+    cursor: pointer;
+    position: relative;
+    min-height: 56px;
+    border-left: 3px solid transparent;
+    width: 100%;
+}
+
+.line-item-row:hover {
+    background-color: var(--table-hover-bg);
+    border-left-color: var(--light-purple);
+}
+
+.line-item-row:last-child {
+    border-bottom: none;
+}
+
+.line-item-row.editing {
+    background-color: var(--section-bg);
+}
+
+/* Grid content alignment for data cells */
+.line-item-row .line-items-grid {
+    align-items: stretch;
+    font-family: 'Poppins', Arial, sans-serif;
+    font-size: 0.875rem;
+}
+
+/* Column Content Styling with alignment */
+.line-items-col-name {
+    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.line-items-col-qty,
+.line-items-col-type {
+    justify-content: center;
+}
+
+.line-items-col-price,
+.line-items-col-vat,
+.line-items-col-discount {
+    justify-content: flex-end;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: 'Poppins', Arial, sans-serif;
+}
+
+.line-items-col-total {
+    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+}
+
+/* Actions column - always right-aligned */
+.line-items-col-actions {
+    justify-content: center;
+    gap: 4px;
 }
 
 /* ========================================
@@ -478,334 +659,6 @@
 }
 
 /* ========================================
-   LINE ITEMS TABLE - FIXED ALIGNMENT
-   ======================================== */
-
-/* Line Items Table Container */
-.line-items-table-container {
-    overflow: hidden;
-    border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    background: var(--table-bg);
-    position: relative;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* Unified Grid System for Perfect Alignment */
-.line-items-grid,
-.line-items-table-header {
-    display: grid;
-    grid-template-columns: var(--line-items-grid);
-    gap: var(--line-items-gap);
-    align-items: center;
-    padding: var(--line-items-padding);
-    box-sizing: border-box;
-    min-height: 48px;
-    width: 100%;
-    font-family: 'Poppins', Arial, sans-serif;
-    font-size: 0.875rem; /* Standard table text size */
-}
-
-/* Line Items Table Header */
-.line-items-table-header {
-    background: var(--table-hover-bg);
-    border-bottom: 1px solid var(--border-dark);
-    font-weight: 600;
-    color: var(--text-white);
-    cursor: pointer;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-}
-
-.line-items-table-header > div {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    transition: var(--transition-fast);
-    user-select: none;
-    padding: 4px 0;
-    font-family: 'Poppins', Arial, sans-serif;
-    font-size: 0.75rem; /* Smaller header text */
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 700;
-    color: var(--text-gray);
-}
-
-/* Right-align numeric columns in header */
-.line-items-table-header > div:nth-child(3),  /* Qty */
-.line-items-table-header > div:nth-child(4),  /* Unit Price */
-.line-items-table-header > div:nth-child(5),  /* VAT */
-.line-items-table-header > div:nth-child(6),  /* Discount */
-.line-items-table-header > div:nth-child(7) { /* Total */
-    justify-content: flex-end;
-}
-
-/* Center-align for Actions column */
-.line-items-table-header > div:last-child {
-    justify-content: center;
-}
-
-.line-items-table-header > div:hover {
-    color: var(--light-purple);
-}
-
-/* Sort Icons */
-.sort-icon {
-    font-size: 0.7rem;
-    opacity: 0.7;
-    margin-left: 4px;
-    transition: var(--transition-fast);
-}
-
-.sort-asc .sort-icon {
-    transform: rotate(180deg);
-    color: var(--light-purple);
-    opacity: 1;
-}
-
-.sort-desc .sort-icon {
-    color: var(--light-purple);
-    opacity: 1;
-}
-
-/* Line Items Table Body */
-.line-items-table-body {
-    background: var(--table-bg);
-    max-height: 600px;
-    overflow-y: auto;
-    width: 100%;
-}
-
-/* Individual Line Item Row */
-.line-item-row {
-    border-bottom: 1px solid var(--border-dark);
-    transition: var(--transition-fast);
-    cursor: pointer;
-    position: relative;
-    min-height: 56px;
-    border-left: 3px solid transparent;
-    width: 100%;
-}
-
-.line-item-row:hover {
-    background-color: var(--table-hover-bg);
-    border-left-color: var(--light-purple);
-}
-
-.line-item-row:last-child {
-    border-bottom: none;
-}
-
-.line-item-row.editing {
-    background-color: var(--section-bg);
-}
-
-/* Grid content alignment for data cells */
-.line-item-row .line-items-grid {
-    align-items: stretch;
-    font-family: 'Poppins', Arial, sans-serif;
-    font-size: 0.875rem;
-}
-
-/* Column Content Styling */
-.line-items-col-name {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 48px;
-    padding: 8px 0;
-}
-
-.line-items-col-qty,
-.line-items-col-price,
-.line-items-col-vat,
-.line-items-col-discount {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    font-family: 'Poppins', Arial, sans-serif;
-}
-
-.line-items-col-type {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--text-gray);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-family: 'Poppins', Arial, sans-serif;
-}
-
-.line-items-col-total {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    text-align: right;
-    min-height: 48px;
-    padding: 4px 0;
-}
-
-/* Actions column - always right-aligned */
-.line-items-col-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 4px 0;
-    position: sticky;
-    right: 0;
-    background: inherit;
-    z-index: 1;
-}
-
-/* ========================================
-   INLINE EDITING FOR LINE ITEMS
-   ======================================== */
-
-.inline-edit-form {
-    padding: var(--line-items-padding);
-    background: var(--section-bg);
-    border-top: 1px solid var(--border-dark);
-    animation: slideDown 0.2s ease-out;
-}
-
-/* Inline Edit Grid - Uses same grid as table */
-.inline-edit-grid {
-    display: grid;
-    grid-template-columns: var(--line-items-grid);
-    gap: 12px;
-    margin-bottom: 12px;
-    align-items: end;
-}
-
-/* Name and Description row - spans full width */
-.inline-edit-name-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 12px;
-    align-items: end;
-}
-
-.inline-edit-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-/* Form field styling */
-.inline-edit-form .form-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.inline-edit-form .form-field label {
-    font-size: 0.75rem;
-    margin-bottom: 2px;
-    color: var(--text-gray);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.inline-edit-form .input {
-    padding: 6px 8px;
-    font-size: 0.85rem;
-    height: auto;
-    background: var(--card-bg);
-    border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    color: var(--text-white);
-    transition: border-color 0.2s ease;
-}
-
-.inline-edit-form .input:focus {
-    outline: none;
-    border-color: var(--light-purple);
-}
-
-/* Input with suffix styling */
-.inline-edit-form .input-with-suffix {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.inline-edit-form .input-with-suffix input {
-    flex: 1;
-    padding-right: 30px;
-}
-
-.inline-edit-form .input-with-suffix span {
-    position: absolute;
-    right: 8px;
-    color: var(--text-gray);
-    font-size: 0.8rem;
-    pointer-events: none;
-}
-
-/* Markup container styling */
-.inline-edit-form .markup-container {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.inline-edit-form .markup-container input {
-    flex: 1;
-    margin-right: 4px;
-}
-
-.inline-edit-form .markup-toggle {
-    display: flex;
-    border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    overflow: hidden;
-    background: var(--card-bg);
-}
-
-.inline-edit-form .markup-btn {
-    background: transparent;
-    border: none;
-    padding: 6px 8px;
-    color: var(--text-gray);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    min-width: 24px;
-}
-
-.inline-edit-form .markup-btn:hover {
-    background: var(--table-hover-bg);
-    color: #FFFFFF;
-}
-
-.inline-edit-form .markup-btn.active {
-    background: var(--light-purple);
-    color: #FFFFFF;
-}
-
-/* Compact buttons */
-.inline-edit-actions .btn {
-    padding: 6px 12px;
-    font-size: 0.85rem;
-}
-
-.inline-edit-actions .btn i {
-    margin-right: 4px;
-}
-
-/* ========================================
    LINE ITEM DISPLAY CONTENT
    ======================================== */
 
@@ -879,10 +732,10 @@
 
 /* Tablet view - hide less important columns */
 @media (max-width: 1200px) {
-    :root {
-        --line-items-grid-tablet: 240px 70px 100px 60px 80px 100px auto;
-        --line-items-gap: 12px;
-        --line-items-padding: 10px 14px;
+    /* Adjust grid for tablets: Name | Qty | Price | VAT | Discount | Total | Actions */
+    .line-items-grid,
+    .line-items-table-header {
+        grid-template-columns: 35% 10% 15% 10% 12% 15% auto;
     }
     
     /* Hide Type column on tablets */
@@ -891,30 +744,20 @@
         display: none;
     }
     
-    /* Adjust grid for remaining columns after hiding Type: Name | Qty | Price | VAT | Discount | Total | Actions */
-    .line-items-table-header,
-    .line-item-row .line-items-grid {
-        grid-template-columns: 240px 70px 100px 60px 80px 100px auto;
+    /* Re-adjust alignment after hiding Type column */
+    .line-items-table-header > div:nth-child(2) { /* Qty (now 2nd) */
+        justify-content: center;
     }
-    
-    /* Re-align numeric columns after hiding Type */
-    .line-items-table-header > div:nth-child(2),  /* Qty */
-    .line-items-table-header > div:nth-child(3),  /* Price (was 4th, now 3rd) */
-    .line-items-table-header > div:nth-child(4),  /* VAT (was 5th, now 4th) */
-    .line-items-table-header > div:nth-child(5),  /* Discount (was 6th, now 5th) */
-    .line-items-table-header > div:nth-child(6) { /* Total (was 7th, now 6th) */
+    .line-items-table-header > div:nth-child(3), /* Price (now 3rd) */
+    .line-items-table-header > div:nth-child(4), /* VAT (now 4th) */
+    .line-items-table-header > div:nth-child(5), /* Discount (now 5th) */
+    .line-items-table-header > div:nth-child(6) { /* Total (now 6th) */
         justify-content: flex-end;
     }
 }
 
 /* Mobile view - stack layout */
 @media (max-width: 768px) {
-    :root {
-        --line-items-grid: var(--line-items-grid-mobile);
-        --line-items-gap: 8px;
-        --line-items-padding: 12px;
-    }
-    
     /* Hide table header on mobile */
     .line-items-table-header {
         display: none;
@@ -934,7 +777,6 @@
     /* Mobile line item layout */
     .line-items-col-name {
         margin-bottom: 12px;
-        min-height: auto;
         padding: 0;
     }
     
@@ -989,7 +831,6 @@
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
-        min-height: auto;
     }
     
     .total-label-mobile {
@@ -1007,8 +848,6 @@
     /* Mobile actions */
     .line-items-col-actions {
         justify-content: flex-end;
-        position: static;
-        background: transparent;
         padding: 0;
     }
 }

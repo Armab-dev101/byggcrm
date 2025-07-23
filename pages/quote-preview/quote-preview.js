@@ -324,7 +324,7 @@ class QuotePreviewPage {
     }
     
     populateLineItems() {
-        const lineItemsContainer = document.getElementById('preview-line-items');
+        const lineItemsContainer = document.getElementById('line-items-body');
         if (!lineItemsContainer) return;
         
         lineItemsContainer.innerHTML = '';
@@ -433,9 +433,15 @@ class QuotePreviewPage {
     }
     
     updateTotals(subtotal, vat, total) {
-        const subtotalElement = document.getElementById('preview-subtotal');
-        const vatElement = document.getElementById('preview-vat');
-        const totalElement = document.getElementById('preview-total');
+        const summarySection = document.getElementById('line-items-summary');
+        const subtotalElement = document.getElementById('subtotal-amount');
+        const vatElement = document.getElementById('vat-amount');
+        const totalElement = document.getElementById('total-amount');
+        
+        // Show/hide summary section based on whether there are items
+        if (summarySection) {
+            summarySection.style.display = (subtotal > 0 || vat > 0 || total > 0) ? 'flex' : 'none';
+        }
         
         if (subtotalElement) {
             subtotalElement.textContent = this.formatCurrency(subtotal);

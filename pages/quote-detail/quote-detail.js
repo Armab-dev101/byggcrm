@@ -849,6 +849,9 @@ class QuoteDetailPage {
         this.lineItems.push(newItem);
         this.renderLineItems();
         this.updateSummary();
+        
+        // Save to backend so new items persist
+        this.triggerAutoSave();
     }
     
     removeLineItem(index) {

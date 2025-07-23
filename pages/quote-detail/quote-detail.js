@@ -957,6 +957,9 @@ class QuoteDetailPage {
                     <div class="line-items-col-price" data-label="Price">
                         <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
                     </div>
+                    <div class="line-items-col-vat" data-label="VAT">
+                        <span class="line-vat-display">${item.vatRate || 25}%</span>
+                    </div>
                     <div class="line-items-col-discount" data-label="Discount">
                         <span class="line-discount-display">${item.discount || 0}%</span>
                     </div>
@@ -1221,6 +1224,7 @@ class QuoteDetailPage {
             const qtyDisplay = row.querySelector('.line-qty-display');
             const typeDisplay = row.querySelector('.line-type-display');
             const priceDisplay = row.querySelector('.line-price-display');
+            const vatDisplay = row.querySelector('.line-vat-display');
             const discountDisplay = row.querySelector('.line-discount-display');
             
             if (nameDisplay) nameDisplay.textContent = item.name || 'Unnamed item';
@@ -1235,6 +1239,7 @@ class QuoteDetailPage {
             if (qtyDisplay) qtyDisplay.textContent = item.quantity || 1;
             if (typeDisplay) typeDisplay.textContent = this.getUnitLabel(item.unit || 'hours');
             if (priceDisplay) priceDisplay.textContent = this.formatCurrency(item.unitPrice || 0);
+            if (vatDisplay) vatDisplay.textContent = `${item.vatRate || 25}%`;
             if (discountDisplay) discountDisplay.textContent = `${item.discount || 0}%`;
             
             // Update totals

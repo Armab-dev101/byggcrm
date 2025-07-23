@@ -585,6 +585,15 @@
     align-items: end;
 }
 
+/* Name and Description row - spans full width */
+.inline-edit-name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
 .inline-edit-actions {
     display: flex;
     justify-content: flex-end;

@@ -1107,6 +1107,24 @@ class QuoteDetailPage {
     updateEditableLineItem(field, value) {
         if (!this.editableLineItem) return;
         
+        // Validation
+        if (field === 'name' && (!value || value.trim() === '')) {
+            // Name is required - don't save if empty
+            console.warn('Name is required');
+            return;
+        }
+        
+        if (['costPrice', 'unitPrice', 'markupValue', 'vatRate', 'discount'].includes(field)) {
+            const numValue = parseFloat(value);
+            if (isNaN(numValue) || numValue < 0) {
+                // Invalid number - don't save
+                console.warn(`Invalid number for ${field}: ${value}`);
+                return;
+            }
+            value = numValue;
+        }
+        
+        // Apply the validated value
         this.editableLineItem[field] = value;
         
         // If it's a price-related field, recalculate unit price
@@ -1117,8 +1135,9 @@ class QuoteDetailPage {
         // Auto-save the line item changes
         this.autoSaveLineItem();
         
-        // Re-render to show updated values
-        this.renderLineItems();
+        // DO NOT re-render while user is still editing - this destroys their input!
+        // Only update the summary to reflect new totals
+        this.updateSummary();
     }
     
     autoSaveLineItem() {

@@ -4,8 +4,8 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 25% 80px 100px 120px 80px 1fr;
-    --line-items-gap: 16px;
+    --line-items-grid: 1.5fr 1fr 1fr 0.6fr 0.8fr auto;
+    --line-items-gap: 12px;
     --line-items-padding: 12px 16px;
 }
 
@@ -769,9 +769,9 @@
 
 @media (max-width: 1200px) {
     :root {
-        --line-items-grid: 1.8fr 70px 90px 100px 70px 120px;
-        --line-items-gap: 8px;
-        --line-items-padding: 8px 12px;
+        --line-items-grid: 1.5fr 1fr 1fr 0.6fr 0.8fr auto;
+        --line-items-gap: 12px;
+        --line-items-padding: 12px 16px;
     }
     
     .inline-edit-grid {

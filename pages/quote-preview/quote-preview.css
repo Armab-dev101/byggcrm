@@ -522,14 +522,6 @@
     .line-items-table th:nth-child(3) {
         display: none;
     }
-    
-    /* Adjust column widths for mobile */
-    .col-item { width: 38%; }
-    .col-qty { width: 6%; }
-    .col-amount { width: 18%; }
-    .col-vat { width: 10%; }
-    .col-discount { width: 8%; }
-    .col-price-inc { width: 20%; }
 }
 
 @media (max-width: 480px) {
@@ -555,12 +547,6 @@
     .line-items-table th:nth-child(6) {
         display: none;
     }
-    
-    /* Further adjust for very small screens */
-    .col-item { width: 60%; }
-    .col-qty { width: 8%; }
-    .col-vat { width: 15%; }
-    .col-price-inc { width: 17%; }
     
     .item-description {
         font-size: 0.7rem;

@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.2fr 0.35fr 0.7fr 0.5fr 0.5fr 0.9fr;
+    --line-items-grid: 1.2fr 0.35fr 0.65fr 0.65fr 0.65fr 0.8fr;
     --line-items-gap: var(--spacing-md);
     --line-items-padding: var(--spacing-md) var(--spacing-lg);
 }
@@ -542,13 +542,11 @@
     align-items: center;
 }
 
-/* TOTAL header - adjusted for delete button space */
+/* TOTAL header - has adequate space for delete button */
 .line-items-table-header .line-items-col-total {
     justify-content: flex-start;
     text-align: left;
     align-items: center;
-    padding-left: 0;
-    margin-left: -8px; /* Compensate for delete button space */
 }
 
 /* CONTENT ALIGNMENT - Semantic alignment for better readability */

@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.5fr 0.5fr 0.6fr 0.6fr 0.4fr auto;
+    --line-items-grid: 1.0fr 0.4fr 0.6fr 0.6fr 0.4fr auto;
     --line-items-gap: 12px;
     --line-items-padding: 12px 16px;
 }
@@ -527,6 +527,56 @@
     color: var(--light-purple);
 }
 
+/* Header column alignment */
+.line-items-table-header .line-items-col-name {
+    justify-content: flex-start;
+}
+
+.line-items-table-header .line-items-col-qty {
+    justify-content: center;
+}
+
+.line-items-table-header .line-items-col-price {
+    justify-content: flex-end;
+}
+
+.line-items-table-header .line-items-col-vat {
+    justify-content: flex-end;
+}
+
+.line-items-table-header .line-items-col-discount {
+    justify-content: center;
+}
+
+.line-items-table-header .line-items-col-total {
+    justify-content: flex-end;
+}
+
+/* Content column alignment */
+.line-items-grid .line-items-col-name {
+    text-align: left;
+}
+
+.line-items-grid .line-items-col-qty {
+    text-align: center;
+}
+
+.line-items-grid .line-items-col-price {
+    text-align: right;
+}
+
+.line-items-grid .line-items-col-vat {
+    text-align: right;
+}
+
+.line-items-grid .line-items-col-discount {
+    text-align: center;
+}
+
+.line-items-grid .line-items-col-total {
+    text-align: right;
+}
+
 /* Sort Icons */
 .sort-icon {
     font-size: 0.8rem;
@@ -751,8 +801,9 @@
 .line-items-col-total {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 8px;
+    text-align: right;
 }
 
 .line-total-display {
@@ -801,7 +852,7 @@
 
 @media (max-width: 1200px) {
     :root {
-        --line-items-grid: 1.5fr 0.6fr 0.6fr 0.6fr 0.35fr auto;
+        --line-items-grid: 1.0fr 0.5fr 0.6fr 0.6fr 0.3fr auto;
         --line-items-gap: 12px;
         --line-items-padding: 12px 16px;
     }

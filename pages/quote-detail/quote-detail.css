@@ -543,16 +543,29 @@
     align-items: center;
 }
 
-/* CONTENT ALIGNMENT - All content left aligned for consistency */
-.line-items-grid .line-items-col-name,
-.line-items-grid .line-items-col-qty,
+/* CONTENT ALIGNMENT - Semantic alignment for better readability */
+/* NAME column (left aligned) */
+.line-items-grid .line-items-col-name {
+    justify-content: flex-start;
+    text-align: left;
+    align-items: flex-start;
+}
+
+/* QTY column (center aligned) */
+.line-items-grid .line-items-col-qty {
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+}
+
+/* PRICE, VAT, DISCOUNT, TOTAL columns (right aligned) */
 .line-items-grid .line-items-col-price,
 .line-items-grid .line-items-col-vat,
 .line-items-grid .line-items-col-discount,
 .line-items-grid .line-items-col-total {
-    justify-content: flex-start;
-    text-align: left;
-    align-items: flex-start;
+    justify-content: flex-end;
+    text-align: right;
+    align-items: flex-end;
 }
 
 /* Sort Icons */
@@ -781,45 +794,46 @@
     color: var(--text-white);
     font-family: 'Poppins', monospace;
     font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 /* VAT and Discount display styling */
 .line-vat-display {
     font-weight: 500;
     color: var(--text-white);
-    text-align: left;
+    text-align: right;
     white-space: nowrap;
     width: 100%;
     display: flex;
-    justify-content: flex-start;
+    justify-content: flex-end;
     align-items: center;
 }
 
 .line-discount-display {
     font-weight: 500;
     color: var(--text-white);
-    text-align: left;
+    text-align: right;
     white-space: nowrap;
     width: 100%;
     display: flex;
-    justify-content: flex-start;
+    justify-content: flex-end;
     align-items: center;
 }
 
 .line-items-col-total {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-end;
     gap: 8px;
-    text-align: left;
+    text-align: right;
 }
 
 .line-total-display {
-    text-align: left;
+    text-align: right;
     flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: center;
     gap: 2px;
     width: 100%;
@@ -961,11 +975,11 @@
 
 .line-qty-display {
     font-weight: 500;
-    text-align: left;
+    text-align: center;
     white-space: nowrap;
     width: 100%;
     display: flex;
-    justify-content: flex-start;
+    justify-content: center;
     align-items: center;
 }
 
@@ -980,7 +994,7 @@
 .line-price-display {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-end;
     gap: 6px;
     font-weight: 500;
     width: 100%;
@@ -1004,7 +1018,7 @@
 .total-ex-vat,
 .total-inc-vat {
     font-size: 0.85rem;
-    text-align: left;
+    text-align: right;
 }
 
 .total-ex-vat {

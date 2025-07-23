@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.5fr 0.5fr 0.7fr 0.8fr 0.5fr 0.6fr auto;
+    --line-items-grid: 1.5fr 0.4fr 0.8fr 0.9fr 0.6fr 0.7fr auto;
     --line-items-gap: 12px;
     --line-items-padding: 12px 16px;
 }
@@ -670,6 +670,21 @@
     border-radius: var(--border-radius);
     overflow: hidden;
     background: var(--card-bg);
+}
+
+/* Unit Type Select with Dropdown Icon */
+.inline-edit-form select.input {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 16px;
+    padding-right: 32px;
+}
+
+/* Light theme dropdown icon */
+[data-theme="light"] .inline-edit-form select.input {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23374151' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
 }
 
 .inline-edit-form .markup-btn {

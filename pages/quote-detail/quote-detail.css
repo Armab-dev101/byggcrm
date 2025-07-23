@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.2fr 0.35fr 0.65fr 0.65fr 0.65fr 0.8fr;
+    --line-items-grid: 1.2fr 0.35fr 0.65fr 0.65fr 0.65fr 0.8fr 40px;
     --line-items-gap: var(--spacing-md);
     --line-items-padding: var(--spacing-md) var(--spacing-lg);
 }
@@ -536,17 +536,25 @@
 .line-items-table-header .line-items-col-qty,
 .line-items-table-header .line-items-col-price,
 .line-items-table-header .line-items-col-vat,
-.line-items-table-header .line-items-col-discount {
+.line-items-table-header .line-items-col-discount,
+.line-items-table-header .line-items-col-total {
     justify-content: flex-start;
     text-align: left;
     align-items: center;
 }
 
-/* TOTAL header - has adequate space for delete button */
-.line-items-table-header .line-items-col-total {
-    justify-content: flex-start;
-    text-align: left;
+/* ACTIONS header - empty column for delete button */
+.line-items-table-header .line-items-col-actions {
+    justify-content: center;
+    text-align: center;
     align-items: center;
+    padding: 0;
+    cursor: default;
+    pointer-events: none; /* No hover or click events */
+}
+
+.line-items-table-header .line-items-col-actions:hover {
+    color: var(--text-white); /* Override hover color change */
 }
 
 /* CONTENT ALIGNMENT - Semantic alignment for better readability */
@@ -572,6 +580,14 @@
     justify-content: flex-end;
     text-align: right;
     align-items: flex-end;
+}
+
+/* ACTIONS column (center aligned for delete button) */
+.line-items-grid .line-items-col-actions {
+    justify-content: center;
+    text-align: center;
+    align-items: center;
+    padding: 0;
 }
 
 /* Sort Icons */
@@ -834,6 +850,14 @@
     text-align: right;
 }
 
+.line-items-col-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    min-width: 40px;
+}
+
 .line-total-display {
     text-align: right;
     flex: 1;
@@ -883,13 +907,21 @@
     background-color: rgba(220, 53, 69, 0.1) !important;
 }
 
+/* Delete button in actions column */
+.line-items-col-actions .btn-delete {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 6px !important;
+    margin: 0 !important;
+}
+
 /* ========================================
    RESPONSIVE DESIGN FOR LINE ITEMS
    ======================================== */
 
 @media (max-width: 1200px) {
     :root {
-        --line-items-grid: 1.0fr 0.5fr 0.6fr 0.6fr 0.3fr auto;
+        --line-items-grid: 1.0fr 0.4fr 0.6fr 0.6fr 0.6fr 0.7fr 36px;
         --line-items-gap: 12px;
         --line-items-padding: 12px 16px;
     }

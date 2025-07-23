@@ -1133,6 +1133,11 @@ class QuoteDetailPage {
         // Apply the validated value
         this.editableLineItem[field] = value;
         
+        // Special handling for markup type changes - update toggle buttons visually
+        if (field === 'markupType') {
+            this.updateMarkupToggleButtons(value);
+        }
+        
         // If it's a price-related field, recalculate unit price
         if (['costPrice', 'markupValue', 'markupType'].includes(field)) {
             this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
@@ -1144,6 +1149,18 @@ class QuoteDetailPage {
         // DO NOT re-render while user is still editing - this destroys their input!
         // Only update the summary to reflect new totals
         this.updateSummary();
+    }
+    
+    updateMarkupToggleButtons(markupType) {
+        // Find the markup toggle buttons in the current inline edit form
+        const markupButtons = document.querySelectorAll('.markup-btn');
+        markupButtons.forEach(btn => {
+            btn.classList.remove('active');
+            if ((markupType === 'percent' && btn.textContent.includes('%')) ||
+                (markupType === 'fixed' && !btn.textContent.includes('%'))) {
+                btn.classList.add('active');
+            }
+        });
     }
     
     autoSaveLineItem() {

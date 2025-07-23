@@ -1,5 +1,19 @@
 /* Quote Preview Standalone Page Styles */
 
+/* 
+ ⚠️  DEPENDENCY: This file imports shared/css/quote-document.css
+ 
+ This file contains preview-specific styling:
+ - Document-style layout for printing
+ - Light theme optimized design
+ - HTML table-based line items  
+ - Professional quote presentation
+ 
+ Note: Preview uses HTML tables while view uses CSS Grid.
+ Some shared styles may not apply to preview's table structure.
+*/
+@import url('/shared/css/quote-document.css');
+
 /* Page Layout */
 .preview-header {
     display: flex;
@@ -424,37 +438,14 @@
     box-shadow: 0 4px 8px rgba(21, 115, 71, 0.3);
 }
 
-/* Loading and Error States */
+/* Loading and Error States - Preview Specific Overrides */
 .loading-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.loading-spinner {
-    text-align: center;
+    background: rgba(255, 255, 255, 0.9); /* Light overlay for preview */
 }
 
 .spinner {
-    width: 40px;
-    height: 40px;
-    border: 4px solid #f3f4f6;
-    border-top: 4px solid #198754;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    margin: 0 auto 16px;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    border-color: #f3f4f6;
+    border-top-color: #198754; /* Green for preview */
 }
 
 /* Print Styles */

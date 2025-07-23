@@ -1,6 +1,15 @@
 /* Quote Detail Page Styles */
 
 /* ========================================
+   LINE ITEMS TABLE GRID SYSTEM
+   ======================================== */
+:root {
+    --line-items-grid: 25% 80px 100px 120px 80px 1fr;
+    --line-items-gap: 16px;
+    --line-items-padding: 12px 16px;
+}
+
+/* ========================================
    QUOTE HEADER
    ======================================== */
 .quote-header {
@@ -463,32 +472,60 @@
     font-size: 0.9rem;
 }
 
-/* Line Items Table */
+/* ========================================
+   LINE ITEMS TABLE - FIXED ALIGNMENT
+   ======================================== */
+
+/* Line Items Table Container */
 .line-items-table-container {
     overflow: hidden;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    background: var(--table-bg);
 }
 
-/* Line Items Grid Structure (optimized column widths) */
-.line-items-grid {
+/* Unified Grid System for Perfect Alignment */
+.line-items-grid,
+.line-items-table-header {
     display: grid;
-    grid-template-columns: 25% 80px 100px 120px 80px 1fr;
-    gap: 16px;
+    grid-template-columns: var(--line-items-grid);
+    gap: var(--line-items-gap);
     align-items: center;
-    padding: 12px 16px;
-    justify-content: space-evenly;
+    padding: var(--line-items-padding);
+    box-sizing: border-box;
 }
 
-/* Removed duplicate - styles now consolidated above */
+/* Line Items Table Header */
+.line-items-table-header {
+    background: var(--table-hover-bg);
+    border-bottom: 1px solid var(--border-dark);
+    font-weight: 600;
+    color: var(--text-white);
+    cursor: pointer;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
 
+.line-items-table-header > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: color 0.2s ease;
+    user-select: none;
+}
+
+.line-items-table-header > div:hover {
+    color: var(--light-purple);
+}
+
+/* Sort Icons */
 .sort-icon {
     font-size: 0.8rem;
     opacity: 0.7;
     margin-left: 4px;
+    transition: all 0.2s ease;
 }
-
-/* ========================================
-   SORTING INDICATORS (matching products.css)
-   ======================================== */
 
 .sort-asc .sort-icon {
     transform: rotate(180deg);
@@ -503,11 +540,12 @@
 
 /* Line Items Table Body */
 .line-items-table-body {
+    background: var(--table-bg);
     max-height: 600px;
     overflow-y: auto;
 }
 
-/* Line item row (matching products.css) */
+/* Individual Line Item Row */
 .line-item-row {
     border-bottom: 1px solid var(--border-dark);
     transition: background-color 0.2s ease;
@@ -519,94 +557,32 @@
     background-color: var(--table-hover-bg);
 }
 
+.line-item-row:last-child {
+    border-bottom: none;
+}
+
 .line-item-row.editing {
     background-color: var(--section-bg);
 }
 
-/* Line item display styling (ikke inputs lenger siden vi har ren visning) */
-
-.line-name-display {
-    font-weight: 500;
-    color: var(--text-white);
-    margin-bottom: 4px;
-}
-
-.line-description-display {
-    font-size: 0.8rem;
-    color: var(--text-gray);
-}
-
-.line-price-display {
-    font-weight: 500;
-    color: var(--text-white);
-}
-
-.line-items-col-total {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.line-total-display {
-    text-align: right;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.total-ex-vat {
-    font-size: 0.75rem;
-    color: var(--text-gray);
-    line-height: 1.2;
-}
-
-.total-inc-vat {
-    font-weight: 600;
-    color: var(--text-white);
-    line-height: 1.2;
-    font-size: 0.9rem;
-}
-
-.btn-delete {
-    background: none !important;
-    border: none !important;
-    color: #dc3545 !important;
-    cursor: pointer !important;
-    padding: 6px 8px !important;
-    border-radius: 4px !important;
-    transition: background-color 0.2s ease !important;
-    font-size: 0.9rem !important;
-    min-width: 32px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
-.btn-delete:hover {
-    background-color: rgba(220, 53, 69, 0.1) !important;
-}
-
 /* ========================================
-   INLINE EDITING FOR LINE ITEMS (matching products.css)
+   INLINE EDITING FOR LINE ITEMS
    ======================================== */
 
 .inline-edit-form {
-    padding: 12px 16px;
+    padding: var(--line-items-padding);
     background: var(--section-bg);
     border-top: 1px solid var(--border-dark);
     animation: slideDown 0.2s ease-out;
 }
 
-/* Inline Edit Grid (optimized column widths) */
+/* Inline Edit Grid - Uses same grid as table */
 .inline-edit-grid {
     display: grid;
-    grid-template-columns: 25% 80px 100px 120px 80px 1fr;
+    grid-template-columns: var(--line-items-grid);
     gap: 12px;
     margin-bottom: 12px;
     align-items: end;
-    justify-content: space-evenly;
 }
 
 .inline-edit-actions {
@@ -615,7 +591,7 @@
     gap: 8px;
 }
 
-/* Form field styling matching products */
+/* Form field styling */
 .inline-edit-form .form-field {
     display: flex;
     flex-direction: column;
@@ -720,13 +696,103 @@
 }
 
 /* ========================================
+   LINE ITEM DISPLAY CONTENT
+   ======================================== */
+
+/* Line item display styling */
+.line-name-display {
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 4px;
+}
+
+.line-description-display {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+}
+
+.line-price-display {
+    font-weight: 500;
+    color: var(--text-white);
+}
+
+.line-items-col-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.line-total-display {
+    text-align: right;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.total-ex-vat {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+    line-height: 1.2;
+}
+
+.total-inc-vat {
+    font-weight: 600;
+    color: var(--text-white);
+    line-height: 1.2;
+    font-size: 0.9rem;
+}
+
+.btn-delete {
+    background: none !important;
+    border: none !important;
+    color: #dc3545 !important;
+    cursor: pointer !important;
+    padding: 6px 8px !important;
+    border-radius: 4px !important;
+    transition: background-color 0.2s ease !important;
+    font-size: 0.9rem !important;
+    min-width: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.btn-delete:hover {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+}
+
+/* ========================================
    RESPONSIVE DESIGN FOR LINE ITEMS
    ======================================== */
 
+@media (max-width: 1200px) {
+    :root {
+        --line-items-grid: 1.8fr 70px 90px 100px 70px 120px;
+        --line-items-gap: 8px;
+        --line-items-padding: 8px 12px;
+    }
+    
+    .inline-edit-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+    
+    .edit-field-name-desc {
+        grid-column: span 3;
+    }
+    
+    .edit-panel-content {
+        padding: 8px;
+    }
+}
+
 @media (max-width: 768px) {
-    .line-items-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
+    :root {
+        --line-items-grid: 1fr;
+        --line-items-gap: 8px;
+        --line-items-padding: 12px;
     }
     
     .line-items-table-header {
@@ -755,34 +821,12 @@
         margin-right: 8px;
     }
     
-    .line-items-col-name:before {
-        content: "Name";
-    }
-    
-    .line-items-col-qty:before {
-        content: "Qty";
-    }
-    
-    .line-items-col-type:before {
-        content: "Type";
-    }
-    
-    .line-items-col-price:before {
-        content: "Price";
-    }
-    
-    .line-items-col-discount:before {
-        content: "Discount";
-    }
-    
-    .line-items-col-total:before {
-        content: "Total";
-    }
-    
-    .inline-edit-name-row {
-        grid-template-columns: 1fr;
-        gap: 8px;
-    }
+    .line-items-col-name:before { content: "Name"; }
+    .line-items-col-qty:before { content: "Qty"; }
+    .line-items-col-type:before { content: "Type"; }
+    .line-items-col-price:before { content: "Price"; }
+    .line-items-col-discount:before { content: "Discount"; }
+    .line-items-col-total:before { content: "Total"; }
     
     .inline-edit-grid {
         grid-template-columns: 1fr 1fr 1fr;
@@ -791,11 +835,6 @@
 }
 
 @media (max-width: 480px) {
-    .inline-edit-name-row {
-        grid-template-columns: 1fr;
-        gap: 8px;
-    }
-    
     .inline-edit-grid {
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -807,45 +846,10 @@
     }
 }
 
-.line-items-table-header {
-    display: grid;
-    grid-template-columns: 25% 80px 100px 120px 80px 1fr;
-    gap: 16px;
-    padding: 12px 16px;
-    background: var(--table-hover-bg);
-    border-bottom: 1px solid var(--border-dark);
-    font-weight: 600;
-    color: var(--text-white);
-    cursor: pointer;
-    justify-content: space-evenly;
-}
-
-.line-items-table-header > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: color 0.2s ease;
-}
-
-.line-items-table-header > div:hover {
-    color: var(--light-purple);
-}
-
-.line-items-table-body {
-    background: var(--table-bg);
-}
-
-
-
-
-
-
-
 /* ========================================
-   NEW LINE ITEMS STRUCTURE
+   LINE ITEM DISPLAY ELEMENTS
    ======================================== */
 
-/* Line Item Display Elements */
 .line-name-display,
 .line-description-display,
 .line-qty-display,
@@ -1110,28 +1114,7 @@
 
 
 
-/* Responsive Design */
-@media (max-width: 1200px) {
-    .line-items-table-header,
-    .line-item-row {
-        grid-template-columns: 1.8fr 70px 90px 100px 70px 120px 140px;
-        gap: 6px;
-        font-size: 0.8rem;
-    }
-    
-    .edit-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-    }
-    
-    .edit-field-name-desc {
-        grid-column: span 3;
-    }
-    
-    .edit-panel-content {
-        padding: 8px;
-    }
-}
+/* Additional responsive styles handled above */
 
 
 

@@ -58,6 +58,7 @@
     display: flex;
     gap: 12px;
     align-items: center;
+    justify-content: flex-end;
 }
 
 /* Bottom Actions - match header styling */

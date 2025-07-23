@@ -951,7 +951,7 @@ class QuoteDetailPage {
                         <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
                     </div>
                     <div class="line-items-col-vat" data-label="VAT">
-                        <span class="line-vat-display">${item.vatRate || 25}%</span>
+                        <span class="line-vat-display">${this.formatCurrency(this.calculateVAT(item))}</span>
                     </div>
                     <div class="line-items-col-discount" data-label="Discount">
                         <span class="line-discount-display">${item.discount || 0}%</span>
@@ -2718,7 +2718,7 @@ class QuoteDetailPage {
                 <td class="col-item">${itemContent}</td>
                 <td class="col-qty">${item.quantity || 0} ${this.getUnitLabel(item.unit || 'pcs')}</td>
                 <td class="col-amount">${this.formatCurrency(subtotal)}</td>
-                <td class="col-vat">${vatRate}%</td>
+                <td class="col-vat">${this.formatCurrency(this.calculateVAT(item))}</td>
                 <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             

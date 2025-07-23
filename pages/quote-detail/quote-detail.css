@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.2fr 0.35fr 0.65fr 0.65fr 0.65fr 0.8fr 40px;
+    --line-items-grid: 1.2fr 0.35fr 0.65fr 0.65fr 0.65fr 0.8fr 100px;
     --line-items-gap: var(--spacing-md);
     --line-items-padding: var(--spacing-md) var(--spacing-lg);
 }
@@ -854,8 +854,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     padding: 0;
-    min-width: 40px;
+    min-width: 100px;
 }
 
 .line-total-display {
@@ -907,12 +908,68 @@
     background-color: rgba(220, 53, 69, 0.1) !important;
 }
 
-/* Delete button in actions column */
+/* Override for delete buttons in actions column - use btn-action styling */
 .line-items-col-actions .btn-delete {
-    width: 32px !important;
-    height: 32px !important;
-    padding: 6px !important;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 4px !important;
     margin: 0 !important;
+    font-size: 0.75rem !important;
+    min-width: auto !important;
+}
+
+/* Action buttons in actions column */
+.line-items-col-actions .btn-action {
+    width: 28px !important;
+    height: 28px !important;
+    padding: 4px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 4px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    font-size: 0.75rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+}
+
+/* Move up button */
+.line-items-col-actions .btn-move-up {
+    color: var(--light-purple) !important;
+}
+
+.line-items-col-actions .btn-move-up:hover:not(:disabled) {
+    background: var(--light-purple) !important;
+    color: var(--text-white) !important;
+}
+
+/* Move down button */
+.line-items-col-actions .btn-move-down {
+    color: var(--light-purple) !important;
+}
+
+.line-items-col-actions .btn-move-down:hover:not(:disabled) {
+    background: var(--light-purple) !important;
+    color: var(--text-white) !important;
+}
+
+/* Delete button */
+.line-items-col-actions .btn-delete {
+    color: #dc3545 !important;
+}
+
+.line-items-col-actions .btn-delete:hover {
+    background: #dc3545 !important;
+    color: var(--text-white) !important;
+}
+
+/* Disabled state for action buttons */
+.line-items-col-actions .btn-action:disabled {
+    opacity: 0.3 !important;
+    cursor: not-allowed !important;
+    background: transparent !important;
 }
 
 /* ========================================
@@ -921,7 +978,7 @@
 
 @media (max-width: 1200px) {
     :root {
-        --line-items-grid: 1.0fr 0.4fr 0.6fr 0.6fr 0.6fr 0.7fr 36px;
+        --line-items-grid: 1.0fr 0.4fr 0.6fr 0.6fr 0.6fr 0.7fr 90px;
         --line-items-gap: 12px;
         --line-items-padding: 12px 16px;
     }

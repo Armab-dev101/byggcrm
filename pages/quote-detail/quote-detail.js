@@ -886,6 +886,32 @@ class QuoteDetailPage {
         this.triggerSilentAutoSave();
     }
     
+    moveLineItemUp(index) {
+        if (index <= 0) return; // Can't move first item up
+        
+        // Swap with previous item
+        [this.lineItems[index - 1], this.lineItems[index]] = [this.lineItems[index], this.lineItems[index - 1]];
+        
+        this.renderLineItems();
+        this.updateSummary();
+        
+        // Save to backend silently (no popup)
+        this.triggerSilentAutoSave();
+    }
+    
+    moveLineItemDown(index) {
+        if (index >= this.lineItems.length - 1) return; // Can't move last item down
+        
+        // Swap with next item
+        [this.lineItems[index], this.lineItems[index + 1]] = [this.lineItems[index + 1], this.lineItems[index]];
+        
+        this.renderLineItems();
+        this.updateSummary();
+        
+        // Save to backend silently (no popup)
+        this.triggerSilentAutoSave();
+    }
+    
     moveLineItem(fromIndex, toIndex) {
         if (toIndex >= 0 && toIndex < this.lineItems.length) {
             const item = this.lineItems.splice(fromIndex, 1)[0];
@@ -962,7 +988,13 @@ class QuoteDetailPage {
                         </div>
                     </div>
                     <div class="line-items-col-actions" data-label="Actions">
-                        <button type="button" class="btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});">
+                        <button type="button" class="btn-action btn-move-up" title="Move up" ${index === 0 ? 'disabled' : ''} onclick="event.stopPropagation(); window.quoteDetailPage.moveLineItemUp(${index});">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <button type="button" class="btn-action btn-move-down" title="Move down" ${index === this.lineItems.length - 1 ? 'disabled' : ''} onclick="event.stopPropagation(); window.quoteDetailPage.moveLineItemDown(${index});">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <button type="button" class="btn-action btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>

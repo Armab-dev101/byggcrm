@@ -531,49 +531,55 @@
     color: var(--light-purple);
 }
 
-/* CONSISTENT ALIGNMENT - Both header and content use same methods */
-/* Header and Content - NAME column (left aligned) */
+/* HEADER ALIGNMENT - All headers left aligned for consistency */
 .line-items-table-header .line-items-col-name,
+.line-items-table-header .line-items-col-qty,
+.line-items-table-header .line-items-col-price,
+.line-items-table-header .line-items-col-vat,
+.line-items-table-header .line-items-col-discount,
+.line-items-table-header .line-items-col-total {
+    justify-content: flex-start;
+    text-align: left;
+    align-items: center;
+}
+
+/* CONTENT ALIGNMENT - Content follows semantic alignment */
+/* NAME column (left aligned) */
 .line-items-grid .line-items-col-name {
     justify-content: flex-start;
     text-align: left;
     align-items: flex-start;
 }
 
-/* Header and Content - QTY column (center aligned) */
-.line-items-table-header .line-items-col-qty,
+/* QTY column (center aligned) */
 .line-items-grid .line-items-col-qty {
     justify-content: center;
     text-align: center;
     align-items: center;
 }
 
-/* Header and Content - PRICE column (right aligned) */
-.line-items-table-header .line-items-col-price,
+/* PRICE column (right aligned) */
 .line-items-grid .line-items-col-price {
     justify-content: flex-end;
     text-align: right;
     align-items: flex-end;
 }
 
-/* Header and Content - VAT column (right aligned) */
-.line-items-table-header .line-items-col-vat,
+/* VAT column (right aligned) */
 .line-items-grid .line-items-col-vat {
     justify-content: flex-end;
     text-align: right;
     align-items: flex-end;
 }
 
-/* Header and Content - DISCOUNT column (center aligned) */
-.line-items-table-header .line-items-col-discount,
+/* DISCOUNT column (center aligned) */
 .line-items-grid .line-items-col-discount {
     justify-content: center;
     text-align: center;
     align-items: center;
 }
 
-/* Header and Content - TOTAL column (right aligned) */
-.line-items-table-header .line-items-col-total,
+/* TOTAL column (right aligned) */
 .line-items-grid .line-items-col-total {
     justify-content: flex-end;
     text-align: right;

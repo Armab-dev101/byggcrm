@@ -944,11 +944,8 @@ class QuoteDetailPage {
                         <div class="line-name-display">${this.escapeHtml(item.name || 'Unnamed item')}</div>
                         ${item.description ? `<div class="line-description-display">${this.escapeHtml(item.description)}</div>` : ''}
                     </div>
-                    <div class="line-items-col-qty" data-label="Qty">
-                        <span class="line-qty-display">${item.quantity || 1}</span>
-                    </div>
-                    <div class="line-items-col-type" data-label="Type">
-                        <span class="line-type-display">${this.getUnitLabel(item.unit || 'hours')}</span>
+                    <div class="line-items-col-qty" data-label="QTY">
+                        <span class="line-qty-display">${item.quantity || 1} ${this.getUnitLabel(item.unit || 'hours')}</span>
                     </div>
                     <div class="line-items-col-price" data-label="Price">
                         <span class="line-price-display">${this.formatCurrency(item.unitPrice || 0)}</span>
@@ -2719,8 +2716,7 @@ class QuoteDetailPage {
             
             row.innerHTML = `
                 <td class="col-item">${itemContent}</td>
-                <td class="col-qty">${item.quantity || 0}</td>
-                <td class="col-type">${item.unit || 'pcs'}</td>
+                <td class="col-qty">${item.quantity || 0} ${this.getUnitLabel(item.unit || 'pcs')}</td>
                 <td class="col-amount">${this.formatCurrency(subtotal)}</td>
                 <td class="col-vat">${vatRate}%</td>
                 <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>

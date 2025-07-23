@@ -4,7 +4,7 @@
    LINE ITEMS TABLE GRID SYSTEM
    ======================================== */
 :root {
-    --line-items-grid: 1.5fr 0.4fr 0.8fr 0.9fr 0.6fr 0.7fr auto;
+    --line-items-grid: 1.5fr 0.5fr 0.9fr 0.6fr 0.7fr auto;
     --line-items-gap: 12px;
     --line-items-padding: 12px 16px;
 }
@@ -802,7 +802,7 @@
 
 @media (max-width: 1200px) {
     :root {
-        --line-items-grid: 1.5fr 0.5fr 0.7fr 0.8fr 0.5fr 0.6fr auto;
+        --line-items-grid: 1.5fr 0.6fr 0.8fr 0.5fr 0.6fr auto;
         --line-items-gap: 12px;
         --line-items-padding: 12px 16px;
     }
@@ -855,8 +855,7 @@
     }
     
     .line-items-col-name:before { content: "Name"; }
-    .line-items-col-qty:before { content: "Qty"; }
-    .line-items-col-type:before { content: "Type"; }
+    .line-items-col-qty:before { content: "QTY"; }
     .line-items-col-price:before { content: "Price"; }
     .line-items-col-vat:before { content: "VAT"; }
     .line-items-col-discount:before { content: "Discount"; }
@@ -1924,19 +1923,17 @@
 
 /* Exact Column Widths */
 .col-item { width: 42%; text-align: left; }
-.col-qty { width: 8%; text-align: center; }
-.col-unit { width: 8%; text-align: center; }
-.col-price { width: 16%; text-align: right; }
+.col-qty { width: 12%; text-align: center; }
+.col-amount { width: 16%; text-align: right; }
 .col-vat { width: 8%; text-align: center; }
-.col-total { width: 18%; text-align: right; }
+.col-price-inc { width: 22%; text-align: right; }
 
 /* Force table cells to match header widths */
 .preview-line-items-table td:nth-child(1) { width: 42%; text-align: left; }
-.preview-line-items-table td:nth-child(2) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(3) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(4) { width: 16%; text-align: right; }
-.preview-line-items-table td:nth-child(5) { width: 8%; text-align: center; }
-.preview-line-items-table td:nth-child(6) { width: 18%; text-align: right; font-weight: 600; }
+.preview-line-items-table td:nth-child(2) { width: 12%; text-align: center; }
+.preview-line-items-table td:nth-child(3) { width: 16%; text-align: right; }
+.preview-line-items-table td:nth-child(4) { width: 8%; text-align: center; }
+.preview-line-items-table td:nth-child(5) { width: 22%; text-align: right; font-weight: 600; }
 
 /* Item Content Styling */
 .preview-item-name {
@@ -2522,21 +2519,12 @@
         padding: 8px 6px;
     }
     
-    .col-type {
-        display: none;
-    }
-    
-    .preview-line-items-table td:nth-child(3),
-    .preview-line-items-table th:nth-child(3) {
-        display: none;
-    }
-    
     /* Adjust column widths for mobile */
     .col-item { width: 45%; }
-    .col-qty { width: 12%; }
+    .col-qty { width: 15%; }
     .col-amount { width: 18%; }
     .col-vat { width: 10%; }
-    .col-price-inc { width: 25%; }
+    .col-price-inc { width: 22%; }
 }
 
 @media (max-width: 480px) {
@@ -2553,16 +2541,16 @@
         display: none;
     }
     
-    .preview-line-items-table td:nth-child(4),
-    .preview-line-items-table th:nth-child(4) {
+    .preview-line-items-table td:nth-child(3),
+    .preview-line-items-table th:nth-child(3) {
         display: none;
     }
     
     /* Further adjust for very small screens */
     .col-item { width: 50%; }
-    .col-qty { width: 15%; }
+    .col-qty { width: 18%; }
     .col-vat { width: 15%; }
-    .col-price-inc { width: 20%; }
+    .col-price-inc { width: 17%; }
     
     .preview-item-description {
         font-size: 0.7rem;

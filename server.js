@@ -591,6 +591,23 @@ app.get('/quote-preview/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));
 });
 
+// Quote view routes (customer-facing)
+app.get('/quote-view', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-view/quote-view.html'));
+});
+
+app.get('/quote-view/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-view/quote-view.html'));
+});
+
+app.get('/quote-view/:id', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-view/quote-view.html'));
+});
+
+app.get('/quote-view/:id/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/quote-view/quote-view.html'));
+});
+
 // Playground routes (hidden from main navigation)
 app.get('/playground', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/playground/playground.html'));

@@ -1101,7 +1101,7 @@ class QuoteDetailPage {
         
         // Re-render
         this.renderLineItems();
-        this.updateQuoteSummary();
+        this.updateSummary();
     }
     
     updateEditableLineItem(field, value) {
@@ -1150,7 +1150,7 @@ class QuoteDetailPage {
         this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
         
         // Update summary
-        this.updateQuoteSummary();
+        this.updateSummary();
         
         // Trigger auto-save of the entire quote
         this.triggerAutoSave();

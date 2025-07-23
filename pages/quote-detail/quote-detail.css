@@ -784,7 +784,7 @@
     }
     
     .inline-edit-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: 0.8fr 1fr 1.2fr;
         gap: 6px;
     }
     
@@ -839,14 +839,14 @@
     .line-items-col-total:before { content: "Total"; }
     
     .inline-edit-grid {
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: 0.8fr 1fr 1.2fr;
         gap: 8px;
     }
 }
 
 @media (max-width: 480px) {
     .inline-edit-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 0.7fr 1.3fr;
         gap: 8px;
     }
     

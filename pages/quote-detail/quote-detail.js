@@ -286,7 +286,7 @@ class QuoteDetailPage {
         if (!this.hasUnsavedChanges) return;
         
         try {
-            await this.saveQuote(false); // Save as draft
+            await this.saveQuote(false, true); // Save as draft, silent mode
             this.hasUnsavedChanges = false;
             console.log('✅ Auto-saved successfully');
         } catch (error) {
@@ -2360,8 +2360,8 @@ class QuoteDetailPage {
             // Update summary
             this.updateSummary();
             
-            // Trigger auto-save
-            this.triggerAutoSave();
+            // Trigger silent auto-save (no popup)
+            this.triggerSilentAutoSave();
             
         } catch (error) {
             console.error('Error in auto-save inline edit:', error);
@@ -2385,8 +2385,8 @@ class QuoteDetailPage {
             this.renderLineItems();
             this.updateSummary();
             
-            // Trigger auto-save
-            this.triggerAutoSave();
+            // Trigger silent auto-save (no popup)
+            this.triggerSilentAutoSave();
         } catch (error) {
             console.error('Error saving inline edit:', error);
             this.showError('Failed to save line item');
@@ -2529,7 +2529,7 @@ class QuoteDetailPage {
             
             // Save the quote first
             console.log('🔧 Saving quote before preview...');
-            await this.saveQuote();
+            await this.saveQuote(false, true); // Save as draft, silent mode
             
             // Navigate to standalone preview page
             const quoteId = this.isEditing ? this.quoteId : this.quote?.id;

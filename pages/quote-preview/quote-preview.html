@@ -104,37 +104,38 @@
                         <!-- Line Items -->
                         <div class="document-section line-items-section" id="preview-line-items-section">
                             <h2 class="heading-section">Line Items</h2>
-                            <div class="line-items-container">
-                                <table class="line-items-table">
-                                    <thead>
-                                        <tr>
-                                            <th class="col-item label-form">Item</th>
-                                            <th class="col-qty label-form">Quantity</th>
-                                            <th class="col-type label-form">Type</th>
-                                            <th class="col-amount label-form">Amount</th>
-                                            <th class="col-vat label-form">VAT</th>
-                                            <th class="col-discount label-form">Discount</th>
-                                            <th class="col-price-inc label-form">Price inc VAT</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="preview-line-items">
-                                        <!-- Line items populated by JS -->
-                                    </tbody>
-                                    <tfoot>
-                                        <tr class="totals-row">
-                                            <td colspan="6" class="totals-label text-body">Sub Total</td>
-                                            <td class="totals-value text-body" id="preview-subtotal">0.00 NOK</td>
-                                        </tr>
-                                        <tr class="totals-row">
-                                            <td colspan="6" class="totals-label text-body">VAT</td>
-                                            <td class="totals-value text-body" id="preview-vat">0.00 NOK</td>
-                                        </tr>
-                                        <tr class="totals-row totals-final">
-                                            <td colspan="6" class="totals-label-final text-body-large">Total inc VAT</td>
-                                            <td class="totals-value-final text-body-large" id="preview-total">0.00 NOK</td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
+                            <div class="line-items-table-container">
+                                <!-- Table Header -->
+                                <div class="line-items-table-header line-items-grid">
+                                    <div class="line-items-col-name">Item</div>
+                                    <div class="line-items-col-qty">Quantity</div>
+                                    <div class="line-items-col-type">Type</div>
+                                    <div class="line-items-col-price">Amount</div>
+                                    <div class="line-items-col-vat">VAT</div>
+                                    <div class="line-items-col-discount">Discount</div>
+                                    <div class="line-items-col-total">Price inc VAT</div>
+                                </div>
+                                
+                                <!-- Table Body -->
+                                <div class="line-items-table-body" id="preview-line-items">
+                                    <!-- Line items populated by JS -->
+                                </div>
+                                
+                                <!-- Totals Section -->
+                                <div class="line-items-totals">
+                                    <div class="totals-row">
+                                        <span class="totals-label text-body">Sub Total</span>
+                                        <span class="totals-value text-body" id="preview-subtotal">0.00 NOK</span>
+                                    </div>
+                                    <div class="totals-row">
+                                        <span class="totals-label text-body">VAT</span>
+                                        <span class="totals-value text-body" id="preview-vat">0.00 NOK</span>
+                                    </div>
+                                    <div class="totals-row totals-final">
+                                        <span class="totals-label-final text-body-large">Total inc VAT</span>
+                                        <span class="totals-value-final text-body-large" id="preview-total">0.00 NOK</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

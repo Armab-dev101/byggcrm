@@ -330,13 +330,10 @@ class QuotePreviewPage {
         lineItemsContainer.innerHTML = '';
         
         if (this.lineItems.length === 0) {
-            const emptyRow = document.createElement('tr');
-            emptyRow.innerHTML = `
-                <td colspan="7" style="text-align: center; padding: 24px; color: #6b7280; font-style: italic;">
-                    No line items added yet
-                </td>
-            `;
-            lineItemsContainer.appendChild(emptyRow);
+            const emptyDiv = document.createElement('div');
+            emptyDiv.style.cssText = 'text-align: center; padding: 24px; color: #6b7280; font-style: italic; grid-column: 1 / -1;';
+            emptyDiv.textContent = 'No line items added yet';
+            lineItemsContainer.appendChild(emptyDiv);
             this.updateTotals(0, 0, 0);
             return;
         }
@@ -345,7 +342,8 @@ class QuotePreviewPage {
         let totalVat = 0;
         
         this.lineItems.forEach((item) => {
-            const row = document.createElement('tr');
+            const row = document.createElement('div');
+            row.className = 'line-item-row line-items-grid';
             
             const subtotal = this.calculateSubtotal(item);
             const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
@@ -356,9 +354,9 @@ class QuotePreviewPage {
             totalVat += vatAmount;
             
             // Create item name with description
-            let itemContent = `<div class="item-name">${item.name || 'Item'}</div>`;
+            let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
             if (item.description) {
-                itemContent += `<div class="item-description">${item.description}</div>`;
+                itemContent += `<div class="line-description-display">${item.description}</div>`;
             }
             
             // Create discount display (only show if not 0%)
@@ -366,13 +364,13 @@ class QuotePreviewPage {
             const discountDisplay = discount > 0 ? `${discount}%` : '';
             
             row.innerHTML = `
-                <td class="col-item">${itemContent}</td>
-                <td class="col-qty">${item.quantity || 0}</td>
-                <td class="col-type">${item.unit || 'pcs'}</td>
-                <td class="col-amount">${this.formatCurrency(subtotal)}</td>
-                <td class="col-vat">${this.formatCurrency(vatAmount)}</td>
-                <td class="col-discount">${discountDisplay}</td>
-                <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
+                <div class="line-items-col-name">${itemContent}</div>
+                <div class="line-items-col-qty">${item.quantity || 0}</div>
+                <div class="line-items-col-type">${item.unit || 'pcs'}</div>
+                <div class="line-items-col-price">${this.formatCurrency(subtotal)}</div>
+                <div class="line-items-col-vat">${this.formatCurrency(vatAmount)}</div>
+                <div class="line-items-col-discount">${discountDisplay}</div>
+                <div class="line-items-col-total">${this.formatCurrency(unitPriceWithVat)}</div>
             `;
             
             lineItemsContainer.appendChild(row);

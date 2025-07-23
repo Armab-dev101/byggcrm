@@ -342,28 +342,30 @@ class QuoteViewPage {
     }
     
     populateLineItems() {
-        const tbody = document.getElementById('quote-line-items');
+        const container = document.getElementById('quote-line-items');
         const lineItems = Array.isArray(this.quote.line_items) ? this.quote.line_items : [];
         
         if (lineItems.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">No line items</td></tr>';
+            container.innerHTML = '<div style="text-align: center; padding: 24px; color: #6b7280; font-style: italic; grid-column: 1 / -1;">No line items</div>';
             return;
         }
         
-        tbody.innerHTML = lineItems.map(item => {
+        container.innerHTML = lineItems.map(item => {
+            let itemContent = `<div class="line-name-display">${item.name || ''}</div>`;
+            if (item.description) {
+                itemContent += `<div class="line-description-display">${item.description}</div>`;
+            }
+            
             return `
-                <tr>
-                    <td class="col-item">
-                        <div class="item-name">${item.name || ''}</div>
-                        ${item.description ? `<div class="item-description">${item.description}</div>` : ''}
-                    </td>
-                    <td class="col-qty">${item.quantity || 0}</td>
-                    <td class="col-type">${item.unit || ''}</td>
-                    <td class="col-amount">${this.formatCurrency(item.unit_price || 0)}</td>
-                    <td class="col-vat">${item.vat_rate || 0}%</td>
-                    <td class="col-discount">${item.discount || 0}%</td>
-                    <td class="col-price-inc">${this.formatCurrency(item.line_total_inc_vat || 0)}</td>
-                </tr>
+                <div class="line-item-row line-items-grid">
+                    <div class="line-items-col-name">${itemContent}</div>
+                    <div class="line-items-col-qty">${item.quantity || 0}</div>
+                    <div class="line-items-col-type">${item.unit || ''}</div>
+                    <div class="line-items-col-price">${this.formatCurrency(item.unit_price || 0)}</div>
+                    <div class="line-items-col-vat">${item.vat_rate || 0}%</div>
+                    <div class="line-items-col-discount">${item.discount || 0}%</div>
+                    <div class="line-items-col-total">${this.formatCurrency(item.line_total_inc_vat || 0)}</div>
+                </div>
             `;
         }).join('');
         

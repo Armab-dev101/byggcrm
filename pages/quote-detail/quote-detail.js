@@ -960,6 +960,8 @@ class QuoteDetailPage {
                         <div class="line-total-display">
                             <div class="total-inc-vat">${this.formatCurrency(lineTotal)}</div>
                         </div>
+                    </div>
+                    <div class="line-items-col-actions" data-label="Actions">
                         <button type="button" class="btn-delete" title="Delete line item" onclick="event.stopPropagation(); window.quoteDetailPage.removeLineItem(${index});">
                             <i class="fas fa-trash"></i>
                         </button>

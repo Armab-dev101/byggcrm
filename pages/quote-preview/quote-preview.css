@@ -249,11 +249,12 @@
 /* Removed hover effect for cleaner look */
 
 /* Column Alignments and Widths */
-.col-item { text-align: left; width: 35%; }
+.col-item { text-align: left; width: 32%; }
 .col-qty { text-align: center; width: 10%; }
 .col-type { text-align: center; width: 10%; }
-.col-amount { text-align: right; width: 15%; }
-.col-vat { text-align: right; width: 10%; }
+.col-amount { text-align: right; width: 13%; }
+.col-vat { text-align: right; width: 8%; }
+.col-discount { text-align: right; width: 7%; }
 .col-price-inc { text-align: right; width: 20%; }
 
 /* Apply same alignment to headers */
@@ -503,11 +504,12 @@
     }
     
     /* Adjust column widths for mobile */
-    .col-item { width: 45%; }
+    .col-item { width: 40%; }
     .col-qty { width: 12%; }
-    .col-amount { width: 18%; }
-    .col-vat { width: 10%; }
-    .col-price-inc { width: 25%; }
+    .col-amount { width: 15%; }
+    .col-vat { width: 8%; }
+    .col-discount { width: 7%; }
+    .col-price-inc { width: 18%; }
 }
 
 @media (max-width: 480px) {
@@ -529,11 +531,16 @@
         display: none;
     }
     
+    .line-items-table td:nth-child(6),
+    .line-items-table th:nth-child(6) {
+        display: none;
+    }
+    
     /* Further adjust for very small screens */
-    .col-item { width: 55%; }
+    .col-item { width: 50%; }
     .col-qty { width: 15%; }
     .col-vat { width: 15%; }
-    .col-price-inc { width: 15%; }
+    .col-price-inc { width: 20%; }
     
     .item-description {
         font-size: 0.7rem;

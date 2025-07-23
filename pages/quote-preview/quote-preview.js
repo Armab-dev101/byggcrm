@@ -332,7 +332,7 @@ class QuotePreviewPage {
         if (this.lineItems.length === 0) {
             const emptyRow = document.createElement('tr');
             emptyRow.innerHTML = `
-                <td colspan="6" style="text-align: center; padding: 24px; color: #6b7280; font-style: italic;">
+                <td colspan="7" style="text-align: center; padding: 24px; color: #6b7280; font-style: italic;">
                     No line items added yet
                 </td>
             `;
@@ -361,12 +361,17 @@ class QuotePreviewPage {
                 itemContent += `<div class="item-description">${item.description}</div>`;
             }
             
+            // Create discount display (only show if not 0%)
+            const discount = parseFloat(item.discount) || 0;
+            const discountDisplay = discount > 0 ? `${discount}%` : '';
+            
             row.innerHTML = `
                 <td class="col-item">${itemContent}</td>
                 <td class="col-qty">${item.quantity || 0}</td>
                 <td class="col-type">${item.unit || 'pcs'}</td>
                 <td class="col-amount">${this.formatCurrency(subtotal)}</td>
                 <td class="col-vat">${this.formatCurrency(vatAmount)}</td>
+                <td class="col-discount">${discountDisplay}</td>
                 <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
             

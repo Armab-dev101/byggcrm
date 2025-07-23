@@ -855,6 +855,9 @@ class QuoteDetailPage {
         this.lineItems.splice(index, 1);
         this.renderLineItems();
         this.updateSummary();
+        
+        // Save to backend so deletion persists
+        this.triggerAutoSave();
     }
     
     moveLineItem(fromIndex, toIndex) {

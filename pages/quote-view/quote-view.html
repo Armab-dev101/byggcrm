@@ -3,30 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quote View - ByggCRM</title>
+    <title id="page-title">Quote View - ByggCRM</title>
     <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
     <script>
         (function() {
-            const theme = localStorage.getItem('theme_color') || 'dark';
+            const theme = localStorage.getItem('theme_color') || 'light';
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
     <link rel="stylesheet" href="/shared/css/variables.css">
     <link rel="stylesheet" href="/shared/css/global.css">
     <link rel="stylesheet" href="/shared/css/components.css">
-    <link rel="stylesheet" href="/shared/css/style.css">
+    <link rel="stylesheet" href="/shared/css/quote-document.css">
     <link rel="stylesheet" href="/pages/quote-view/quote-view.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
     <div class="quote-view-layout">
         <main class="quote-view-content">
-            <div class="container container-center max-w-1400 p-8-8">
+            <div class="container container-center max-w-1200">
                 <!-- Loading State -->
                 <div id="loading-state" class="loading-overlay" style="display: block;">
                     <div class="loading-spinner">
                         <div class="spinner"></div>
-                        <p>Loading quote details...</p>
+                        <p>Loading quote...</p>
                     </div>
                 </div>
 
@@ -34,228 +34,130 @@
                 <div id="error-state" style="display: none;">
                     <div class="error-state">
                         <div class="card">
-                            <div style="text-align: center; padding: 32px;">
-                                <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                            <div class="error-container">
+                                <i class="fas fa-exclamation-triangle error-icon"></i>
                                 <h3>Quote Not Found</h3>
-                                <p class="text-gray" id="error-message">The quote you're looking for doesn't exist or has been deleted.</p>
+                                <p id="error-message">The quote you're looking for doesn't exist or is no longer available.</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Main Content -->
-                <div id="content-area" style="display: none;">
-                    <!-- Quote Header -->
-                    <div class="quote-header mb-32">
-                        <div class="quote-header-content">
-                            <div class="quote-title-section">
-                                <h1 id="quote-title">New Quote</h1>
-                                <div class="quote-metadata">
-                                    <span id="quote-number" class="quote-number">Draft</span>
-                                    <span id="quote-status" class="status-badge">draft</span>
+                <!-- Quote Content -->
+                <div id="quote-content" style="display: none;">
+                    <!-- Quote Document -->
+                    <div class="quote-document">
+                        <!-- Header Section -->
+                        <div class="document-header">
+                            <div class="job-title-section">
+                                <h1 class="job-title-main" id="quote-job-title">Job Title</h1>
+                                <div class="client-info-compact">
+                                    <div id="quote-client-name">To: Client's name</div>
+                                    <div id="quote-client-address">Client's address</div>
                                 </div>
                             </div>
-                            <div class="quote-actions">
-                                <!-- View Mode Actions -->
-                                <div id="view-mode-actions">
-                                    <button class="btn btn-light" id="print-quote-btn">
-                                        <i class="fas fa-print"></i> Print
-                                    </button>
+                            <div class="company-section">
+                                <div class="company-logo">
+                                    <img id="quote-company-logo" alt="Company Logo" style="display: none;">
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- View Mode (Read-only) -->
-                    <div id="view-mode">
-                        <!-- Quote Details Card -->
-                        <div class="card mb-32">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-file-invoice"></i>
-                                    <span>Quote Details</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <!-- First row: Job Title and Client side by side -->
-                                <div class="form-row">
-                                    <div class="form-field">
-                                        <label for="jobTitle">Job Title</label>
-                                        <input id="jobTitle" type="text" placeholder="E.g., Bathroom renovation" class="input" readonly>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="customer">Client</label>
-                                        <input id="customer" type="text" class="input" readonly>
-                                    </div>
-                                </div>
-                                
-                                <!-- Client Info (Full Width) -->
-                                <div id="selected-client-info" class="selected-client-info">
-                                    <div class="client-info-row">
-                                        <div class="client-info-item" id="client-email-item">
-                                            <i class="fas fa-envelope"></i>
-                                            <span id="client-email"></span>
-                                        </div>
-                                        <div class="client-info-item" id="client-phone-item">
-                                            <i class="fas fa-phone"></i>
-                                            <span id="client-phone"></span>
-                                        </div>
-                                        <div class="client-info-item" id="client-address-item">
-                                            <i class="fas fa-map-marker-alt"></i>
-                                            <span id="client-address"></span>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Second row: Dates, expiry time, and currency -->
-                                <div class="quote-details-grid">
-                                    <div class="form-field">
-                                        <label for="issueDate">Issue Date</label>
-                                        <input id="issueDate" type="date" class="input" readonly>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="expiryDate">Expiry Date</label>
-                                        <input id="expiryDate" type="date" class="input" readonly>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="expiryTime">Expiry Time</label>
-                                        <input id="expiryTime" type="text" class="input" readonly>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="quoteCurrency">Currency</label>
-                                        <input id="quoteCurrency" type="text" class="input" readonly>
-                                    </div>
+                                <div class="company-details">
+                                    <div id="quote-company-name">Company Name</div>
+                                    <div id="quote-company-address">Company address</div>
+                                    <div id="quote-user-phone">User phone</div>
+                                    <div id="quote-company-email">Company email</div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Project Description Card -->
-                        <div class="card mb-32">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-file-alt"></i>
-                                    <span>Project Description</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <div class="readonly-content" id="projectDescription">
-                                    <!-- Content loaded from database -->
-                                </div>
+                        <!-- Metadata Strip -->
+                        <div class="metadata-strip">
+                            <span>Issued on: <span id="quote-issue-date">Issue Date</span></span>
+                            <span> | </span>
+                            <span>Expires at: <span id="quote-expiry-date">Expiry date</span></span>
+                            <span> | </span>
+                            <span>Quote number: <span id="quote-number">Quote number</span></span>
+                        </div>
+
+                        <!-- Job Description -->
+                        <div class="document-section" id="quote-project-section">
+                            <h2>Job Description</h2>
+                            <div class="section-content" id="quote-project-description">
+                                <!-- Content loaded from database -->
                             </div>
                         </div>
 
-                        <!-- Line Items Card -->
-                        <div class="card mb-32">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-list"></i>
-                                    <span>Line Items</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <!-- Line Items Table -->
-                                <div class="line-items-table-container" id="line-items-table-container">
-                                    <!-- Table Header -->
-                                    <div class="line-items-table-header line-items-grid">
-                                        <div class="line-items-col-name">Name</div>
-                                        <div class="line-items-col-qty">Qty</div>
-                                        <div class="line-items-col-type">Type</div>
-                                        <div class="line-items-col-price">Price</div>
-                                        <div class="line-items-col-vat">VAT</div>
-                                        <div class="line-items-col-discount">Discount</div>
-                                        <div class="line-items-col-total">Total</div>
-                                    </div>
-                                    
-                                    <!-- Table Body -->
-                                    <div class="line-items-table-body" id="line-items-body">
-                                        <!-- Line items will be populated by JS -->
-                                    </div>
-                                </div>
-                                
-                                <!-- Line Items Summary -->
-                                <div id="line-items-summary" class="line-items-summary-row">
-                                    <div class="summary-item">
-                                        <span class="summary-label">Subtotal excl. VAT:</span>
-                                        <span class="summary-value" id="subtotal-amount">0.00 NOK</span>
-                                    </div>
-                                    <div class="summary-item">
-                                        <span class="summary-label">VAT:</span>
-                                        <span class="summary-value" id="vat-amount">0.00 NOK</span>
-                                    </div>
-                                    <div class="summary-item total">
-                                        <span class="summary-label">Total incl. VAT:</span>
-                                        <span class="summary-value" id="total-amount">0.00 NOK</span>
-                                    </div>
-                                </div>
+                        <!-- Line Items -->
+                        <div class="document-section line-items-section" id="quote-line-items-section">
+                            <h2>Line Items</h2>
+                            <div class="line-items-container">
+                                <table class="line-items-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="col-item">Item</th>
+                                            <th class="col-qty">Quantity</th>
+                                            <th class="col-type">Type</th>
+                                            <th class="col-amount">Amount</th>
+                                            <th class="col-vat">VAT</th>
+                                            <th class="col-discount">Discount</th>
+                                            <th class="col-price-inc">Price inc VAT</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="quote-line-items">
+                                        <!-- Line items populated by JS -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="totals-row">
+                                            <td colspan="6" class="totals-label">Sub Total</td>
+                                            <td class="totals-value" id="quote-subtotal">0.00 NOK</td>
+                                        </tr>
+                                        <tr class="totals-row">
+                                            <td colspan="6" class="totals-label">VAT</td>
+                                            <td class="totals-value" id="quote-vat">0.00 NOK</td>
+                                        </tr>
+                                        <tr class="totals-row totals-final">
+                                            <td colspan="6" class="totals-label-final">Total inc VAT</td>
+                                            <td class="totals-value-final" id="quote-total">0.00 NOK</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
                             </div>
                         </div>
 
-                        <!-- Terms and Conditions Card -->
-                        <div class="card mb-32">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-file-contract"></i>
-                                    <span>Terms and Conditions</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <div class="readonly-content" id="termsConditions">
-                                    <!-- Content loaded from database -->
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Attachments Card -->
-                        <div class="card mb-32" id="attachments-card" style="display: none;">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-paperclip"></i>
-                                    <span>Attachments</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <div id="attachments-list" class="attachments-list">
-                                    <div id="attachment-items">
-                                        <!-- Attachment items will be populated by JS -->
-                                    </div>
-                                </div>
+                        <!-- Terms -->
+                        <div class="document-section" id="quote-terms-section">
+                            <h2>Terms & Conditions</h2>
+                            <div class="section-content" id="quote-terms-conditions">
+                                <!-- Content loaded from database -->
                             </div>
                         </div>
 
                         <!-- Digital Signature Section -->
-                        <div class="card mb-32" id="signature-section">
-                            <div class="card-header">
-                                <div class="card-title">
-                                    <i class="fas fa-signature"></i>
-                                    <span>Digital Signature</span>
-                                </div>
-                            </div>
-                            <div class="card-content">
-                                <div class="signature-content">
-                                    <p class="signature-intro">
-                                        By signing this quote, you agree to the terms and conditions outlined above. 
-                                        Your digital signature will be legally binding.
-                                    </p>
+                        <div class="document-section acceptance-section" id="signature-section">
+                            <h2>Digital Signature</h2>
+                            <div class="section-content">
+                                <!-- Signature Form -->
+                                <div id="signature-form">
+                                    <p>By signing this quote, you agree to the terms and conditions outlined above. Your digital signature will be legally binding.</p>
                                     
-                                    <div class="signature-form" id="signature-form">
+                                    <div class="signature-form-fields">
                                         <div class="form-row">
                                             <div class="form-field">
-                                                <label for="signerName">Full Name</label>
-                                                <input id="signerName" type="text" class="input" placeholder="Enter your full name" required>
+                                                <label for="signer-name">Full Name</label>
+                                                <input type="text" id="signer-name" class="input" placeholder="Enter your full name" required>
                                             </div>
                                             <div class="form-field">
-                                                <label for="signerEmail">Email Address</label>
-                                                <input id="signerEmail" type="email" class="input" placeholder="Enter your email" required>
+                                                <label for="signer-email">Email Address</label>
+                                                <input type="email" id="signer-email" class="input" placeholder="Enter your email" required>
                                             </div>
                                         </div>
                                         
                                         <div class="signature-pad-container">
                                             <label>Signature</label>
                                             <div class="signature-pad-wrapper">
-                                                <canvas id="signature-pad" class="signature-pad"></canvas>
+                                                <canvas id="signature-pad" class="signature-pad" width="600" height="200"></canvas>
                                                 <div class="signature-pad-actions">
                                                     <button type="button" id="clear-signature" class="btn btn-light">
-                                                        <i class="fas fa-eraser"></i> Clear
+                                                        <i class="fas fa-eraser"></i> Clear Signature
                                                     </button>
                                                 </div>
                                             </div>
@@ -270,14 +172,17 @@
                                         </div>
                                         
                                         <div class="signature-actions">
-                                            <button type="button" id="sign-quote" class="btn btn-success btn-lg">
-                                                <i class="fas fa-check-circle"></i> Sign Quote
+                                            <button type="button" id="sign-quote" class="accept-button">
+                                                <i class="fas fa-signature"></i>
+                                                Sign Quote
                                             </button>
                                         </div>
                                     </div>
-                                    
-                                    <!-- Signature Success State -->
-                                    <div class="signature-success" id="signature-success" style="display: none;">
+                                </div>
+                                
+                                <!-- Signature Success State -->
+                                <div id="signature-success" style="display: none;">
+                                    <div class="signature-success-content">
                                         <div class="success-icon">
                                             <i class="fas fa-check-circle"></i>
                                         </div>
@@ -287,11 +192,41 @@
                                             <button type="button" id="download-signed-quote" class="btn btn-primary">
                                                 <i class="fas fa-download"></i> Download Signed Quote
                                             </button>
+                                            <button type="button" onclick="window.print()" class="btn btn-light">
+                                                <i class="fas fa-print"></i> Print Quote
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Already Signed State -->
+                                <div id="already-signed" style="display: none;">
+                                    <div class="already-signed-content">
+                                        <div class="signed-icon">
+                                            <i class="fas fa-certificate"></i>
+                                        </div>
+                                        <h3>Quote Already Signed</h3>
+                                        <p>This quote has been digitally signed and accepted.</p>
+                                        <div class="signed-info">
+                                            <p><strong>Signed by:</strong> <span id="signed-by-name"></span></p>
+                                            <p><strong>Signed on:</strong> <span id="signed-date"></span></p>
+                                        </div>
+                                        <div class="signed-actions">
+                                            <button type="button" onclick="window.print()" class="btn btn-primary">
+                                                <i class="fas fa-print"></i> Print Signed Quote
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Customer Actions -->
+                    <div class="customer-actions">
+                        <button type="button" onclick="window.print()" class="btn btn-light">
+                            <i class="fas fa-print"></i> Print Quote
+                        </button>
                     </div>
                 </div>
             </div>

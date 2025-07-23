@@ -11,37 +11,26 @@ class QuoteViewPage {
         
         // State management
         this.quote = null;
-        this.lineItems = [];
-        this.attachments = [];
         this.quoteId = null;
-        this.currentCurrency = 'NOK';
         this.signaturePad = null;
-        this.isSigned = false;
+        this.isDrawing = false;
+        this.signature = null;
         
         // DOM elements
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
-        this.contentArea = document.getElementById('content-area');
+        this.quoteContent = document.getElementById('quote-content');
         this.errorMessage = document.getElementById('error-message');
-        
-        // Quote content elements
-        this.jobTitleInput = document.getElementById('jobTitle');
-        this.customerInput = document.getElementById('customer');
-        this.issueDateInput = document.getElementById('issueDate');
-        this.expiryDateInput = document.getElementById('expiryDate');
-        this.expiryTimeInput = document.getElementById('expiryTime');
-        this.currencyInput = document.getElementById('quoteCurrency');
-        this.projectDescriptionDiv = document.getElementById('projectDescription');
-        this.termsConditionsDiv = document.getElementById('termsConditions');
         
         // Signature elements
         this.signatureForm = document.getElementById('signature-form');
         this.signatureSuccess = document.getElementById('signature-success');
+        this.alreadySigned = document.getElementById('already-signed');
         this.signaturePadCanvas = document.getElementById('signature-pad');
         this.clearSignatureBtn = document.getElementById('clear-signature');
         this.signQuoteBtn = document.getElementById('sign-quote');
-        this.signerNameInput = document.getElementById('signerName');
-        this.signerEmailInput = document.getElementById('signerEmail');
+        this.signerNameInput = document.getElementById('signer-name');
+        this.signerEmailInput = document.getElementById('signer-email');
         this.consentCheckbox = document.getElementById('consent-checkbox');
         
         this.init();
@@ -56,7 +45,7 @@ class QuoteViewPage {
             this.extractQuoteId();
             
             if (!this.quoteId) {
-                this.showError('Quote ID not found in URL');
+                this.showError('Invalid quote URL. Please check the link and try again.');
                 return;
             }
             
@@ -68,8 +57,6 @@ class QuoteViewPage {
             
             // Fetch quote data
             await this.fetchQuote();
-            
-            this.hideLoading();
             
         } catch (error) {
             console.error('🔧 Error initializing quote view:', error);
@@ -95,90 +82,92 @@ class QuoteViewPage {
             return;
         }
         
-        // Simple signature pad implementation
-        let isDrawing = false;
-        let lastX = 0;
-        let lastY = 0;
+        const canvas = this.signaturePadCanvas;
+        const ctx = canvas.getContext('2d');
         
-        const ctx = this.signaturePadCanvas.getContext('2d');
+        // Set canvas size and styling
+        this.resizeCanvas();
         ctx.strokeStyle = '#000';
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
-        
-        // Set canvas size
-        this.resizeCanvas();
+        ctx.lineJoin = 'round';
         
         // Mouse events
-        this.signaturePadCanvas.addEventListener('mousedown', (e) => {
-            isDrawing = true;
-            [lastX, lastY] = this.getMousePos(e);
-        });
-        
-        this.signaturePadCanvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return;
-            const [currentX, currentY] = this.getMousePos(e);
-            
-            ctx.beginPath();
-            ctx.moveTo(lastX, lastY);
-            ctx.lineTo(currentX, currentY);
-            ctx.stroke();
-            
-            [lastX, lastY] = [currentX, currentY];
-        });
-        
-        this.signaturePadCanvas.addEventListener('mouseup', () => {
-            isDrawing = false;
-        });
+        canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+        canvas.addEventListener('mousemove', (e) => this.draw(e));
+        canvas.addEventListener('mouseup', () => this.stopDrawing());
+        canvas.addEventListener('mouseout', () => this.stopDrawing());
         
         // Touch events for mobile
-        this.signaturePadCanvas.addEventListener('touchstart', (e) => {
+        canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            isDrawing = true;
             const touch = e.touches[0];
-            [lastX, lastY] = this.getTouchPos(touch);
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
         });
         
-        this.signaturePadCanvas.addEventListener('touchmove', (e) => {
+        canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
-            if (!isDrawing) return;
             const touch = e.touches[0];
-            const [currentX, currentY] = this.getTouchPos(touch);
-            
-            ctx.beginPath();
-            ctx.moveTo(lastX, lastY);
-            ctx.lineTo(currentX, currentY);
-            ctx.stroke();
-            
-            [lastX, lastY] = [currentX, currentY];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
         });
         
-        this.signaturePadCanvas.addEventListener('touchend', (e) => {
+        canvas.addEventListener('touchend', (e) => {
             e.preventDefault();
-            isDrawing = false;
+            const mouseEvent = new MouseEvent('mouseup', {});
+            canvas.dispatchEvent(mouseEvent);
         });
     }
     
     resizeCanvas() {
         const canvas = this.signaturePadCanvas;
         const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width;
-        canvas.height = rect.height;
+        const dpr = window.devicePixelRatio || 1;
+        
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
     }
     
-    getMousePos(e) {
+    startDrawing(e) {
+        this.isDrawing = true;
         const rect = this.signaturePadCanvas.getBoundingClientRect();
-        return [
-            e.clientX - rect.left,
-            e.clientY - rect.top
-        ];
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        const ctx = this.signaturePadCanvas.getContext('2d');
+        ctx.beginPath();
+        ctx.moveTo(x, y);
     }
     
-    getTouchPos(touch) {
+    draw(e) {
+        if (!this.isDrawing) return;
+        
         const rect = this.signaturePadCanvas.getBoundingClientRect();
-        return [
-            touch.clientX - rect.left,
-            touch.clientY - rect.top
-        ];
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        const ctx = this.signaturePadCanvas.getContext('2d');
+        ctx.lineTo(x, y);
+        ctx.stroke();
+    }
+    
+    stopDrawing() {
+        this.isDrawing = false;
+        const ctx = this.signaturePadCanvas.getContext('2d');
+        ctx.beginPath();
     }
     
     clearSignature() {
@@ -203,14 +192,6 @@ class QuoteViewPage {
     }
     
     initEventListeners() {
-        // Print button
-        const printBtn = document.getElementById('print-quote-btn');
-        if (printBtn) {
-            printBtn.addEventListener('click', () => {
-                window.print();
-            });
-        }
-        
         // Clear signature button
         if (this.clearSignatureBtn) {
             this.clearSignatureBtn.addEventListener('click', () => {
@@ -227,7 +208,9 @@ class QuoteViewPage {
         
         // Resize canvas on window resize
         window.addEventListener('resize', () => {
-            this.resizeCanvas();
+            if (this.signaturePadCanvas) {
+                this.resizeCanvas();
+            }
         });
     }
     
@@ -243,26 +226,23 @@ class QuoteViewPage {
             this.quote = response;
             console.log('🔧 Quote loaded:', this.quote);
             
+            // Check if quote is already signed
+            await this.checkSignatureStatus();
+            
             // Update quote status to "viewed" if it's currently "sent"
             if (this.quote.status === 'sent') {
                 await this.markQuoteAsViewed();
             }
             
-            // Check if quote is already signed
-            await this.checkSignatureStatus();
-            
-            // Populate form fields
+            // Populate quote data
             this.populateQuoteData();
             
-            // Load line items
-            this.loadLineItems();
-            
-            // Load attachments
-            this.loadAttachments();
+            // Show content
+            this.hideLoading();
             
         } catch (error) {
             console.error('🔧 Error fetching quote:', error);
-            this.showError('Quote not found or access denied');
+            this.showError('Quote not found or access denied. Please check the link and try again.');
         }
     }
     
@@ -273,7 +253,6 @@ class QuoteViewPage {
                 viewed_at: new Date().toISOString()
             });
             this.quote.status = 'viewed';
-            this.updateStatusBadge();
         } catch (error) {
             console.warn('Could not mark quote as viewed:', error);
         }
@@ -287,39 +266,32 @@ class QuoteViewPage {
             });
             
             if (signatures.items && signatures.items.length > 0) {
-                this.isSigned = true;
-                this.showSignatureSuccess();
+                const signature = signatures.items[0];
+                this.showAlreadySigned(signature);
+                return true;
             }
+            return false;
         } catch (error) {
             console.warn('Could not check signature status:', error);
+            return false;
         }
     }
     
     populateQuoteData() {
-        // Basic quote details
-        if (this.jobTitleInput) this.jobTitleInput.value = this.quote.title || '';
-        if (this.issueDateInput) this.issueDateInput.value = this.quote.quote_date || '';
-        if (this.expiryDateInput) this.expiryDateInput.value = this.quote.expiry_date || '';
-        if (this.currencyInput) this.currencyInput.value = this.quote.currency || 'NOK';
+        // Update page title
+        document.getElementById('page-title').textContent = `${this.quote.title || 'Quote'} - ByggCRM`;
         
-        // Update page title and header
-        document.getElementById('quote-title').textContent = this.quote.title || 'Quote';
+        // Quote header info
+        document.getElementById('quote-job-title').textContent = this.quote.title || 'Quote';
         document.getElementById('quote-number').textContent = this.quote.quote_number || '';
-        this.updateStatusBadge();
+        document.getElementById('quote-issue-date').textContent = this.formatDate(this.quote.quote_date);
+        document.getElementById('quote-expiry-date').textContent = this.formatDate(this.quote.expiry_date);
         
         // Client information
         if (this.quote.expand && this.quote.expand.client) {
             const client = this.quote.expand.client;
-            if (this.customerInput) this.customerInput.value = client.name || '';
-            
-            // Update client info display
-            const clientEmail = document.getElementById('client-email');
-            const clientPhone = document.getElementById('client-phone');
-            const clientAddress = document.getElementById('client-address');
-            
-            if (clientEmail) clientEmail.textContent = client.email || '';
-            if (clientPhone) clientPhone.textContent = client.phone || '';
-            if (clientAddress) clientAddress.textContent = client.address || '';
+            document.getElementById('quote-client-name').textContent = `To: ${client.name || ''}`;
+            document.getElementById('quote-client-address').textContent = client.address || '';
             
             // Pre-fill signer email if available
             if (this.signerEmailInput && client.email) {
@@ -327,155 +299,78 @@ class QuoteViewPage {
             }
         }
         
-        // Expiry time display
-        if (this.expiryTimeInput) {
-            // Convert days to display format
-            const expiryDays = this.calculateExpiryDays();
-            this.expiryTimeInput.value = this.getExpiryTimeDisplay(expiryDays);
+        // Company information
+        if (this.quote.expand && this.quote.expand.company) {
+            const company = this.quote.expand.company;
+            document.getElementById('quote-company-name').textContent = company.name || '';
+            document.getElementById('quote-company-address').textContent = company.address || '';
+            
+            // Company logo
+            const logoImg = document.getElementById('quote-company-logo');
+            if (company.company_logo) {
+                const logoUrl = window.apiClient.getFileUrl(company, company.company_logo);
+                logoImg.src = logoUrl;
+                logoImg.style.display = 'block';
+            }
+        }
+        
+        // User phone (from created_by)
+        if (this.quote.expand && this.quote.expand.created_by) {
+            // Assume phone is stored in created_by user record
+            // You might need to adjust this based on your user model
+            document.getElementById('quote-user-phone').textContent = 'Contact us for details';
         }
         
         // Project description
-        if (this.projectDescriptionDiv && this.quote.project_description) {
-            this.projectDescriptionDiv.innerHTML = this.quote.project_description;
+        const projectDesc = document.getElementById('quote-project-description');
+        if (this.quote.project_description) {
+            projectDesc.innerHTML = this.quote.project_description;
+        } else {
+            projectDesc.textContent = 'No project description provided.';
         }
         
         // Terms and conditions
-        if (this.termsConditionsDiv && this.quote.terms_conditions) {
-            this.termsConditionsDiv.innerHTML = this.quote.terms_conditions;
+        const termsDiv = document.getElementById('quote-terms-conditions');
+        if (this.quote.terms_conditions) {
+            termsDiv.innerHTML = this.quote.terms_conditions;
+        } else {
+            termsDiv.textContent = 'Standard terms and conditions apply.';
         }
-    }
-    
-    calculateExpiryDays() {
-        if (!this.quote.quote_date || !this.quote.expiry_date) return 30;
         
-        const issueDate = new Date(this.quote.quote_date);
-        const expiryDate = new Date(this.quote.expiry_date);
-        const diffTime = expiryDate - issueDate;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        // Line items
+        this.populateLineItems();
+    }
+    
+    populateLineItems() {
+        const tbody = document.getElementById('quote-line-items');
+        const lineItems = Array.isArray(this.quote.line_items) ? this.quote.line_items : [];
         
-        return diffDays;
-    }
-    
-    getExpiryTimeDisplay(days) {
-        if (days <= 7) return '7 days';
-        if (days <= 30) return '1 month';
-        if (days <= 60) return '2 months';
-        if (days <= 90) return '3 months';
-        return `${days} days`;
-    }
-    
-    updateStatusBadge() {
-        const statusBadge = document.getElementById('quote-status');
-        if (statusBadge && this.quote) {
-            statusBadge.textContent = this.quote.status;
-            statusBadge.className = `status-badge ${this.quote.status}`;
-        }
-    }
-    
-    loadLineItems() {
-        this.lineItems = Array.isArray(this.quote.line_items) ? this.quote.line_items : [];
-        this.renderLineItems();
-        this.updateSummary();
-    }
-    
-    renderLineItems() {
-        const tbody = document.getElementById('line-items-body');
-        if (!tbody) return;
-        
-        if (this.lineItems.length === 0) {
-            tbody.innerHTML = '<div class="line-item-row"><div>No line items</div></div>';
+        if (lineItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">No line items</td></tr>';
             return;
         }
         
-        tbody.innerHTML = this.lineItems.map((item, index) => {
+        tbody.innerHTML = lineItems.map(item => {
             return `
-                <div class="line-item-row">
-                    <div class="line-items-col-name" data-label="Name">
-                        <div class="line-name-display">${item.name || ''}</div>
-                        ${item.description ? `<div class="line-description-display">${item.description}</div>` : ''}
-                    </div>
-                    <div class="line-items-col-qty" data-label="Qty">${item.quantity || 0}</div>
-                    <div class="line-items-col-type" data-label="Type">${item.unit || ''}</div>
-                    <div class="line-items-col-price" data-label="Price">${this.formatCurrency(item.unit_price || 0)}</div>
-                    <div class="line-items-col-vat" data-label="VAT">${item.vat_rate || 0}%</div>
-                    <div class="line-items-col-discount" data-label="Discount">${item.discount || 0}%</div>
-                    <div class="line-items-col-total" data-label="Total">
-                        <div class="line-total-display">
-                            <div class="total-ex-vat">${this.formatCurrency(item.line_total_ex_vat || 0)}</div>
-                            <div class="total-inc-vat">${this.formatCurrency(item.line_total_inc_vat || 0)}</div>
-                        </div>
-                    </div>
-                </div>
+                <tr>
+                    <td class="col-item">
+                        <div class="item-name">${item.name || ''}</div>
+                        ${item.description ? `<div class="item-description">${item.description}</div>` : ''}
+                    </td>
+                    <td class="col-qty">${item.quantity || 0}</td>
+                    <td class="col-type">${item.unit || ''}</td>
+                    <td class="col-amount">${this.formatCurrency(item.unit_price || 0)}</td>
+                    <td class="col-vat">${item.vat_rate || 0}%</td>
+                    <td class="col-discount">${item.discount || 0}%</td>
+                    <td class="col-price-inc">${this.formatCurrency(item.line_total_inc_vat || 0)}</td>
+                </tr>
             `;
         }).join('');
-    }
-    
-    updateSummary() {
-        const subtotalEl = document.getElementById('subtotal-amount');
-        const vatEl = document.getElementById('vat-amount');
-        const totalEl = document.getElementById('total-amount');
         
-        if (subtotalEl) subtotalEl.textContent = this.formatCurrency(this.quote.total_ex_vat || 0);
-        if (vatEl) vatEl.textContent = this.formatCurrency(this.quote.vat_amount || 0);
-        if (totalEl) totalEl.textContent = this.formatCurrency(this.quote.total_inc_vat || 0);
-        
-        // Show summary if there are line items
-        const summaryEl = document.getElementById('line-items-summary');
-        if (summaryEl) {
-            summaryEl.style.display = this.lineItems.length > 0 ? 'flex' : 'none';
-        }
-    }
-    
-    loadAttachments() {
-        // Show attachments section if there are any
-        const attachmentsCard = document.getElementById('attachments-card');
-        const attachmentItems = document.getElementById('attachment-items');
-        
-        if (!this.quote.attachments || this.quote.attachments.length === 0) {
-            if (attachmentsCard) attachmentsCard.style.display = 'none';
-            return;
-        }
-        
-        if (attachmentsCard) attachmentsCard.style.display = 'block';
-        
-        if (attachmentItems) {
-            attachmentItems.innerHTML = this.quote.attachments.map(filename => {
-                const fileUrl = window.apiClient.getFileUrl(this.quote, filename);
-                const fileSize = this.getFileSizeDisplay(filename);
-                const fileIcon = this.getFileIcon(filename);
-                
-                return `
-                    <div class="attachment-item">
-                        <div class="attachment-info">
-                            <i class="${fileIcon}"></i>
-                            <a href="${fileUrl}" target="_blank" class="attachment-name">${filename}</a>
-                            <span class="file-size">${fileSize}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-    }
-    
-    getFileIcon(filename) {
-        const ext = filename.split('.').pop().toLowerCase();
-        switch (ext) {
-            case 'pdf': return 'fas fa-file-pdf';
-            case 'doc':
-            case 'docx': return 'fas fa-file-word';
-            case 'xls':
-            case 'xlsx': return 'fas fa-file-excel';
-            case 'jpg':
-            case 'jpeg':
-            case 'png':
-            case 'gif': return 'fas fa-file-image';
-            default: return 'fas fa-file';
-        }
-    }
-    
-    getFileSizeDisplay(filename) {
-        // This is a placeholder - in a real implementation you'd get actual file size
-        return 'File';
+        // Update totals
+        document.getElementById('quote-subtotal').textContent = this.formatCurrency(this.quote.total_ex_vat || 0);
+        document.getElementById('quote-vat').textContent = this.formatCurrency(this.quote.vat_amount || 0);
+        document.getElementById('quote-total').textContent = this.formatCurrency(this.quote.total_inc_vat || 0);
     }
     
     async handleSignQuote() {
@@ -487,11 +382,11 @@ class QuoteViewPage {
             
             // Check if signature is empty
             if (this.isSignatureEmpty()) {
-                alert('Please provide your signature');
+                alert('Please provide your signature before submitting.');
                 return;
             }
             
-            // Disable button
+            // Disable button and show loading
             this.signQuoteBtn.disabled = true;
             this.signQuoteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing...';
             
@@ -503,8 +398,8 @@ class QuoteViewPage {
                 quote_id: this.quoteId,
                 signature_data: signatureData,
                 signed_at: new Date().toISOString(),
-                signer_email: this.signerEmailInput.value,
-                signer_name: this.signerNameInput.value
+                signer_email: this.signerEmailInput.value.trim(),
+                signer_name: this.signerNameInput.value.trim()
             };
             
             await window.apiClient.createRecord('signatures', signatureRecord);
@@ -516,19 +411,17 @@ class QuoteViewPage {
             
             // Update local state
             this.quote.status = 'accepted';
-            this.isSigned = true;
-            this.updateStatusBadge();
             
             // Show success state
             this.showSignatureSuccess();
             
         } catch (error) {
             console.error('Error signing quote:', error);
-            alert('Failed to sign quote. Please try again.');
+            alert('Failed to sign quote. Please try again or contact support.');
         } finally {
             // Re-enable button
             this.signQuoteBtn.disabled = false;
-            this.signQuoteBtn.innerHTML = '<i class="fas fa-check-circle"></i> Sign Quote';
+            this.signQuoteBtn.innerHTML = '<i class="fas fa-signature"></i> Sign Quote';
         }
     }
     
@@ -550,7 +443,7 @@ class QuoteViewPage {
         }
         
         if (!consent) {
-            alert('Please agree to the terms and conditions');
+            alert('Please agree to the terms and conditions before signing');
             this.consentCheckbox.focus();
             return false;
         }
@@ -564,16 +457,20 @@ class QuoteViewPage {
     }
     
     showSignatureSuccess() {
-        if (this.signatureForm) this.signatureForm.style.display = 'none';
-        if (this.signatureSuccess) this.signatureSuccess.style.display = 'block';
+        this.signatureForm.style.display = 'none';
+        this.signatureSuccess.style.display = 'block';
         
-        // Add download button functionality
-        const downloadBtn = document.getElementById('download-signed-quote');
-        if (downloadBtn) {
-            downloadBtn.addEventListener('click', () => {
-                window.print(); // For now, use print as download
-            });
-        }
+        // Scroll to success message
+        this.signatureSuccess.scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    showAlreadySigned(signature) {
+        this.signatureForm.style.display = 'none';
+        this.alreadySigned.style.display = 'block';
+        
+        // Populate signature info
+        document.getElementById('signed-by-name').textContent = signature.signer_name || 'Unknown';
+        document.getElementById('signed-date').textContent = this.formatDate(signature.signed_at);
     }
     
     formatCurrency(amount) {
@@ -581,16 +478,31 @@ class QuoteViewPage {
         return `${parseFloat(amount).toFixed(2)} ${currency}`;
     }
     
+    formatDate(dateString) {
+        if (!dateString) return '';
+        
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        } catch (error) {
+            return dateString;
+        }
+    }
+    
     showError(message) {
         this.hideLoading();
         if (this.errorMessage) this.errorMessage.textContent = message;
         if (this.errorState) this.errorState.style.display = 'block';
-        if (this.contentArea) this.contentArea.style.display = 'none';
+        if (this.quoteContent) this.quoteContent.style.display = 'none';
     }
     
     hideLoading() {
         if (this.loadingState) this.loadingState.style.display = 'none';
-        if (this.contentArea) this.contentArea.style.display = 'block';
+        if (this.quoteContent) this.quoteContent.style.display = 'block';
     }
 }
 

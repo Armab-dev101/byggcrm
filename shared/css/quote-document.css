@@ -117,7 +117,7 @@
 }
 
 .document-section.line-items-section {
-    padding: 32px 0; /* Full width for table */
+    padding: 32px 24px; /* Add side padding back for better spacing */
 }
 
 .document-section.line-items-section h2 {
@@ -187,7 +187,7 @@
 :root {
     --line-items-grid: 1.5fr 0.4fr 0.8fr 0.9fr 0.6fr 0.7fr auto;
     --line-items-gap: 12px;
-    --line-items-padding: 12px 24px;
+    --line-items-padding: 12px 0;
 }
 
 /* Line Items Table Container */
@@ -344,7 +344,7 @@
     display: flex;
     justify-content: flex-end;
     gap: 24px;
-    padding: 16px 24px;
+    padding: 16px 0;
     margin-top: 16px;
     border-top: 1px solid #e5e7eb;
 }

@@ -84,12 +84,15 @@
 }
 
 .line-items-table-header > div:nth-child(2), /* Qty */
-.line-items-table-header > div:nth-child(3), /* Type */
+.line-items-table-header > div:nth-child(3) { /* Type */
+    justify-content: center;
+}
+
 .line-items-table-header > div:nth-child(4), /* Price */
 .line-items-table-header > div:nth-child(5), /* VAT */
 .line-items-table-header > div:nth-child(6), /* Discount */
 .line-items-table-header > div:nth-child(7) { /* Total */
-    justify-content: flex-start;
+    justify-content: flex-end;
 }
 
 .line-items-table-header > div:last-child { /* Actions */
@@ -166,21 +169,24 @@
 }
 
 .line-items-col-qty,
-.line-items-col-type,
+.line-items-col-type {
+    justify-content: center;
+}
+
 .line-items-col-price,
 .line-items-col-vat,
 .line-items-col-discount {
-    justify-content: flex-start;
-    text-align: left;
+    justify-content: flex-end;
+    text-align: right;
     font-variant-numeric: tabular-nums;
     font-family: 'Poppins', Arial, sans-serif;
 }
 
 .line-items-col-total {
-    justify-content: flex-start;
+    justify-content: flex-end;
     flex-direction: column;
-    align-items: flex-start;
-    text-align: left;
+    align-items: flex-end;
+    text-align: right;
 }
 
 /* Actions column - always right-aligned */
@@ -738,13 +744,15 @@
         display: none;
     }
     
-    /* Re-adjust alignment after hiding Type column - all left-aligned */
-    .line-items-table-header > div:nth-child(2), /* Qty (now 2nd) */
+    /* Re-adjust alignment after hiding Type column */
+    .line-items-table-header > div:nth-child(2) { /* Qty (now 2nd) */
+        justify-content: center;
+    }
     .line-items-table-header > div:nth-child(3), /* Price (now 3rd) */
     .line-items-table-header > div:nth-child(4), /* VAT (now 4th) */
     .line-items-table-header > div:nth-child(5), /* Discount (now 5th) */
     .line-items-table-header > div:nth-child(6) { /* Total (now 6th) */
-        justify-content: flex-start;
+        justify-content: flex-end;
     }
 }
 
@@ -2610,7 +2618,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-xs);
-    align-items: flex-start;
+    align-items: flex-end;
 }
 
 .total-ex-vat {

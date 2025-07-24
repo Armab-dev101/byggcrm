@@ -152,18 +152,10 @@
     padding: 40px 24px;
 }
 
-.success-icon,
-.signed-icon {
+.success-icon {
     font-size: 4rem;
     margin-bottom: 20px;
-}
-
-.success-icon {
     color: #198754;
-}
-
-.signed-icon {
-    color: #f59e0b;
 }
 
 .signature-success-content h3,
@@ -260,8 +252,7 @@
         padding: 32px 20px;
     }
     
-    .success-icon,
-    .signed-icon {
+    .success-icon {
         font-size: 3rem;
     }
     
@@ -300,8 +291,7 @@
         font-size: 1.25rem;
     }
     
-    .success-icon,
-    .signed-icon {
+    .success-icon {
         font-size: 2.5rem;
     }
     

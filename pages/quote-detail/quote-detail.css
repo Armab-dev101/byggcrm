@@ -2115,6 +2115,7 @@
 /* Preview Line Items - Perfect Alignment */
 .preview-line-items-section {
     margin-bottom: 32px;
+    padding: 0 48px; /* Same side padding as main sections */
 }
 
 .preview-line-items-table {
@@ -2519,6 +2520,10 @@
         width: 40px;
     }
     
+    .preview-line-items-section {
+        padding: 0 20px; /* Match responsive side padding */
+    }
+    
     .preview-line-items-table {
         font-size: 0.8rem;
     }
@@ -2571,6 +2576,10 @@
     .metadata-strip {
         font-size: 0.8rem;
         padding: 12px 16px;
+    }
+    
+    .preview-line-items-section {
+        padding: 0 16px; /* Match smallest responsive side padding */
     }
     
     .preview-line-items-table th,

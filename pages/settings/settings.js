@@ -168,6 +168,8 @@ class SettingsPage {
         // Company settings
         if (this.currentCompany) {
             this.setValue('company-name', this.currentCompany.name || '');
+            this.setValue('company-email', this.currentCompany.company_email || '');
+            this.setValue('company-phone', this.currentCompany.company_phone || '');
             this.setValue('organization-number', this.currentCompany.organization_number || '');
             this.setValue('company-address', this.currentCompany.address || '');
             this.setValue('postal-code', this.currentCompany.postal_code || '');
@@ -213,6 +215,8 @@ class SettingsPage {
             
             // Company
             companyName: this.getValue('company-name'),
+            companyEmail: this.getValue('company-email'),
+            companyPhone: this.getValue('company-phone'),
             organizationNumber: this.getValue('organization-number'),
             companyAddress: this.getValue('company-address'),
             postalCode: this.getValue('postal-code'),
@@ -270,6 +274,8 @@ class SettingsPage {
             if (this.currentCompany) {
                 const companyData = {
                     name: this.getValue('company-name'),
+                    company_email: this.getValue('company-email'),
+                    company_phone: this.getValue('company-phone'),
                     organization_number: this.getValue('organization-number'),
                     address: this.getValue('company-address'),
                     postal_code: this.getValue('postal-code'),
@@ -284,6 +290,8 @@ class SettingsPage {
                 // Create new company if company name is provided but no company exists
                 const newCompanyData = {
                     name: this.getValue('company-name'),
+                    company_email: this.getValue('company-email'),
+                    company_phone: this.getValue('company-phone'),
                     organization_number: this.getValue('organization-number'),
                     address: this.getValue('company-address'),
                     postal_code: this.getValue('postal-code'),
@@ -348,6 +356,8 @@ class SettingsPage {
             email: this.getValue('email'),
             website: this.getValue('website'),
             companyName: this.getValue('company-name'),
+            companyEmail: this.getValue('company-email'),
+            companyPhone: this.getValue('company-phone'),
             organizationNumber: this.getValue('organization-number'),
             companyAddress: this.getValue('company-address'),
             postalCode: this.getValue('postal-code'),

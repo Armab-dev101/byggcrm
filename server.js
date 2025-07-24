@@ -647,6 +647,98 @@ function generateTrackingToken() {
     return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 }
 
+// Public quote viewing endpoint (no auth required)
+app.get('/api/public/quotes/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const queryParams = new URLSearchParams(req.query).toString();
+        const endpoint = `/api/collections/quotes/records/${id}${queryParams ? '?' + queryParams : ''}`;
+        
+        console.log('🌐 Public quote access:', id);
+        
+        // For public access, we'll use a different approach - try without auth first
+        const response = await fetch(`${PB_URL}${endpoint}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            // If public access fails, try with admin token as fallback
+            const adminToken = await getAdminToken();
+            if (adminToken) {
+                const authResponse = await fetch(`${PB_URL}${endpoint}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${adminToken}`
+                    }
+                });
+                
+                if (authResponse.ok) {
+                    const data = await authResponse.json();
+                    console.log('✅ Public quote fetched with admin token');
+                    return res.json(data);
+                }
+            }
+            
+            throw new Error(`Quote not found: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('✅ Public quote fetched successfully');
+        res.json(data);
+        
+    } catch (error) {
+        console.error('❌ Error fetching public quote:', error);
+        res.status(404).json({ error: 'Quote not found or access denied' });
+    }
+});
+
+// Public tracking endpoint (no auth required)
+app.post('/api/public/quotes/:id/track-open', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const { tracking_token, user_agent, opened_at } = req.body;
+        
+        console.log('📊 Public tracking event:', { quoteId, tracking_token });
+        
+        // Try to update tracking without authentication first
+        const updateData = {
+            email_opened: true,
+            email_opened_at: opened_at,
+            last_tracking_token: tracking_token,
+            user_agent: user_agent
+        };
+        
+        // Try with admin token for tracking updates
+        const adminToken = await getAdminToken();
+        if (adminToken) {
+            try {
+                await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify(updateData)
+                }, adminToken);
+                
+                console.log('✅ Public tracking logged successfully');
+                return res.json({ message: 'Tracking logged successfully' });
+            } catch (trackingError) {
+                console.warn('⚠️ Tracking failed but continuing:', trackingError.message);
+            }
+        }
+        
+        // Even if tracking fails, don't block the user - return success
+        console.log('📝 Tracking noted (may have failed silently)');
+        res.json({ message: 'Tracking noted' });
+        
+    } catch (error) {
+        console.error('❌ Error in public tracking:', error);
+        // Don't return error to client - tracking is not critical
+        res.json({ message: 'Tracking noted' });
+    }
+});
+
 // File serving endpoint
 app.get('/api/files/:collection/:record/:filename', async (req, res) => {
     try {

@@ -55,7 +55,7 @@ class QuoteViewPage {
             // Initialize event listeners
             this.initEventListeners();
             
-            // Fetch quote data
+            // Fetch quote data (no auth required for public access)
             await this.fetchQuote();
             
             // Check for tracking parameter and log if present
@@ -296,21 +296,26 @@ class QuoteViewPage {
         try {
             console.log('🔧 Fetching quote:', this.quoteId);
             
-            // Fetch quote with expanded relations
-            const response = await window.apiClient.getRecord('quotes', this.quoteId, {
-                expand: 'client,company,created_by'
+            // Use public endpoint for quote viewing (no auth required)
+            const response = await fetch(`/api/public/quotes/${this.quoteId}?expand=client,company,created_by`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
             });
             
-            this.quote = response;
+            if (!response.ok) {
+                throw new Error(`Failed to fetch quote: ${response.status}`);
+            }
+            
+            this.quote = await response.json();
             console.log('🔧 Quote loaded:', this.quote);
             
             // Check if quote is already signed
             await this.checkSignatureStatus();
             
-            // Update quote status to "viewed" if it's currently "sent"
-            if (this.quote.status === 'sent') {
-                await this.markQuoteAsViewed();
-            }
+            // Note: We skip marking quote as "viewed" for public access
+            // since it requires authentication
             
             // Populate quote data
             this.populateQuoteData();
@@ -339,10 +344,25 @@ class QuoteViewPage {
     async checkSignatureStatus() {
         try {
             // Check if there's already a signature for this quote
-            // If signatures collection doesn't exist yet, this will fail gracefully
-            const signatures = await window.apiClient.getRecords('signatures', {
-                filter: `quote_id="${this.quoteId}"`
-            });
+            // For public access, we'll try without auth first
+            let signatures = null;
+            
+            // Try public access first (may not work if signatures require auth)
+            try {
+                const response = await fetch(`/api/collections/signatures?filter=quote_id="${this.quoteId}"`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    signatures = await response.json();
+                }
+            } catch (publicError) {
+                console.log('🔧 Public signature check failed, skipping signature status');
+                return false;
+            }
             
             if (signatures && signatures.items && signatures.items.length > 0) {
                 const signature = signatures.items[0];
@@ -351,7 +371,7 @@ class QuoteViewPage {
             }
             return false;
         } catch (error) {
-            // Signature check is not critical - continue without it
+            // Signature check is not critical for public view - continue without it
             console.warn('Signature collection not available or signature check failed:', error.message);
             console.log('Continuing without signature status check - quote will display normally');
             return false;
@@ -595,12 +615,33 @@ class QuoteViewPage {
                 signer_name: this.signerNameInput.value.trim()
             };
             
-            await window.apiClient.createRecord('signatures', signatureRecord);
+            // Use direct fetch for public access
+            const signatureResponse = await fetch('/api/collections/signatures', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(signatureRecord)
+            });
+            
+            if (!signatureResponse.ok) {
+                throw new Error('Failed to create signature');
+            }
             
             // Update quote status to accepted
-            await window.apiClient.updateRecord('quotes', this.quoteId, {
-                status: 'accepted'
+            const quoteUpdateResponse = await fetch(`/api/public/quotes/${this.quoteId}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    status: 'accepted'
+                })
             });
+            
+            if (!quoteUpdateResponse.ok) {
+                console.warn('Failed to update quote status, but signature was saved');
+            }
             
             // Update local state
             this.quote.status = 'accepted';
@@ -730,13 +771,24 @@ class QuoteViewPage {
         if (trackingToken) {
             console.log('🔧 Tracking token found in URL:', trackingToken);
             try {
-                // Log the tracking event via API
-                await window.apiClient.post(`/api/quotes/${this.quoteId}/track-open`, {
-                    tracking_token: trackingToken,
-                    user_agent: navigator.userAgent,
-                    opened_at: new Date().toISOString()
+                // Log the tracking event via public API (no auth required)
+                const response = await fetch(`/api/public/quotes/${this.quoteId}/track-open`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tracking_token: trackingToken,
+                        user_agent: navigator.userAgent,
+                        opened_at: new Date().toISOString()
+                    })
                 });
-                console.log('🔧 Tracking event logged: quote_opened');
+                
+                if (response.ok) {
+                    console.log('🔧 Tracking event logged: quote_opened');
+                } else {
+                    console.warn('🔧 Tracking response not ok:', response.status);
+                }
             } catch (error) {
                 console.warn('🔧 Failed to log tracking event:', error);
             }

@@ -39,8 +39,9 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
-            // Fetch quotes with client expansion
+            // Fetch quotes with client expansion (exclude archived quotes)
             const response = await window.apiClient.getRecords('quotes', {
+                filter: 'archived != true',
                 sort: '-created',
                 expand: 'client'
             });
@@ -375,18 +376,20 @@ class QuotesPage {
     }
     
     async deleteQuote(id) {
-        if (!confirm('Are you sure you want to delete this quote? This action cannot be undone.')) {
+        if (!confirm('Are you sure you want to archive this quote? You can restore it from the archive later.')) {
             return;
         }
         
         try {
-            await window.apiClient.deleteRecord('quotes', id);
-            Utils.showNotification('Quote deleted successfully', 'success');
+            await window.apiClient.updateRecord('quotes', id, {
+                archived: true
+            });
+            Utils.showNotification('Quote archived successfully', 'success');
             this.loadQuotes();
             
         } catch (error) {
-            console.error('Failed to delete quote:', error);
-            Utils.showNotification('Failed to delete quote', 'error');
+            console.error('Failed to archive quote:', error);
+            Utils.showNotification('Failed to archive quote', 'error');
         }
     }
     
@@ -531,6 +534,11 @@ class QuotesPage {
         
         document.getElementById('create-first-quote').addEventListener('click', () => {
             this.createQuote();
+        });
+        
+        // Archive button
+        document.getElementById('archive-quotes-btn').addEventListener('click', () => {
+            window.location.href = '/archived-quotes/';
         });
     }
 }

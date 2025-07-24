@@ -2124,19 +2124,21 @@ class QuoteDetailPage {
     async deleteQuote() {
         if (!this.quoteId) return;
         
-        if (!confirm('Are you sure you want to delete this quote? This action cannot be undone.')) {
+        if (!confirm('Are you sure you want to archive this quote? You can restore it from the archive later.')) {
             return;
         }
         
         try {
-            await window.apiClient.deleteRecord('quotes', this.quoteId);
+            await window.apiClient.updateRecord('quotes', this.quoteId, {
+                archived: true
+            });
             
             // Redirect to quotes list
             window.location.href = '/quotes/';
             
         } catch (error) {
-            console.error('Error deleting quote:', error);
-            this.showError('Failed to delete quote');
+            console.error('Error archiving quote:', error);
+            this.showError('Failed to archive quote');
         }
     }
     

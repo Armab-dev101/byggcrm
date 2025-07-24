@@ -999,6 +999,10 @@ app.get('/products', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/products/products.html'));
 });
 
+app.get('/archived-quotes', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/archived-quotes/archived-quotes.html'));
+});
+
 app.get('/settings', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/settings/settings.html'));
 });

@@ -406,11 +406,25 @@ class QuoteViewPage {
             }
         }
         
-        // User phone (from created_by)
+        // User phone and email (from created_by)
         if (this.quote.expand && this.quote.expand.created_by) {
-            // Assume phone is stored in created_by user record
-            // You might need to adjust this based on your user model
-            document.getElementById('quote-user-phone').textContent = 'Contact us for details';
+            const createdByUser = this.quote.expand.created_by;
+            
+            // Update phone - check if phone field exists, otherwise show company contact
+            const phoneElement = document.getElementById('quote-user-phone');
+            if (createdByUser.phone) {
+                phoneElement.textContent = createdByUser.phone;
+            } else {
+                // Fallback to company name + generic message
+                const companyName = this.quote.expand?.company?.name || 'our company';
+                phoneElement.textContent = `Contact ${companyName} for details`;
+            }
+            
+            // Update email with user's email
+            const emailElement = document.getElementById('quote-company-email');
+            if (emailElement) {
+                emailElement.textContent = createdByUser.email || 'Contact email not available';
+            }
         }
         
         // Project description

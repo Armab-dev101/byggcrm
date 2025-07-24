@@ -135,6 +135,7 @@ Fields:
 ├── signature_data (Text)
 ├── signed_at (Date) - Nonempty
 ├── signer_email (Email) - Nonempty
+├── signer_name (Text) - Nonempty
 ├── created (Date) - Create
 └── updated (Date) - Create/Update
 ```

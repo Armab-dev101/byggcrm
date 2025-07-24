@@ -406,24 +406,32 @@ class QuoteViewPage {
             }
         }
         
-        // User phone and email (from created_by)
-        if (this.quote.expand && this.quote.expand.created_by) {
-            const createdByUser = this.quote.expand.created_by;
+        // Company contact information
+        const phoneElement = document.getElementById('quote-user-phone');
+        const emailElement = document.getElementById('quote-company-email');
+        
+        if (this.quote.expand && this.quote.expand.company) {
+            const company = this.quote.expand.company;
             
-            // Update phone - check if phone field exists, otherwise show company contact
-            const phoneElement = document.getElementById('quote-user-phone');
-            if (createdByUser.phone) {
-                phoneElement.textContent = createdByUser.phone;
+            // Update phone - prioritize company phone, fallback to user phone, then generic message
+            if (company.company_phone) {
+                phoneElement.textContent = company.company_phone;
+            } else if (this.quote.expand.created_by?.phone) {
+                phoneElement.textContent = this.quote.expand.created_by.phone;
             } else {
-                // Fallback to company name + generic message
-                const companyName = this.quote.expand?.company?.name || 'our company';
+                const companyName = company.name || 'our company';
                 phoneElement.textContent = `Contact ${companyName} for details`;
             }
             
-            // Update email with user's email
-            const emailElement = document.getElementById('quote-company-email');
+            // Update email - prioritize company email, fallback to user email
             if (emailElement) {
-                emailElement.textContent = createdByUser.email || 'Contact email not available';
+                if (company.company_email) {
+                    emailElement.textContent = company.company_email;
+                } else if (this.quote.expand.created_by?.email) {
+                    emailElement.textContent = this.quote.expand.created_by.email;
+                } else {
+                    emailElement.textContent = 'Contact email not available';
+                }
             }
         }
         

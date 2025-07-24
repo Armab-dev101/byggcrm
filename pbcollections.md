@@ -47,6 +47,8 @@ Fields:
 ├── organization_number (Text)
 ├── postal_code (Text)
 ├── city (Text)
+├── company_email (Email)
+├── company_phone (Text)
 ├── default_quote_terms (Editor)
 ├── default_quote_description (Editor)
 ├── company_logo (File) - Single

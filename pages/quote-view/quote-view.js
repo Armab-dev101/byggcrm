@@ -638,7 +638,21 @@ class QuoteViewPage {
         
         // Populate signature info
         document.getElementById('signed-by-name').textContent = signature.signer_name || 'Unknown';
+        document.getElementById('signed-by-email').textContent = signature.signer_email || 'Not provided';
         document.getElementById('signed-date').textContent = this.formatDate(signature.signed_at);
+        
+        // Display the actual signature image
+        const signatureImg = document.getElementById('signed-signature-image');
+        if (signature.signature_data) {
+            signatureImg.src = signature.signature_data;
+            signatureImg.style.display = 'block';
+            signatureImg.onerror = () => {
+                console.warn('Failed to load signature image');
+                signatureImg.style.display = 'none';
+            };
+        } else {
+            signatureImg.style.display = 'none';
+        }
     }
     
     formatCurrency(amount) {

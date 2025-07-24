@@ -80,12 +80,18 @@
     margin: 24px 0;
 }
 
-.signature-pad-container label {
-    display: block;
+.signature-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.signature-header label {
     font-weight: 600;
     color: #374151;
-    margin-bottom: 12px;
     font-size: 0.9rem;
+    margin: 0;
 }
 
 .signature-pad-wrapper {
@@ -107,12 +113,7 @@
     box-sizing: border-box;
 }
 
-.signature-pad-external-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 16px;
-    margin-bottom: 8px;
-}
+
 
 .signature-consent {
     margin: 24px 0;
@@ -138,6 +139,7 @@
 .signature-actions {
     display: flex;
     justify-content: center;
+    gap: 16px;
     margin-top: 32px;
 }
 
@@ -237,6 +239,37 @@
 }
 
 /* ========================================
+   DECLINE MESSAGE STYLING
+   ======================================== */
+.decline-message {
+    margin-top: 24px;
+}
+
+.decline-content {
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.decline-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    color: #dc2626;
+}
+
+.decline-content h3 {
+    color: #111827;
+    font-size: 1.5rem;
+    margin-bottom: 12px;
+    font-weight: 700;
+}
+
+.decline-content p {
+    color: #6b7280;
+    margin-bottom: 24px;
+    line-height: 1.6;
+}
+
+/* ========================================
    RESPONSIVE DESIGN
    ======================================== */
 @media (max-width: 768px) {
@@ -282,6 +315,14 @@
     .signature-display img {
         max-height: 120px;
     }
+    
+    .decline-content {
+        padding: 32px 20px;
+    }
+    
+    .decline-icon {
+        font-size: 3rem;
+    }
 }
 
 @media (max-width: 480px) {
@@ -310,6 +351,14 @@
     
     .signature-display img {
         max-height: 100px;
+    }
+    
+    .decline-content h3 {
+        font-size: 1.25rem;
+    }
+    
+    .decline-icon {
+        font-size: 2.5rem;
     }
 }
 

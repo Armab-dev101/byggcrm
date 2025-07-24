@@ -29,6 +29,7 @@ class QuoteViewPage {
         this.signaturePadCanvas = document.getElementById('signature-pad');
         this.clearSignatureBtn = document.getElementById('clear-signature');
         this.signQuoteBtn = document.getElementById('sign-quote');
+        this.declineQuoteBtn = document.getElementById('decline-quote');
         this.signerNameInput = document.getElementById('signer-name');
         this.signerEmailInput = document.getElementById('signer-email');
         this.consentCheckbox = document.getElementById('consent-checkbox');
@@ -274,6 +275,13 @@ class QuoteViewPage {
         if (this.signQuoteBtn) {
             this.signQuoteBtn.addEventListener('click', () => {
                 this.handleSignQuote();
+            });
+        }
+        
+        // Decline quote button
+        if (this.declineQuoteBtn) {
+            this.declineQuoteBtn.addEventListener('click', () => {
+                this.handleDeclineQuote();
             });
         }
         
@@ -550,7 +558,7 @@ class QuoteViewPage {
             
             // Check if signature is empty
             if (this.isSignatureEmpty()) {
-                alert('Please provide your signature before submitting.');
+                alert('Vennligst skriv din signatur før innsending.');
                 return;
             }
             
@@ -585,7 +593,7 @@ class QuoteViewPage {
             
         } catch (error) {
             console.error('Error signing quote:', error);
-            alert('Failed to sign quote. Please try again or contact support.');
+            alert('Kunne ikke signere tilbudet. Vennligst prøv igjen eller kontakt support.');
         } finally {
             // Re-enable button
             this.signQuoteBtn.disabled = false;
@@ -599,19 +607,19 @@ class QuoteViewPage {
         const consent = this.consentCheckbox.checked;
         
         if (!name) {
-            alert('Please enter your full name');
+            alert('Vennligst skriv inn ditt fulle navn');
             this.signerNameInput.focus();
             return false;
         }
         
         if (!email || !this.isValidEmail(email)) {
-            alert('Please enter a valid email address');
+            alert('Vennligst skriv inn en gyldig e-postadresse');
             this.signerEmailInput.focus();
             return false;
         }
         
         if (!consent) {
-            alert('Please agree to the terms and conditions before signing');
+            alert('Vennligst godta vilkårene og betingelsene før signering');
             this.consentCheckbox.focus();
             return false;
         }
@@ -622,6 +630,64 @@ class QuoteViewPage {
     isValidEmail(email) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return emailRegex.test(email);
+    }
+    
+    async handleDeclineQuote() {
+        // Show confirmation dialog
+        const confirmed = confirm('Er du sikker på at du vil avslå dette tilbudet? Denne handlingen kan ikke angres.');
+        
+        if (!confirmed) {
+            return;
+        }
+        
+        try {
+            // Disable button and show loading
+            this.declineQuoteBtn.disabled = true;
+            this.declineQuoteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Avslår...';
+            
+            // Update quote status to rejected
+            await window.apiClient.updateRecord('quotes', this.quoteId, {
+                status: 'rejected'
+            });
+            
+            // Update local state
+            this.quote.status = 'rejected';
+            
+            // Show decline message
+            this.showDeclineMessage();
+            
+        } catch (error) {
+            console.error('Error declining quote:', error);
+            alert('Kunne ikke avslå tilbudet. Vennligst prøv igjen eller kontakt support.');
+        } finally {
+            // Re-enable button
+            this.declineQuoteBtn.disabled = false;
+            this.declineQuoteBtn.innerHTML = '<i class="fas fa-times"></i> Decline Quote';
+        }
+    }
+    
+    showDeclineMessage() {
+        // Hide signature form
+        this.signatureForm.style.display = 'none';
+        
+        // Show simple decline message (we can create a more elaborate UI later)
+        const declineMessage = document.createElement('div');
+        declineMessage.className = 'decline-message';
+        declineMessage.innerHTML = `
+            <div class="decline-content">
+                <div class="decline-icon">
+                    <i class="fas fa-times-circle"></i>
+                </div>
+                <h3>Tilbud avslått</h3>
+                <p>Du har avslått dette tilbudet. Selskapet har blitt varslet om din beslutning.</p>
+            </div>
+        `;
+        
+        // Insert after signature form
+        this.signatureForm.parentNode.insertBefore(declineMessage, this.signatureForm.nextSibling);
+        
+        // Scroll to message
+        declineMessage.scrollIntoView({ behavior: 'smooth' });
     }
     
     showSignatureSuccess() {

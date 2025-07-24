@@ -281,8 +281,11 @@ class QuoteViewPage {
     }
     
     populateQuoteData() {
-        // Update page title
-        document.getElementById('page-title').textContent = `${this.quote.title || 'Quote'} - ByggCRM`;
+        // Update page title with quote title and company name
+        const quoteTitle = this.quote.title || 'Quote';
+        const companyName = this.quote.expand?.company?.name || 'Company';
+        document.title = `${quoteTitle} - ${companyName}`;
+        document.getElementById('page-title').textContent = `${quoteTitle} - ${companyName}`;
         
         // Quote header info
         document.getElementById('quote-job-title').textContent = this.quote.title || 'Quote';

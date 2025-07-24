@@ -111,6 +111,7 @@ Fields:
 ├── tracking_token (Text)
 ├── last_tracking_token (Text)
 ├── user_agent (Text)
+├── archived (Bool)
 ├── created (Date) - Create
 └── updated (Date) - Create/Update
 ```

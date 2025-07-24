@@ -209,6 +209,9 @@ h4 {
   margin-bottom: 32px;
   letter-spacing: 1px;
   text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .sidebar > div:first-child > .sidebar-title .sidebar-logo {

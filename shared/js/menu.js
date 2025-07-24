@@ -45,7 +45,9 @@ class MenuComponent {
         const menuHTML = `
             <div class="sidebar">
                 <div>
-                    <div class="sidebar-title">ByggCRM</div>
+                    <div class="sidebar-title">
+                        <img src="/assets/images/2.png" alt="ByggCRM" class="sidebar-logo" />
+                    </div>
                     <nav class="sidebar-menu">
                         ${this.menuItems.map(item => `
                             <a href="${item.href}" class="${this.isActive(item.href) ? 'active' : ''}">

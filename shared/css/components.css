@@ -367,6 +367,13 @@ tr:hover td {
   letter-spacing: 1px;
 }
 
+.sidebar-logo {
+  max-width: 100%;
+  height: auto;
+  max-height: 40px;
+  object-fit: contain;
+}
+
 .sidebar-menu {
   list-style: none;
   padding: 0;

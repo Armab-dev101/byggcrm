@@ -378,28 +378,23 @@ class QuoteViewPage {
             return;
         }
         
-        // Show line items section
-        if (lineItemsSection) lineItemsSection.style.display = 'block';
-        
-        let totalSubtotal = 0;
-        let totalVat = 0;
-        
-        lineItems.forEach((item) => {
-            const row = document.createElement('div');
-            row.className = 'line-item-row line-items-grid';
-            
-            // Calculate values
-            const quantity = parseFloat(item.quantity) || 0;
-            const unitPrice = parseFloat(item.unit_price) || 0;
-            const discount = parseFloat(item.discount) || 0;
-            const vatRate = parseFloat(item.vat_rate) || 0;
-            
-            const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
-            const lineVat = lineSubtotal * (vatRate / 100);
-            const lineTotal = lineSubtotal + lineVat;
-            
-            totalSubtotal += lineSubtotal;
-            totalVat += lineVat;
+                  // Show line items section
+          if (lineItemsSection) lineItemsSection.style.display = 'block';
+          
+          lineItems.forEach((item) => {
+              const row = document.createElement('div');
+              row.className = 'line-item-row line-items-grid';
+              
+              // Use calculated values from database
+              const quantity = parseFloat(item.quantity) || 0;
+              const unitPrice = parseFloat(item.unit_price) || 0;
+              const discount = parseFloat(item.discount) || 0;
+              const vatRate = parseFloat(item.vat_rate) || 0;
+              
+              // Use pre-calculated values from database
+              const lineSubtotal = parseFloat(item.line_total_ex_vat) || 0;
+              const lineVat = parseFloat(item.vat_amount) || 0;
+              const lineTotal = parseFloat(item.line_total_inc_vat) || 0;
             
             // Create item name with description
             let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
@@ -414,17 +409,20 @@ class QuoteViewPage {
                   <div class="line-items-col-name">${itemContent}</div>
                   <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
                   <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
-                  <div class="line-items-col-vat">${vatRate}%</div>
+                  <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
                   <div class="line-items-col-discount">${discountDisplay}</div>
                   <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
                   <div class="line-items-col-actions"><!-- Empty actions column --></div>
               `;
             
-            lineItemsContainer.appendChild(row);
-        });
-        
-        // Update totals
-        this.updateTotals(totalSubtotal, totalVat, totalSubtotal + totalVat);
+                          lineItemsContainer.appendChild(row);
+          });
+          
+          // Update totals using quote-level totals from database
+          const quoteSubtotal = parseFloat(this.quote.total_ex_vat) || 0;
+          const quoteVat = parseFloat(this.quote.vat_amount) || 0;
+          const quoteTotal = parseFloat(this.quote.total_inc_vat) || 0;
+          this.updateTotals(quoteSubtotal, quoteVat, quoteTotal);
     }
     
     updateTotals(subtotal, vat, total) {

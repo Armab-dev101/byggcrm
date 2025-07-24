@@ -76,13 +76,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // Attempt registration
             const response = await window.authManager.register(formData);
             
-            // Show success message
-            showSuccess('Account created successfully! Redirecting to login...');
+            // Show enhanced success message
+            showSuccess('🎉 Kontoen din er opprettet! Du blir automatisk sendt til innloggingssiden...');
             
-            // Redirect to login after 2 seconds
+            // Redirect to login after 3 seconds (give more time to read message)
             setTimeout(() => {
                 window.location.href = '/login';
-            }, 2000);
+            }, 3000);
             
         } catch (error) {
             console.error('Registration failed:', error);
@@ -177,15 +177,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /**
-     * Show success message
+     * Show success message with enhanced visual feedback
      */
     function showSuccess(message) {
         successMessage.textContent = message;
         successMessage.style.display = 'block';
         errorMessage.style.display = 'none';
         
+        // Add show class for animation
+        successMessage.classList.add('show');
+        
         // Scroll to top to show message
         registerForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        // Flash the page briefly to draw attention
+        document.body.style.backgroundColor = 'rgba(34, 197, 94, 0.05)';
+        setTimeout(() => {
+            document.body.style.backgroundColor = '';
+        }, 300);
+        
+        // Remove animation class after animation completes
+        setTimeout(() => {
+            successMessage.classList.remove('show');
+        }, 600);
     }
 
     /**

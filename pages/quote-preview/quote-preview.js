@@ -397,16 +397,16 @@ class QuotePreviewPage {
             const row = document.createElement('div');
             row.className = 'line-item-row line-items-grid';
             
-            // Use calculated values from database
+            // Use correct camelCase field names from PocketBase
             const quantity = parseFloat(item.quantity) || 0;
-            const unitPrice = parseFloat(item.unit_price) || 0;
+            const unitPrice = parseFloat(item.unitPrice) || 0;
             const discount = parseFloat(item.discount) || 0;
-            const vatRate = parseFloat(item.vat_rate) || 0;
+            const vatRate = parseFloat(item.vatRate) || 0;
             
-            // Use pre-calculated values from database
-            const lineSubtotal = parseFloat(item.line_total_ex_vat) || 0;
-            const lineVat = parseFloat(item.vat_amount) || 0;
-            const lineTotal = parseFloat(item.line_total_inc_vat) || 0;
+            // Calculate line totals (since they're not pre-calculated in line items)
+            const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
+            const lineVat = lineSubtotal * (vatRate / 100);
+            const lineTotal = lineSubtotal + lineVat;
             
             // Create item name with description
             let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;

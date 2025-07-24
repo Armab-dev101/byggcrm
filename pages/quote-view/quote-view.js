@@ -337,51 +337,10 @@ class QuoteViewPage {
             termsDiv.textContent = 'Standard terms and conditions apply.';
         }
         
-        // Line items
-        this.populateLineItems();
+
     }
     
-    populateLineItems() {
-        const container = document.getElementById('line-items-body');
-        const summarySection = document.getElementById('line-items-summary');
-        const lineItems = Array.isArray(this.quote.line_items) ? this.quote.line_items : [];
-        
-        if (lineItems.length === 0) {
-            container.innerHTML = '<div style="text-align: center; padding: 24px; color: #6b7280; font-style: italic; grid-column: 1 / -1;">No line items</div>';
-            if (summarySection) summarySection.style.display = 'none';
-            return;
-        }
-        
-        container.innerHTML = lineItems.map(item => {
-            let itemContent = `<div class="line-name-display">${item.name || ''}</div>`;
-            if (item.description) {
-                itemContent += `<div class="line-description-display">${item.description}</div>`;
-            }
-            
-            return `
-                <div class="line-item-row line-items-grid">
-                    <div class="line-items-col-name">${itemContent}</div>
-                    <div class="line-items-col-qty">${item.quantity || 0}</div>
-                    <div class="line-items-col-type">${item.unit || ''}</div>
-                    <div class="line-items-col-price">${this.formatCurrency(item.unit_price || 0)}</div>
-                    <div class="line-items-col-vat">${item.vat_rate || 0}%</div>
-                    <div class="line-items-col-discount">${item.discount || 0}%</div>
-                    <div class="line-items-col-total">${this.formatCurrency(item.line_total_inc_vat || 0)}</div>
-                </div>
-            `;
-        }).join('');
-        
-        // Show summary section and update totals
-        if (summarySection) summarySection.style.display = 'flex';
-        
-        const subtotalElement = document.getElementById('subtotal-amount');
-        const vatElement = document.getElementById('vat-amount');
-        const totalElement = document.getElementById('total-amount');
-        
-        if (subtotalElement) subtotalElement.textContent = this.formatCurrency(this.quote.total_ex_vat || 0);
-        if (vatElement) vatElement.textContent = this.formatCurrency(this.quote.vat_amount || 0);
-        if (totalElement) totalElement.textContent = this.formatCurrency(this.quote.total_inc_vat || 0);
-    }
+
     
     async handleSignQuote() {
         try {

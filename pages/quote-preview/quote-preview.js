@@ -7,8 +7,6 @@ class QuotePreviewPage {
     constructor() {
         this.quoteId = null;
         this.quote = null;
-        this.lineItems = [];
-        this.defaultVatRate = 25;
         
         // Elements
         this.loadingState = document.getElementById('loading-state');
@@ -101,28 +99,7 @@ class QuotePreviewPage {
             
             console.log('🔧 QuotePreview: Quote loaded successfully:', this.quote);
             
-            // Process line items (handle both string and array formats)
-            if (this.quote.line_items) {
-                try {
-                    // Check if line_items is already an array or needs parsing
-                    if (Array.isArray(this.quote.line_items)) {
-                        this.lineItems = this.quote.line_items;
-                        console.log('🔧 QuotePreview: Line items loaded directly as array:', this.lineItems.length, 'items');
-                    } else if (typeof this.quote.line_items === 'string') {
-                        this.lineItems = JSON.parse(this.quote.line_items);
-                        console.log('🔧 QuotePreview: Line items parsed from string:', this.lineItems.length, 'items');
-                    } else {
-                        console.warn('🔧 QuotePreview: Unexpected line_items format:', typeof this.quote.line_items);
-                        this.lineItems = [];
-                    }
-                } catch (parseError) {
-                    console.error('🔧 QuotePreview: Failed to parse line items:', parseError);
-                    this.lineItems = [];
-                }
-            } else {
-                console.log('🔧 QuotePreview: No line items found');
-                this.lineItems = [];
-            }
+
             
         } catch (error) {
             console.error('🔧 QuotePreview: Failed to load quote data:', error);
@@ -144,8 +121,7 @@ class QuotePreviewPage {
         console.log('🔧 QuotePreview: Starting to populate preview with quote data:', {
             title: this.quote.title,
             project_description: this.quote.project_description ? 'Present' : 'Missing',
-            terms_conditions: this.quote.terms_conditions ? 'Present' : 'Missing',
-            line_items: this.lineItems.length
+            terms_conditions: this.quote.terms_conditions ? 'Present' : 'Missing'
         });
         
         // Update document title and page title element
@@ -165,7 +141,6 @@ class QuotePreviewPage {
         
         // Populate content sections
         this.populateJobDescription();
-        this.populateLineItems();
         this.populateTerms();
         
         // Update company branding
@@ -323,62 +298,7 @@ class QuotePreviewPage {
         }
     }
     
-    populateLineItems() {
-        const lineItemsContainer = document.getElementById('line-items-body');
-        if (!lineItemsContainer) return;
-        
-        lineItemsContainer.innerHTML = '';
-        
-        if (this.lineItems.length === 0) {
-            const emptyDiv = document.createElement('div');
-            emptyDiv.style.cssText = 'text-align: center; padding: 24px; color: #6b7280; font-style: italic; grid-column: 1 / -1;';
-            emptyDiv.textContent = 'No line items added yet';
-            lineItemsContainer.appendChild(emptyDiv);
-            this.updateTotals(0, 0, 0);
-            return;
-        }
-        
-        let totalSubtotal = 0;
-        let totalVat = 0;
-        
-        this.lineItems.forEach((item) => {
-            const row = document.createElement('div');
-            row.className = 'line-item-row line-items-grid';
-            
-            const subtotal = this.calculateSubtotal(item);
-            const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
-            const unitPriceWithVat = this.calculateLineTotal(item);
-            const vatAmount = unitPriceWithVat - subtotal;
-            
-            totalSubtotal += subtotal;
-            totalVat += vatAmount;
-            
-            // Create item name with description
-            let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
-            if (item.description) {
-                itemContent += `<div class="line-description-display">${item.description}</div>`;
-            }
-            
-            // Create discount display (only show if not 0%)
-            const discount = parseFloat(item.discount) || 0;
-            const discountDisplay = discount > 0 ? `${discount}%` : '';
-            
-            row.innerHTML = `
-                <div class="line-items-col-name">${itemContent}</div>
-                <div class="line-items-col-qty">${item.quantity || 0}</div>
-                <div class="line-items-col-type">${item.unit || 'pcs'}</div>
-                <div class="line-items-col-price">${this.formatCurrency(subtotal)}</div>
-                <div class="line-items-col-vat">${this.formatCurrency(vatAmount)}</div>
-                <div class="line-items-col-discount">${discountDisplay}</div>
-                <div class="line-items-col-total">${this.formatCurrency(unitPriceWithVat)}</div>
-            `;
-            
-            lineItemsContainer.appendChild(row);
-        });
-        
-        // Update totals
-        this.updateTotals(totalSubtotal, totalVat, totalSubtotal + totalVat);
-    }
+
     
     populateTerms() {
         const termsElement = document.getElementById('preview-terms-conditions');
@@ -432,41 +352,7 @@ class QuotePreviewPage {
         return cleaned;
     }
     
-    updateTotals(subtotal, vat, total) {
-        const summarySection = document.getElementById('line-items-summary');
-        const subtotalElement = document.getElementById('subtotal-amount');
-        const vatElement = document.getElementById('vat-amount');
-        const totalElement = document.getElementById('total-amount');
-        
-        // Show/hide summary section based on whether there are items
-        if (summarySection) {
-            summarySection.style.display = (subtotal > 0 || vat > 0 || total > 0) ? 'flex' : 'none';
-        }
-        
-        if (subtotalElement) {
-            subtotalElement.textContent = this.formatCurrency(subtotal);
-        }
-        
-        if (vatElement) {
-            vatElement.textContent = this.formatCurrency(vat);
-        }
-        
-        if (totalElement) {
-            totalElement.textContent = this.formatCurrency(total);
-        }
-    }
-    
-    calculateSubtotal(item) {
-        const quantity = parseFloat(item.quantity) || 0;
-        const unitPrice = parseFloat(item.unitPrice) || 0;
-        return quantity * unitPrice;
-    }
-    
-    calculateLineTotal(item) {
-        const subtotal = this.calculateSubtotal(item);
-        const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
-        return subtotal * (1 + vatRate / 100);
-    }
+
     
     formatCurrency(amount) {
         return new Intl.NumberFormat('no-NO', {

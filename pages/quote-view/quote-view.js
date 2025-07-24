@@ -131,6 +131,17 @@ class QuoteViewPage {
         
         // Wait for CSS to be applied before getting the size
         setTimeout(() => {
+            // Save current signature data before resize (but avoid triggering isSignatureEmpty during resize)
+            let currentSignature = null;
+            try {
+                const isEmpty = this.isSignatureEmpty();
+                if (!isEmpty) {
+                    currentSignature = canvas.toDataURL();
+                }
+            } catch (error) {
+                console.warn('Error saving signature before resize:', error);
+            }
+            
             // Get the actual container dimensions
             const container = canvas.parentElement;
             const containerRect = container.getBoundingClientRect();
@@ -141,6 +152,14 @@ class QuoteViewPage {
             const containerPadding = 32; // 16px padding on each side from wrapper
             const availableWidth = containerRect.width - containerPadding;
             const cssHeight = parseInt(computedStyle.height);
+            
+            // Only resize if dimensions actually changed
+            const currentWidth = parseInt(canvas.style.width);
+            const currentHeight = parseInt(canvas.style.height);
+            
+            if (currentWidth === availableWidth && currentHeight === cssHeight) {
+                return; // No need to resize
+            }
             
             // Set canvas dimensions to use full available width
             canvas.width = availableWidth * dpr;
@@ -158,6 +177,15 @@ class QuoteViewPage {
             ctx.lineWidth = 2;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
+            
+            // Restore signature if it existed
+            if (currentSignature) {
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0, availableWidth, cssHeight);
+                };
+                img.src = currentSignature;
+            }
         }, 100);
     }
     
@@ -194,15 +222,8 @@ class QuoteViewPage {
         const canvas = this.signaturePadCanvas;
         const ctx = canvas.getContext('2d');
         
-        // Clear the entire canvas using its actual dimensions
-        const container = canvas.parentElement;
-        const containerRect = container.getBoundingClientRect();
-        const containerPadding = 32;
-        const availableWidth = containerRect.width - containerPadding;
-        const computedStyle = window.getComputedStyle(canvas);
-        const cssHeight = parseInt(computedStyle.height);
-        
-        ctx.clearRect(0, 0, availableWidth, cssHeight);
+        // Clear the entire canvas using its internal dimensions
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         
         // Reapply drawing styles
         ctx.strokeStyle = '#000';
@@ -215,21 +236,26 @@ class QuoteViewPage {
         const canvas = this.signaturePadCanvas;
         const ctx = canvas.getContext('2d');
         
-        // Use the actual canvas drawing dimensions
-        const container = canvas.parentElement;
-        const containerRect = container.getBoundingClientRect();
-        const containerPadding = 32;
-        const availableWidth = containerRect.width - containerPadding;
-        const computedStyle = window.getComputedStyle(canvas);
-        const cssHeight = parseInt(computedStyle.height);
-        
-        const pixelData = ctx.getImageData(0, 0, availableWidth, cssHeight);
-        
-        // Check if any pixel is not transparent
-        for (let i = 3; i < pixelData.data.length; i += 4) {
-            if (pixelData.data[i] !== 0) return false;
+        try {
+            // Use the actual canvas internal dimensions
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            
+            if (canvasWidth === 0 || canvasHeight === 0) {
+                return true; // Canvas not properly initialized
+            }
+            
+            const pixelData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
+            
+            // Check if any pixel is not transparent
+            for (let i = 3; i < pixelData.data.length; i += 4) {
+                if (pixelData.data[i] !== 0) return false;
+            }
+            return true;
+        } catch (error) {
+            console.warn('Error checking if signature is empty:', error);
+            return true; // Assume empty on error
         }
-        return true;
     }
     
     getSignatureData() {
@@ -251,10 +277,14 @@ class QuoteViewPage {
             });
         }
         
-        // Resize canvas on window resize
+        // Resize canvas on window resize with debouncing
+        let resizeTimeout;
         window.addEventListener('resize', () => {
             if (this.signaturePadCanvas) {
-                this.resizeCanvas();
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    this.resizeCanvas();
+                }, 250); // Debounce resize events
             }
         });
     }

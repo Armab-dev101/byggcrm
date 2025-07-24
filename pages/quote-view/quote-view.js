@@ -128,17 +128,33 @@ class QuoteViewPage {
     
     resizeCanvas() {
         const canvas = this.signaturePadCanvas;
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
         
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        
-        const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
-        
-        canvas.style.width = rect.width + 'px';
-        canvas.style.height = rect.height + 'px';
+        // Wait for CSS to be applied before getting the size
+        setTimeout(() => {
+            const computedStyle = window.getComputedStyle(canvas);
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            
+            // Use the CSS-defined height
+            const cssWidth = parseInt(computedStyle.width);
+            const cssHeight = parseInt(computedStyle.height);
+            
+            canvas.width = cssWidth * dpr;
+            canvas.height = cssHeight * dpr;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            
+            // Ensure the canvas display size matches CSS
+            canvas.style.width = cssWidth + 'px';
+            canvas.style.height = cssHeight + 'px';
+            
+            // Reapply drawing styles after resize
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }, 100);
     }
     
     startDrawing(e) {
@@ -171,14 +187,33 @@ class QuoteViewPage {
     }
     
     clearSignature() {
-        const ctx = this.signaturePadCanvas.getContext('2d');
-        ctx.clearRect(0, 0, this.signaturePadCanvas.width, this.signaturePadCanvas.height);
+        const canvas = this.signaturePadCanvas;
+        const ctx = canvas.getContext('2d');
+        
+        // Clear the entire canvas using its actual dimensions
+        const computedStyle = window.getComputedStyle(canvas);
+        const cssWidth = parseInt(computedStyle.width);
+        const cssHeight = parseInt(computedStyle.height);
+        
+        ctx.clearRect(0, 0, cssWidth, cssHeight);
+        
+        // Reapply drawing styles
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
     }
     
     isSignatureEmpty() {
         const canvas = this.signaturePadCanvas;
         const ctx = canvas.getContext('2d');
-        const pixelData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        
+        // Use the actual canvas drawing dimensions
+        const computedStyle = window.getComputedStyle(canvas);
+        const cssWidth = parseInt(computedStyle.width);
+        const cssHeight = parseInt(computedStyle.height);
+        
+        const pixelData = ctx.getImageData(0, 0, cssWidth, cssHeight);
         
         // Check if any pixel is not transparent
         for (let i = 3; i < pixelData.data.length; i += 4) {
@@ -600,6 +635,13 @@ class QuoteViewPage {
     hideLoading() {
         if (this.loadingState) this.loadingState.style.display = 'none';
         if (this.quoteContent) this.quoteContent.style.display = 'block';
+        
+        // Resize canvas after content is shown to ensure proper dimensions
+        setTimeout(() => {
+            if (this.signaturePadCanvas) {
+                this.resizeCanvas();
+            }
+        }, 200);
     }
 }
 

@@ -335,13 +335,121 @@ class QuoteViewPage {
             termsDiv.innerHTML = this.quote.terms_conditions;
         } else {
             termsDiv.textContent = 'Standard terms and conditions apply.';
+                }
+        
+        // Line items
+        this.populateLineItems();
+        
+      }
+    
+    populateLineItems() {
+        const lineItemsContainer = document.getElementById('line-items-body');
+        const lineItemsSection = document.getElementById('quote-line-items-section');
+        const summarySection = document.getElementById('line-items-summary');
+        
+        if (!lineItemsContainer) return;
+        
+        console.log('🔧 QuoteView: Populating line items...');
+        
+        // Parse line items
+        let lineItems = [];
+        if (this.quote.line_items) {
+            try {
+                // Check if line_items is already an array or needs parsing
+                if (Array.isArray(this.quote.line_items)) {
+                    lineItems = this.quote.line_items;
+                } else if (typeof this.quote.line_items === 'string') {
+                    lineItems = JSON.parse(this.quote.line_items);
+                }
+                console.log('🔧 QuoteView: Line items loaded:', lineItems.length, 'items');
+            } catch (parseError) {
+                console.error('🔧 QuoteView: Failed to parse line items:', parseError);
+                lineItems = [];
+            }
         }
         
-
+        // Clear container
+        lineItemsContainer.innerHTML = '';
+        
+        if (lineItems.length === 0) {
+            // Hide line items section if no items
+            if (lineItemsSection) lineItemsSection.style.display = 'none';
+            if (summarySection) summarySection.style.display = 'none';
+            return;
+        }
+        
+        // Show line items section
+        if (lineItemsSection) lineItemsSection.style.display = 'block';
+        
+        let totalSubtotal = 0;
+        let totalVat = 0;
+        
+        lineItems.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'line-item-row line-items-grid';
+            
+            // Calculate values
+            const quantity = parseFloat(item.quantity) || 0;
+            const unitPrice = parseFloat(item.unit_price) || 0;
+            const discount = parseFloat(item.discount) || 0;
+            const vatRate = parseFloat(item.vat_rate) || 0;
+            
+            const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
+            const lineVat = lineSubtotal * (vatRate / 100);
+            const lineTotal = lineSubtotal + lineVat;
+            
+            totalSubtotal += lineSubtotal;
+            totalVat += lineVat;
+            
+            // Create item name with description
+            let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
+            if (item.description) {
+                itemContent += `<div class="line-description-display">${item.description}</div>`;
+            }
+            
+            // Create discount display (only show if not 0%)
+            const discountDisplay = discount > 0 ? `${discount}%` : '';
+            
+            row.innerHTML = `
+                <div class="line-items-col-name">${itemContent}</div>
+                <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
+                <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
+                <div class="line-items-col-vat">${vatRate}%</div>
+                <div class="line-items-col-discount">${discountDisplay}</div>
+                <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+            `;
+            
+            lineItemsContainer.appendChild(row);
+        });
+        
+        // Update totals
+        this.updateTotals(totalSubtotal, totalVat, totalSubtotal + totalVat);
     }
     
+    updateTotals(subtotal, vat, total) {
+        const summarySection = document.getElementById('line-items-summary');
+        const subtotalElement = document.getElementById('subtotal-amount');
+        const vatElement = document.getElementById('vat-amount');
+        const totalElement = document.getElementById('total-amount');
+        
+        // Show summary section
+        if (summarySection) {
+            summarySection.style.display = 'flex';
+        }
+        
+        if (subtotalElement) {
+            subtotalElement.textContent = this.formatCurrency(subtotal);
+        }
+        
+        if (vatElement) {
+            vatElement.textContent = this.formatCurrency(vat);
+        }
+        
+        if (totalElement) {
+            totalElement.textContent = this.formatCurrency(total);
+        }
+    }
 
-    
     async handleSignQuote() {
         try {
             // Validate form

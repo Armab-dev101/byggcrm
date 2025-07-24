@@ -231,6 +231,20 @@
     user-select: none;
 }
 
+/* Specific header alignments */
+.line-items-table-header .line-items-col-name {
+    justify-content: flex-start; /* Left align Name header */
+}
+
+.line-items-table-header .line-items-col-qty,
+.line-items-table-header .line-items-col-price,
+.line-items-table-header .line-items-col-vat,
+.line-items-table-header .line-items-col-discount,
+.line-items-table-header .line-items-col-total,
+.line-items-table-header .line-items-col-actions {
+    justify-content: flex-end; /* Right align all other headers */
+}
+
 /* Line Items Table Body */
 .line-items-table-body {
     background: #ffffff;

@@ -39,16 +39,14 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
-            // Fetch quotes with client expansion
-            // Note: archived field may not exist yet, so we filter client-side
+            // Fetch quotes with client expansion (exclude archived quotes)
             const response = await window.apiClient.getRecords('quotes', {
+                filter: 'archived != true',
                 sort: '-created',
                 expand: 'client'
             });
             
-            // Filter out archived quotes on client side (in case archived field doesn't exist in PB yet)
-            const allQuotes = response.items || [];
-            this.quotes = allQuotes.filter(quote => !quote.archived);
+            this.quotes = response.items || [];
             console.log('Loaded quotes (excluding archived):', this.quotes);
             console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             this.applyFilters();

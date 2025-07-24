@@ -429,6 +429,7 @@ class QuotePreviewPage {
                 <div class="line-items-col-vat">${vatRate}%</div>
                 <div class="line-items-col-discount">${discountDisplay}</div>
                 <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+                <div class="line-items-col-actions"><!-- Empty actions column --></div>
             `;
             
             lineItemsContainer.appendChild(row);

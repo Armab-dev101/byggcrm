@@ -410,14 +410,15 @@ class QuoteViewPage {
             // Create discount display (only show if not 0%)
             const discountDisplay = discount > 0 ? `${discount}%` : '';
             
-            row.innerHTML = `
-                <div class="line-items-col-name">${itemContent}</div>
-                <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
-                <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
-                <div class="line-items-col-vat">${vatRate}%</div>
-                <div class="line-items-col-discount">${discountDisplay}</div>
-                <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
-            `;
+                          row.innerHTML = `
+                  <div class="line-items-col-name">${itemContent}</div>
+                  <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
+                  <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
+                  <div class="line-items-col-vat">${vatRate}%</div>
+                  <div class="line-items-col-discount">${discountDisplay}</div>
+                  <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+                  <div class="line-items-col-actions"><!-- Empty actions column --></div>
+              `;
             
             lineItemsContainer.appendChild(row);
         });

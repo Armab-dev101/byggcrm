@@ -50,6 +50,10 @@ document.addEventListener('DOMContentLoaded', () => {
             formData[key] = input.value.trim();
         }
         
+        // Add additional metadata for webhook
+        formData.userAgent = navigator.userAgent;
+        formData.registrationTimestamp = new Date().toISOString();
+        
         // Debug logging
         console.log('📝 Sending registration data:', {
             name: formData.name,
@@ -59,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
             companyName: formData.companyName,
             website: formData.website,
             theme_color: formData.theme_color,
+            userAgent: formData.userAgent.substring(0, 50) + '...',
             allKeys: Object.keys(formData)
         });
         

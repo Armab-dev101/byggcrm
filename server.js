@@ -207,6 +207,69 @@ function mapExpiryTime(days) {
     return '3 months';
 }
 
+/**
+ * Send post-registration webhook/API call
+ * @param {object} user - The created user object
+ * @param {object} company - The created company object (optional)
+ * @param {object} formData - Original form data
+ */
+async function sendRegistrationWebhook(user, company, formData) {
+    try {
+        // Webhook URL - this can be configured via environment variable
+        const webhookUrl = process.env.REGISTRATION_WEBHOOK_URL;
+        
+        if (!webhookUrl) {
+            console.log('🔗 No registration webhook URL configured, skipping webhook');
+            return;
+        }
+
+        const webhookData = {
+            event: 'user_registered',
+            timestamp: new Date().toISOString(),
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                user_type: user.user_type,
+                language: user.language,
+                currency: user.currency,
+                created: user.created
+            },
+            company: company ? {
+                id: company.id,
+                name: formData.companyName,
+                organization_number: formData.orgNumber,
+                city: formData.city
+            } : null,
+            registration_source: 'web_form',
+            user_agent: formData.userAgent || 'unknown'
+        };
+
+        console.log('🔗 Sending registration webhook to:', webhookUrl);
+        console.log('📤 Webhook data:', JSON.stringify(webhookData, null, 2));
+
+        const response = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'User-Agent': 'ByggCRM-Registration-Webhook/1.0'
+            },
+            body: JSON.stringify(webhookData),
+            timeout: 10000 // 10 second timeout
+        });
+
+        if (response.ok) {
+            console.log('✅ Registration webhook sent successfully');
+        } else {
+            console.warn('⚠️  Registration webhook failed:', response.status, response.statusText);
+        }
+
+    } catch (error) {
+        console.error('❌ Registration webhook error:', error.message);
+        // Don't throw - we don't want webhook failures to break registration
+    }
+}
+
 // Authentication endpoints
 app.post('/api/auth/login', async (req, res) => {
     try {
@@ -397,6 +460,8 @@ app.post('/api/auth/register', async (req, res) => {
             }
         }
 
+        // Send post-registration webhook
+        await sendRegistrationWebhook(user, companyId ? { id: companyId } : null, formData);
         
         res.json({ 
             user: user,

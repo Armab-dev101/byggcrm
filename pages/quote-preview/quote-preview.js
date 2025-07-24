@@ -209,11 +209,25 @@ class QuotePreviewPage {
                 }
                 
                 if (userPhoneElement) {
-                    userPhoneElement.textContent = user?.phone || 'Phone number';
+                    // Prioritize company phone, fallback to user phone, then generic
+                    if (companyData.company_phone) {
+                        userPhoneElement.textContent = companyData.company_phone;
+                    } else if (user?.phone) {
+                        userPhoneElement.textContent = user.phone;
+                    } else {
+                        userPhoneElement.textContent = `Contact ${companyData.name || 'us'} for details`;
+                    }
                 }
                 
                 if (companyEmailElement) {
-                    companyEmailElement.textContent = user?.email || 'Email address';
+                    // Prioritize company email, fallback to user email
+                    if (companyData.company_email) {
+                        companyEmailElement.textContent = companyData.company_email;
+                    } else if (user?.email) {
+                        companyEmailElement.textContent = user.email;
+                    } else {
+                        companyEmailElement.textContent = 'Contact email not available';
+                    }
                 }
                 
                 // Update company logo

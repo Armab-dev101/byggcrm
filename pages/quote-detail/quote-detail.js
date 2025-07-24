@@ -2856,11 +2856,25 @@ class QuoteDetailPage {
                 }
                 
                 if (userPhoneElement) {
-                    userPhoneElement.textContent = user?.phone || 'User phone';
+                    // Prioritize company phone, fallback to user phone
+                    if (companyData.company_phone) {
+                        userPhoneElement.textContent = companyData.company_phone;
+                    } else if (user?.phone) {
+                        userPhoneElement.textContent = user.phone;
+                    } else {
+                        userPhoneElement.textContent = `Contact ${companyData.name || 'us'} for details`;
+                    }
                 }
                 
                 if (companyEmailElement) {
-                    companyEmailElement.textContent = user?.email || 'Company email';
+                    // Prioritize company email, fallback to user email
+                    if (companyData.company_email) {
+                        companyEmailElement.textContent = companyData.company_email;
+                    } else if (user?.email) {
+                        companyEmailElement.textContent = user.email;
+                    } else {
+                        companyEmailElement.textContent = 'Contact email not available';
+                    }
                 }
                 
                 // Update company logo if available
@@ -2880,8 +2894,8 @@ class QuoteDetailPage {
                 // Use fallback values
                 if (companyNameElement) companyNameElement.textContent = 'Company Name';
                 if (companyAddressElement) companyAddressElement.textContent = 'Company address';
-                if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'User phone';
-                if (companyEmailElement) companyEmailElement.textContent = user?.email || 'Company email';
+                if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'Contact us for details';
+                if (companyEmailElement) companyEmailElement.textContent = user?.email || 'Contact email not available';
             }
         } catch (error) {
             console.error('Error fetching company data:', error);
@@ -2894,11 +2908,10 @@ class QuoteDetailPage {
             
                          if (companyNameElement) companyNameElement.textContent = 'Your Company';
              if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-             if (userPhoneElement) userPhoneElement.textContent = user?.phone || '';
+             if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'Contact us for details';
              if (companyEmailElement) {
                  const user = window.authManager?.getUser();
-                 companyEmailElement.textContent = user?.email ? `Email: ${user.email}` : '';
-                 companyEmailElement.style.display = user?.email ? 'block' : 'none';
+                 companyEmailElement.textContent = user?.email || 'Contact email not available';
              }
              if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
         }

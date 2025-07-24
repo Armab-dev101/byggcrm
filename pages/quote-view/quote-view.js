@@ -311,7 +311,8 @@ class QuoteViewPage {
             // Company logo
             const logoImg = document.getElementById('quote-company-logo');
             if (company.company_logo) {
-                const logoUrl = window.apiClient.getFileUrl(company, company.company_logo);
+                // Fixed: getFileUrl expects (collection, recordId, filename)
+                const logoUrl = window.apiClient.getFileUrl('companies', company.id, company.company_logo);
                 
                 // Handle logo loading errors gracefully
                 logoImg.onload = () => {

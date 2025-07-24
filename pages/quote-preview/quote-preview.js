@@ -43,6 +43,9 @@ class QuotePreviewPage {
             console.log('🔧 QuotePreview: Populating preview...');
             this.populatePreview();
             
+            // Initialize event listeners
+            this.initEventListeners();
+            
             // Show content
             console.log('🔧 QuotePreview: Showing content');
             this.showContent();
@@ -147,6 +150,57 @@ class QuotePreviewPage {
         
         // Update company branding
         this.updateCompanyBranding();
+    }
+    
+    initEventListeners() {
+        // Send Quote button
+        const sendQuoteBtn = document.getElementById('send-quote-btn');
+        if (sendQuoteBtn) {
+            sendQuoteBtn.addEventListener('click', () => this.sendQuote());
+        }
+    }
+    
+    async sendQuote() {
+        const sendQuoteBtn = document.getElementById('send-quote-btn');
+        const originalContent = sendQuoteBtn.innerHTML;
+        
+        try {
+            // Validate quote has client email
+            if (!this.quote.expand?.client?.email) {
+                alert('Cannot send quote: Client email address is missing.');
+                return;
+            }
+            
+            // Show loading state
+            sendQuoteBtn.disabled = true;
+            sendQuoteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            
+            // Call API to send quote
+            const response = await window.apiClient.post(`/api/quotes/${this.quoteId}/send-email`);
+            
+            // Show success message
+            alert('Quote sent successfully!');
+            
+            // Update button to show sent status
+            sendQuoteBtn.innerHTML = '<i class="fas fa-check-circle"></i> Sent';
+            sendQuoteBtn.className = 'btn btn-success';
+            
+        } catch (error) {
+            console.error('Failed to send quote:', error);
+            
+            // Show error message
+            let errorMessage = 'Failed to send quote. ';
+            if (error.message.includes('email')) {
+                errorMessage += 'Email service unavailable.';
+            } else {
+                errorMessage += 'Please try again later.';
+            }
+            alert(errorMessage);
+            
+            // Restore button
+            sendQuoteBtn.disabled = false;
+            sendQuoteBtn.innerHTML = originalContent;
+        }
     }
     
     populateHeader() {

@@ -106,6 +106,11 @@ Fields:
 ├── attachments (File) - Multiple
 ├── email_sent (Bool)
 ├── email_sent_at (Date)
+├── email_opened (Bool)
+├── email_opened_at (Date)
+├── tracking_token (Text)
+├── last_tracking_token (Text)
+├── user_agent (Text)
 ├── created (Date) - Create
 └── updated (Date) - Create/Update
 ```

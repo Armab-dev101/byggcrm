@@ -58,6 +58,9 @@ class QuoteViewPage {
             // Fetch quote data
             await this.fetchQuote();
             
+            // Check for tracking parameter and log if present
+            await this.handleTracking();
+            
         } catch (error) {
             console.error('🔧 Error initializing quote view:', error);
             this.showError('Failed to load quote: ' + error.message);
@@ -718,6 +721,26 @@ class QuoteViewPage {
                 this.resizeCanvas();
             }
         }, 200);
+    }
+
+    async handleTracking() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const trackingToken = urlParams.get('t');
+
+        if (trackingToken) {
+            console.log('🔧 Tracking token found in URL:', trackingToken);
+            try {
+                // Log the tracking event via API
+                await window.apiClient.post(`/api/quotes/${this.quoteId}/track-open`, {
+                    tracking_token: trackingToken,
+                    user_agent: navigator.userAgent,
+                    opened_at: new Date().toISOString()
+                });
+                console.log('🔧 Tracking event logged: quote_opened');
+            } catch (error) {
+                console.warn('🔧 Failed to log tracking event:', error);
+            }
+        }
     }
 }
 

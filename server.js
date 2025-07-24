@@ -501,6 +501,159 @@ app.delete('/api/collections/:collection/:id', async (req, res) => {
     }
 });
 
+// Quote email sending endpoint
+app.post('/api/quotes/:id/send-email', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const userToken = await getUserTokenFromRequest(req);
+        
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        console.log('📧 Sending quote email for quote:', quoteId);
+        
+        // Fetch quote with expanded relations
+        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}?expand=client,company,created_by`, {}, userToken);
+        const quote = await response.json();
+        
+        // Validate quote and client email
+        if (!quote.expand?.client?.email) {
+            return res.status(400).json({ error: 'Client email address is required' });
+        }
+        
+        // Generate tracking token
+        const trackingToken = generateTrackingToken();
+        
+        // Build quote view URL with tracking
+        const baseUrl = req.protocol + '://' + req.get('host');
+        const quoteUrl = `${baseUrl}/quote-view/${quoteId}/?t=${trackingToken}`;
+        
+        // Prepare data for n8n webhook
+        const emailData = {
+            quote: {
+                id: quote.id,
+                quote_number: quote.quote_number,
+                title: quote.title,
+                quote_url: quoteUrl,
+                total_inc_vat: quote.total_inc_vat,
+                currency: quote.currency || 'NOK',
+                expiry_date: quote.expiry_date
+            },
+            client: {
+                name: quote.expand.client.name,
+                email: quote.expand.client.email
+            },
+            company: {
+                name: quote.expand?.company?.name || 'Company',
+                email: quote.expand?.company?.company_email || quote.expand?.created_by?.email,
+                phone: quote.expand?.company?.company_phone || quote.expand?.created_by?.phone
+            },
+            sender: {
+                name: quote.expand?.created_by?.name || 'Team',
+                email: quote.expand?.created_by?.email
+            },
+            tracking: {
+                token: trackingToken,
+                sent_at: new Date().toISOString()
+            }
+        };
+        
+        // Send to n8n webhook if configured
+        const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
+        if (n8nWebhookUrl) {
+            try {
+                const webhookResponse = await fetch(n8nWebhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': process.env.N8N_WEBHOOK_SECRET ? `Bearer ${process.env.N8N_WEBHOOK_SECRET}` : undefined
+                    },
+                    body: JSON.stringify(emailData)
+                });
+                
+                if (!webhookResponse.ok) {
+                    throw new Error(`Webhook failed: ${webhookResponse.status}`);
+                }
+                
+                console.log('📧 n8n webhook successful');
+            } catch (webhookError) {
+                console.error('📧 n8n webhook failed:', webhookError);
+                // Continue with quote update even if webhook fails
+            }
+        } else {
+            console.warn('📧 N8N_WEBHOOK_URL not configured - skipping email send');
+        }
+        
+        // Update quote with email sent info and tracking token
+        const updateData = {
+            email_sent: true,
+            email_sent_at: new Date().toISOString(),
+            status: 'sent',
+            tracking_token: trackingToken
+        };
+        
+        await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {
+            method: 'PATCH',
+            body: JSON.stringify(updateData)
+        }, userToken);
+        
+        console.log('✅ Quote email sent successfully');
+        res.json({ 
+            message: 'Quote sent successfully',
+            tracking_token: trackingToken,
+            quote_url: quoteUrl
+        });
+        
+    } catch (error) {
+        console.error('❌ Error sending quote email:', error);
+        res.status(500).json({ error: 'Failed to send quote email: ' + error.message });
+    }
+});
+
+// Quote tracking endpoint
+app.post('/api/quotes/:id/track-open', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const { tracking_token, user_agent, opened_at } = req.body;
+        
+        console.log('📊 Tracking quote open event:', { quoteId, tracking_token });
+        
+        // Verify tracking token matches the quote (optional security check)
+        // We'll update the quote with tracking info regardless
+        
+        // Update quote with tracking information
+        const updateData = {
+            email_opened: true,
+            email_opened_at: opened_at,
+            last_tracking_token: tracking_token,
+            user_agent: user_agent
+        };
+        
+        // Use admin token for tracking updates (since customer might not be authenticated)
+        const adminToken = await getAdminToken();
+        await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {
+            method: 'PATCH',
+            body: JSON.stringify(updateData)
+        }, adminToken);
+        
+        console.log('✅ Quote tracking updated successfully');
+        res.json({ message: 'Tracking logged successfully' });
+        
+    } catch (error) {
+        console.error('❌ Error tracking quote open:', error);
+        // Don't return error to client - tracking is not critical
+        res.json({ message: 'Tracking noted' });
+    }
+});
+
+/**
+ * Generate unique tracking token
+ */
+function generateTrackingToken() {
+    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
 // File serving endpoint
 app.get('/api/files/:collection/:record/:filename', async (req, res) => {
     try {

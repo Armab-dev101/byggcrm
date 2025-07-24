@@ -97,18 +97,31 @@
 .filter-btn.active {
     background: var(--light-purple);
     border-color: var(--light-purple);
-    color: white;
+    color: var(--text-white);
 }
 
 /* Light mode specific styling for filter buttons */
+[data-theme="light"] .filter-btn {
+    color: #1A1A1A;
+    border-color: #A8ACB0;
+    background: transparent;
+}
+
+[data-theme="light"] .filter-btn:hover {
+    color: #1A1A1A;
+    border-color: #95999D;
+    background: transparent;
+}
+
 [data-theme="light"] .filter-btn.active {
     background: var(--dark-purple);
-    color: var(--text-white);
+    color: #FFFFFF;
     border-color: var(--dark-purple);
 }
 
 [data-theme="light"] .filter-btn.active:hover {
     background: var(--light-purple);
+    color: #FFFFFF;
     border-color: var(--light-purple);
 }
 

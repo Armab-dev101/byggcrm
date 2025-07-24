@@ -131,22 +131,26 @@ class QuoteViewPage {
         
         // Wait for CSS to be applied before getting the size
         setTimeout(() => {
+            // Get the actual container dimensions
+            const container = canvas.parentElement;
+            const containerRect = container.getBoundingClientRect();
             const computedStyle = window.getComputedStyle(canvas);
-            const rect = canvas.getBoundingClientRect();
             const dpr = window.devicePixelRatio || 1;
             
-            // Use the CSS-defined height
-            const cssWidth = parseInt(computedStyle.width);
+            // Calculate available width (container minus padding)
+            const containerPadding = 32; // 16px padding on each side from wrapper
+            const availableWidth = containerRect.width - containerPadding;
             const cssHeight = parseInt(computedStyle.height);
             
-            canvas.width = cssWidth * dpr;
+            // Set canvas dimensions to use full available width
+            canvas.width = availableWidth * dpr;
             canvas.height = cssHeight * dpr;
             
             const ctx = canvas.getContext('2d');
             ctx.scale(dpr, dpr);
             
-            // Ensure the canvas display size matches CSS
-            canvas.style.width = cssWidth + 'px';
+            // Set display size to match container
+            canvas.style.width = availableWidth + 'px';
             canvas.style.height = cssHeight + 'px';
             
             // Reapply drawing styles after resize
@@ -191,11 +195,14 @@ class QuoteViewPage {
         const ctx = canvas.getContext('2d');
         
         // Clear the entire canvas using its actual dimensions
+        const container = canvas.parentElement;
+        const containerRect = container.getBoundingClientRect();
+        const containerPadding = 32;
+        const availableWidth = containerRect.width - containerPadding;
         const computedStyle = window.getComputedStyle(canvas);
-        const cssWidth = parseInt(computedStyle.width);
         const cssHeight = parseInt(computedStyle.height);
         
-        ctx.clearRect(0, 0, cssWidth, cssHeight);
+        ctx.clearRect(0, 0, availableWidth, cssHeight);
         
         // Reapply drawing styles
         ctx.strokeStyle = '#000';
@@ -209,11 +216,14 @@ class QuoteViewPage {
         const ctx = canvas.getContext('2d');
         
         // Use the actual canvas drawing dimensions
+        const container = canvas.parentElement;
+        const containerRect = container.getBoundingClientRect();
+        const containerPadding = 32;
+        const availableWidth = containerRect.width - containerPadding;
         const computedStyle = window.getComputedStyle(canvas);
-        const cssWidth = parseInt(computedStyle.width);
         const cssHeight = parseInt(computedStyle.height);
         
-        const pixelData = ctx.getImageData(0, 0, cssWidth, cssHeight);
+        const pixelData = ctx.getImageData(0, 0, availableWidth, cssHeight);
         
         // Check if any pixel is not transparent
         for (let i = 3; i < pixelData.data.length; i += 4) {

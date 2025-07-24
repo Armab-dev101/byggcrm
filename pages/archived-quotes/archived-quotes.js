@@ -50,14 +50,16 @@ class ArchivedQuotesPage {
         try {
             this.setLoading(true);
             
-            // Fetch only archived quotes with client expansion
+            // Fetch all quotes and filter archived ones client-side
+            // Note: archived field may not exist yet, so we filter client-side
             const response = await window.apiClient.getRecords('quotes', {
-                filter: 'archived = true',
                 sort: '-updated',
                 expand: 'client'
             });
             
-            this.quotes = response.items || [];
+            // Filter only archived quotes on client side
+            const allQuotes = response.items || [];
+            this.quotes = allQuotes.filter(quote => quote.archived === true);
             console.log('Loaded archived quotes:', this.quotes);
             this.applyFilters();
             this.renderQuotes();

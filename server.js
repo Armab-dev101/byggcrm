@@ -270,6 +270,68 @@ async function sendRegistrationWebhook(user, company, formData) {
     }
 }
 
+/**
+ * Send post-client-creation webhook/API call
+ * @param {object} client - The created client object
+ * @param {object} company - The company object
+ * @param {string} source - The lead source
+ */
+async function sendClientCreationWebhook(client, company, source) {
+    try {
+        // Webhook URL for client creation
+        const webhookUrl = process.env.CLIENT_CREATION_WEBHOOK_URL;
+        
+        if (!webhookUrl) {
+            console.log('🔗 No client creation webhook URL configured, skipping webhook');
+            return;
+        }
+
+        const webhookData = {
+            event: 'client_created',
+            timestamp: new Date().toISOString(),
+            client: {
+                id: client.id,
+                name: client.name,
+                email: client.email,
+                phone: client.phone || null,
+                address: client.address || null,
+                status: client.status,
+                lead_source: client.lead_source,
+                created: client.created
+            },
+            company: {
+                id: company.id,
+                name: company.name
+            },
+            source: source,
+            integration_source: 'api'
+        };
+
+        console.log('🔗 Sending client creation webhook to:', webhookUrl);
+        console.log('📤 Client webhook data:', JSON.stringify(webhookData, null, 2));
+
+        const response = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'User-Agent': 'ByggCRM-Client-Webhook/1.0'
+            },
+            body: JSON.stringify(webhookData),
+            timeout: 10000 // 10 second timeout
+        });
+
+        if (response.ok) {
+            console.log('✅ Client creation webhook sent successfully');
+        } else {
+            console.warn('⚠️  Client creation webhook failed:', response.status, response.statusText);
+        }
+
+    } catch (error) {
+        console.error('❌ Client creation webhook error:', error.message);
+        // Don't throw - we don't want webhook failures to break client creation
+    }
+}
+
 // Authentication endpoints
 app.post('/api/auth/login', async (req, res) => {
     try {
@@ -612,6 +674,135 @@ app.get('/api/auth/me', async (req, res) => {
         console.error('Error fetching user data:', error);
         // Fallback to current user data
         res.json(user);
+    }
+});
+
+// Client creation endpoint with lead source tracking
+app.post('/api/clients/create', async (req, res) => {
+    try {
+        const { name, email, phone, address, source, company_id } = req.body;
+        
+        console.log('👥 Client creation attempt:', { name, email, source, company_id });
+        
+        // Validate required fields
+        if (!name || !email) {
+            return res.status(400).json({ error: 'Name and email are required' });
+        }
+        
+        // Map source to lead_source
+        const leadSourceMap = {
+            'facebook': 'facebook',
+            'facebook_ads': 'facebook', 
+            'facebook_page': 'facebook',
+            'website': 'website',
+            'google_ads': 'google_ads',
+            'google': 'google_ads',
+            'referral': 'website', // fallback
+            'other': 'website' // fallback
+        };
+        
+        const lead_source = leadSourceMap[source?.toLowerCase()] || 'website';
+        
+        // Determine company - either from company_id or get first available company
+        let companyId = company_id;
+        let company = null;
+        
+        if (!companyId) {
+            // Get admin token to find a company
+            const adminToken = await getAdminToken();
+            if (adminToken) {
+                try {
+                    const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=1`, {
+                        headers: {
+                            'Authorization': `Bearer ${adminToken}`
+                        }
+                    });
+                    
+                    if (companiesResponse.ok) {
+                        const companiesData = await companiesResponse.json();
+                        if (companiesData.items.length > 0) {
+                            company = companiesData.items[0];
+                            companyId = company.id;
+                            console.log('📍 Using first available company:', company.name);
+                        }
+                    }
+                } catch (companyError) {
+                    console.warn('⚠️  Could not fetch companies:', companyError.message);
+                }
+            }
+        } else {
+            // Fetch specific company details for webhook
+            const adminToken = await getAdminToken();
+            if (adminToken) {
+                try {
+                    const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records/${companyId}`, {
+                        headers: {
+                            'Authorization': `Bearer ${adminToken}`
+                        }
+                    });
+                    
+                    if (companyResponse.ok) {
+                        company = await companyResponse.json();
+                    }
+                } catch (companyError) {
+                    console.warn('⚠️  Could not fetch company details:', companyError.message);
+                }
+            }
+        }
+        
+        if (!companyId) {
+            return res.status(400).json({ error: 'No company available - admin setup required' });
+        }
+        
+        // Create client data
+        const clientData = {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            phone: phone?.trim() || '',
+            address: address?.trim() || '',
+            company: companyId,
+            status: 'new_lead',
+            lead_source: lead_source,
+            archived: false
+        };
+        
+        console.log('👥 Creating client with data:', clientData);
+        
+        // Create client in PocketBase
+        const adminToken = await getAdminToken();
+        const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': adminToken ? `Bearer ${adminToken}` : undefined
+            },
+            body: JSON.stringify(clientData)
+        });
+        
+        if (!clientResponse.ok) {
+            const error = await clientResponse.text();
+            console.error('❌ Client creation failed:', error);
+            return res.status(400).json({ error: 'Failed to create client: ' + error });
+        }
+        
+        const client = await clientResponse.json();
+        console.log('✅ Client created successfully:', client.email);
+        
+        // Send client creation webhook
+        if (company) {
+            await sendClientCreationWebhook(client, company, source);
+        }
+        
+        res.json({
+            client: client,
+            company: company ? { id: company.id, name: company.name } : null,
+            mapped_lead_source: lead_source,
+            original_source: source
+        });
+        
+    } catch (error) {
+        console.error('❌ Client creation error:', error);
+        res.status(500).json({ error: 'Client creation failed: ' + error.message });
     }
 });
 

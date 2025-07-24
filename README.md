@@ -11,7 +11,54 @@ A modern CRM application for construction businesses built with vanilla JavaScri
 - **Product Catalog**: Manage products and services with pricing
 - **Dashboard Analytics**: Business insights and performance metrics
 
-## 🔧 Post-Registration Webhooks
+## 🔧 Webhooks & API Integration
+
+The application supports webhooks for key events to integrate with external services:
+
+### 📋 Client Creation API
+
+Create new clients with lead source tracking:
+
+**Endpoint:** `POST /api/clients/create`
+
+**Request Body:**
+```json
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "phone": "+47 123 45 678",
+  "address": "Main Street 123, Oslo",
+  "source": "facebook",
+  "company_id": "optional_company_id"
+}
+```
+
+**Response:**
+```json
+{
+  "client": {
+    "id": "client123",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "status": "new_lead",
+    "lead_source": "facebook"
+  },
+  "company": {
+    "id": "company123",
+    "name": "Doe Construction"
+  },
+  "mapped_lead_source": "facebook",
+  "original_source": "facebook"
+}
+```
+
+**Supported Lead Sources:**
+- `facebook` / `facebook_ads` / `facebook_page` → maps to `facebook`
+- `website` → maps to `website`  
+- `google` / `google_ads` → maps to `google_ads`
+- `referral` / `other` → fallback to `website`
+
+### 🎯 Post-Registration Webhooks
 
 The application supports webhooks for post-registration events to integrate with external services:
 
@@ -51,13 +98,40 @@ When a new user registers, the following data is sent to the webhook URL:
 }
 ```
 
+### 📤 Client Creation Webhook
+
+When a new client is created via API, the following data is sent to the webhook URL:
+
+```json
+{
+  "event": "client_created",
+  "timestamp": "2025-01-24T16:51:18.750Z",
+  "client": {
+    "id": "client123",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "phone": "+47 123 45 678",
+    "status": "new_lead",
+    "lead_source": "facebook",
+    "created": "2025-01-24T16:51:18.750Z"
+  },
+  "company": {
+    "id": "company123",
+    "name": "Doe Construction"
+  },
+  "source": "facebook",
+  "integration_source": "api"
+}
+```
+
 ### Common Use Cases
 
 - **Welcome Emails**: Send personalized welcome emails via email services
-- **CRM Integration**: Sync new users to external CRM systems
-- **Analytics**: Track registration events in analytics platforms
-- **Slack Notifications**: Notify team channels of new registrations
+- **CRM Integration**: Sync new users/clients to external CRM systems
+- **Analytics**: Track registration/lead events in analytics platforms
+- **Slack Notifications**: Notify team channels of new registrations/leads
 - **Marketing Automation**: Trigger welcome email sequences
+- **Lead Management**: Automatically route leads to sales teams
 
 ### Supported Services
 
@@ -81,8 +155,9 @@ PB_URL=https://pb.byggvekst.no
 ADMIN_EMAIL=admin@yourcompany.com
 ADMIN_PASSWORD=your-admin-password
 
-# Registration Webhook (Optional)
+# Webhooks (Optional)
 REGISTRATION_WEBHOOK_URL=https://your-webhook-service.com/webhook/user-registered
+CLIENT_CREATION_WEBHOOK_URL=https://your-webhook-service.com/webhook/client-created
 ```
 
 ## 🚀 Deployment

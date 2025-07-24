@@ -262,8 +262,24 @@ class QuoteViewPage {
     }
     
     getSignatureData() {
-        // Use JPEG with compression to reduce file size for PocketBase text field limits
-        return this.signaturePadCanvas.toDataURL('image/jpeg', 0.8);
+        // Create a temporary canvas with white background for JPEG conversion
+        const canvas = this.signaturePadCanvas;
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        
+        // Set same dimensions as original canvas
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        
+        // Fill with white background (JPEG doesn't support transparency)
+        tempCtx.fillStyle = '#ffffff';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        
+        // Draw the original signature on top of white background
+        tempCtx.drawImage(canvas, 0, 0);
+        
+        // Convert to JPEG with compression to reduce file size for PocketBase text field limits
+        return tempCanvas.toDataURL('image/jpeg', 0.8);
     }
     
     initEventListeners() {
@@ -699,13 +715,21 @@ class QuoteViewPage {
         // Display the actual signature image
         const signatureImg = document.getElementById('signed-signature-image');
         if (signature.signature_data) {
-            signatureImg.src = signature.signature_data;
-            signatureImg.style.display = 'block';
-            signatureImg.onerror = () => {
-                console.warn('Failed to load signature image');
+            console.log('🔧 Loading signature image, data length:', signature.signature_data.length);
+            console.log('🔧 Signature data preview:', signature.signature_data.substring(0, 50) + '...');
+            
+            signatureImg.onload = () => {
+                console.log('✅ Signature image loaded successfully');
+                signatureImg.style.display = 'block';
+            };
+            signatureImg.onerror = (error) => {
+                console.error('❌ Failed to load signature image:', error);
                 signatureImg.style.display = 'none';
             };
+            
+            signatureImg.src = signature.signature_data;
         } else {
+            console.warn('⚠️ No signature data found');
             signatureImg.style.display = 'none';
         }
     }

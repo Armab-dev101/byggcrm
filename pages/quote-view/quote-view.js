@@ -589,7 +589,7 @@ class QuoteViewPage {
         } finally {
             // Re-enable button
             this.signQuoteBtn.disabled = false;
-            this.signQuoteBtn.innerHTML = '<i class="fas fa-signature"></i> Sign Quote';
+            this.signQuoteBtn.innerHTML = '<i class="fas fa-signature"></i> Sign & Accept';
         }
     }
     

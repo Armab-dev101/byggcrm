@@ -208,6 +208,7 @@ h4 {
   color: #FFFFFF; /* Fixed white text */
   margin-bottom: 32px;
   letter-spacing: 1px;
+  text-align: center;
 }
 
 .sidebar-logo {

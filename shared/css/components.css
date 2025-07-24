@@ -365,6 +365,7 @@ tr:hover td {
   color: #FFFFFF;
   margin-bottom: 32px;
   letter-spacing: 1px;
+  text-align: center;
 }
 
 .sidebar-logo {

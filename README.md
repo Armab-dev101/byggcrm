@@ -17,9 +17,20 @@ The application supports webhooks for key events to integrate with external serv
 
 ### 📋 Client Creation API
 
-Create new clients with lead source tracking:
+Create new clients with lead source tracking. Multiple approaches for multi-company scenarios:
 
-**Endpoint:** `POST /api/clients/create`
+#### 🏢 Multi-Company Handling
+
+**Option 1: General endpoint with company_id**
+`POST /api/clients/create`
+
+**Option 2: Company-specific endpoint** 
+`POST /api/companies/{company_id}/clients/create`
+
+**Option 3: List companies first**
+`GET /api/companies`
+
+#### 📤 Option 1: General Endpoint
 
 **Request Body:**
 ```json
@@ -29,7 +40,58 @@ Create new clients with lead source tracking:
   "phone": "+47 123 45 678",
   "address": "Main Street 123, Oslo",
   "source": "facebook",
-  "company_id": "optional_company_id"
+  "company_id": "required_if_multiple_companies"
+}
+```
+
+**Multi-Company Behavior:**
+- ✅ **Single company**: `company_id` optional, uses available company
+- ❌ **Multiple companies**: `company_id` required, returns error with available companies
+
+**Error Response for Multiple Companies:**
+```json
+{
+  "error": "Multiple companies found. Please specify company_id",
+  "available_companies": [
+    {"id": "comp123", "name": "Company A"},
+    {"id": "comp456", "name": "Company B"}
+  ],
+  "help": "Add \"company_id\": \"your_company_id\" to your request body"
+}
+```
+
+#### 📤 Option 2: Company-Specific Endpoint
+
+**Endpoint:** `POST /api/companies/{company_id}/clients/create`
+
+**Request Body:**
+```json
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "phone": "+47 123 45 678",
+  "address": "Main Street 123, Oslo",
+  "source": "facebook"
+}
+```
+
+#### 📋 Option 3: List Available Companies
+
+**Endpoint:** `GET /api/companies`
+
+**Response:**
+```json
+{
+  "companies": [
+    {
+      "id": "comp123",
+      "name": "Company A",
+      "city": "Oslo",
+      "created": "2025-01-24T16:51:18.750Z"
+    }
+  ],
+  "total": 1,
+  "count": 1
 }
 ```
 
@@ -52,11 +114,20 @@ Create new clients with lead source tracking:
 }
 ```
 
-**Supported Lead Sources:**
-- `facebook` / `facebook_ads` / `facebook_page` → maps to `facebook`
-- `website` → maps to `website`  
-- `google` / `google_ads` → maps to `google_ads`
-- `referral` / `other` → fallback to `website`
+#### 🎯 **Use Cases & Best Practices**
+
+| Scenario | Recommended Approach | Example |
+|----------|---------------------|---------|
+| **Single Company** | Any endpoint | Facebook Lead Ads webhook |
+| **Facebook Lead Ads per Company** | Company-specific endpoint | `/api/companies/comp123/clients/create` |
+| **Dynamic Multi-Company** | General endpoint + `company_id` | CRM integrations |
+| **Setup/Discovery** | List companies first | `/api/companies` then choose |
+
+#### 🔗 **Lead Source Mapping**
+- `facebook` / `facebook_ads` / `facebook_page` → **facebook**
+- `website` → **website**  
+- `google` / `google_ads` → **google_ads**
+- `referral` / `other` → fallback to **website**
 
 ### 🎯 Post-Registration Webhooks
 

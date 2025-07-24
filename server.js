@@ -689,6 +689,39 @@ app.post('/api/clients/create', async (req, res) => {
             return res.status(400).json({ error: 'Name and email are required' });
         }
         
+        // Check if we have multiple companies and no company_id specified
+        const adminToken = await getAdminToken();
+        let availableCompanies = [];
+        
+        if (adminToken) {
+            try {
+                const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`
+                    }
+                });
+                
+                if (companiesResponse.ok) {
+                    const companiesData = await companiesResponse.json();
+                    availableCompanies = companiesData.items;
+                }
+            } catch (error) {
+                console.warn('⚠️  Could not fetch companies:', error.message);
+            }
+        }
+        
+        // If multiple companies exist and no company_id specified, require it
+        if (availableCompanies.length > 1 && !company_id) {
+            return res.status(400).json({ 
+                error: 'Multiple companies found. Please specify company_id',
+                available_companies: availableCompanies.map(c => ({
+                    id: c.id,
+                    name: c.name
+                })),
+                help: 'Add "company_id": "your_company_id" to your request body'
+            });
+        }
+        
         // Map source to lead_source
         const leadSourceMap = {
             'facebook': 'facebook',
@@ -703,37 +736,14 @@ app.post('/api/clients/create', async (req, res) => {
         
         const lead_source = leadSourceMap[source?.toLowerCase()] || 'website';
         
-        // Determine company - either from company_id or get first available company
+        // Determine company
         let companyId = company_id;
         let company = null;
         
-        if (!companyId) {
-            // Get admin token to find a company
-            const adminToken = await getAdminToken();
-            if (adminToken) {
-                try {
-                    const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=1`, {
-                        headers: {
-                            'Authorization': `Bearer ${adminToken}`
-                        }
-                    });
-                    
-                    if (companiesResponse.ok) {
-                        const companiesData = await companiesResponse.json();
-                        if (companiesData.items.length > 0) {
-                            company = companiesData.items[0];
-                            companyId = company.id;
-                            console.log('📍 Using first available company:', company.name);
-                        }
-                    }
-                } catch (companyError) {
-                    console.warn('⚠️  Could not fetch companies:', companyError.message);
-                }
-            }
-        } else {
-            // Fetch specific company details for webhook
-            const adminToken = await getAdminToken();
-            if (adminToken) {
+        if (companyId) {
+            // Validate specified company exists
+            company = availableCompanies.find(c => c.id === companyId);
+            if (!company && adminToken) {
                 try {
                     const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records/${companyId}`, {
                         headers: {
@@ -744,13 +754,20 @@ app.post('/api/clients/create', async (req, res) => {
                     if (companyResponse.ok) {
                         company = await companyResponse.json();
                     }
-                } catch (companyError) {
-                    console.warn('⚠️  Could not fetch company details:', companyError.message);
+                } catch (error) {
+                    console.warn('⚠️  Could not fetch company details:', error.message);
                 }
             }
-        }
-        
-        if (!companyId) {
+            
+            if (!company) {
+                return res.status(400).json({ error: `Company with id "${companyId}" not found` });
+            }
+        } else if (availableCompanies.length === 1) {
+            // Only one company - use it
+            company = availableCompanies[0];
+            companyId = company.id;
+            console.log('📍 Using single available company:', company.name);
+        } else {
             return res.status(400).json({ error: 'No company available - admin setup required' });
         }
         
@@ -769,7 +786,6 @@ app.post('/api/clients/create', async (req, res) => {
         console.log('👥 Creating client with data:', clientData);
         
         // Create client in PocketBase
-        const adminToken = await getAdminToken();
         const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
             method: 'POST',
             headers: {
@@ -789,13 +805,11 @@ app.post('/api/clients/create', async (req, res) => {
         console.log('✅ Client created successfully:', client.email);
         
         // Send client creation webhook
-        if (company) {
-            await sendClientCreationWebhook(client, company, source);
-        }
+        await sendClientCreationWebhook(client, company, source);
         
         res.json({
             client: client,
-            company: company ? { id: company.id, name: company.name } : null,
+            company: { id: company.id, name: company.name },
             mapped_lead_source: lead_source,
             original_source: source
         });
@@ -803,6 +817,146 @@ app.post('/api/clients/create', async (req, res) => {
     } catch (error) {
         console.error('❌ Client creation error:', error);
         res.status(500).json({ error: 'Client creation failed: ' + error.message });
+    }
+});
+
+// Company-specific client creation endpoint
+app.post('/api/companies/:companyId/clients/create', async (req, res) => {
+    try {
+        const { companyId } = req.params;
+        const { name, email, phone, address, source } = req.body;
+        
+        console.log('👥 Company-specific client creation:', { companyId, name, email, source });
+        
+        // Validate required fields
+        if (!name || !email) {
+            return res.status(400).json({ error: 'Name and email are required' });
+        }
+        
+        // Get admin token to validate company and create client
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Validate company exists
+        let company = null;
+        try {
+            const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records/${companyId}`, {
+                headers: {
+                    'Authorization': `Bearer ${adminToken}`
+                }
+            });
+            
+            if (companyResponse.ok) {
+                company = await companyResponse.json();
+            } else {
+                return res.status(404).json({ error: `Company with id "${companyId}" not found` });
+            }
+        } catch (error) {
+            return res.status(400).json({ error: 'Invalid company ID' });
+        }
+        
+        // Map source to lead_source
+        const leadSourceMap = {
+            'facebook': 'facebook',
+            'facebook_ads': 'facebook', 
+            'facebook_page': 'facebook',
+            'website': 'website',
+            'google_ads': 'google_ads',
+            'google': 'google_ads',
+            'referral': 'website',
+            'other': 'website'
+        };
+        
+        const lead_source = leadSourceMap[source?.toLowerCase()] || 'website';
+        
+        // Create client data
+        const clientData = {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            phone: phone?.trim() || '',
+            address: address?.trim() || '',
+            company: companyId,
+            status: 'new_lead',
+            lead_source: lead_source,
+            archived: false
+        };
+        
+        console.log('👥 Creating client for company:', company.name, clientData);
+        
+        // Create client in PocketBase
+        const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminToken}`
+            },
+            body: JSON.stringify(clientData)
+        });
+        
+        if (!clientResponse.ok) {
+            const error = await clientResponse.text();
+            console.error('❌ Client creation failed:', error);
+            return res.status(400).json({ error: 'Failed to create client: ' + error });
+        }
+        
+        const client = await clientResponse.json();
+        console.log('✅ Client created successfully for company:', company.name, client.email);
+        
+        // Send client creation webhook
+        await sendClientCreationWebhook(client, company, source);
+        
+        res.json({
+            client: client,
+            company: { id: company.id, name: company.name },
+            mapped_lead_source: lead_source,
+            original_source: source
+        });
+        
+    } catch (error) {
+        console.error('❌ Company-specific client creation error:', error);
+        res.status(500).json({ error: 'Client creation failed: ' + error.message });
+    }
+});
+
+// Get available companies (helper endpoint)
+app.get('/api/companies', async (req, res) => {
+    try {
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!companiesResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch companies' });
+        }
+        
+        const companiesData = await companiesResponse.json();
+        
+        // Return only basic company info
+        const companies = companiesData.items.map(company => ({
+            id: company.id,
+            name: company.name,
+            city: company.city || null,
+            created: company.created
+        }));
+        
+        res.json({
+            companies: companies,
+            total: companiesData.totalItems,
+            count: companies.length
+        });
+        
+    } catch (error) {
+        console.error('❌ Error fetching companies:', error);
+        res.status(500).json({ error: 'Failed to fetch companies: ' + error.message });
     }
 });
 

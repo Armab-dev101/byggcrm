@@ -261,18 +261,21 @@ class QuoteViewPage {
     async checkSignatureStatus() {
         try {
             // Check if there's already a signature for this quote
+            // If signatures collection doesn't exist yet, this will fail gracefully
             const signatures = await window.apiClient.getRecords('signatures', {
-                filter: `quote_id = "${this.quoteId}"`
+                filter: `quote_id="${this.quoteId}"`
             });
             
-            if (signatures.items && signatures.items.length > 0) {
+            if (signatures && signatures.items && signatures.items.length > 0) {
                 const signature = signatures.items[0];
                 this.showAlreadySigned(signature);
                 return true;
             }
             return false;
         } catch (error) {
-            console.warn('Could not check signature status:', error);
+            // Signature check is not critical - continue without it
+            console.warn('Signature collection not available or signature check failed:', error.message);
+            console.log('Continuing without signature status check - quote will display normally');
             return false;
         }
     }
@@ -309,8 +312,18 @@ class QuoteViewPage {
             const logoImg = document.getElementById('quote-company-logo');
             if (company.company_logo) {
                 const logoUrl = window.apiClient.getFileUrl(company, company.company_logo);
+                
+                // Handle logo loading errors gracefully
+                logoImg.onload = () => {
+                    logoImg.style.display = 'block';
+                };
+                logoImg.onerror = () => {
+                    console.warn('Company logo failed to load:', logoUrl);
+                    logoImg.style.display = 'none';
+                };
                 logoImg.src = logoUrl;
-                logoImg.style.display = 'block';
+            } else {
+                logoImg.style.display = 'none';
             }
         }
         

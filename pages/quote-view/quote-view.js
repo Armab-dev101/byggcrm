@@ -343,32 +343,31 @@ class QuoteViewPage {
     
     async checkSignatureStatus() {
         try {
-            // Check if there's already a signature for this quote
-            // For public access, we'll try without auth first
-            let signatures = null;
+            // Check if there's already a signature for this quote using public endpoint
+            console.log('🔧 Checking signature status for quote:', this.quoteId);
             
-            // Try public access first (may not work if signatures require auth)
-            try {
-                const response = await fetch(`/api/collections/signatures?filter=quote_id="${this.quoteId}"`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    }
-                });
-                
-                if (response.ok) {
-                    signatures = await response.json();
+            const response = await fetch(`/api/public/quotes/${this.quoteId}/signatures`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
                 }
-            } catch (publicError) {
-                console.log('🔧 Public signature check failed, skipping signature status');
+            });
+            
+            if (!response.ok) {
+                console.warn('🔧 Signature check failed, continuing without signature status');
                 return false;
             }
             
+            const signatures = await response.json();
+            
             if (signatures && signatures.items && signatures.items.length > 0) {
                 const signature = signatures.items[0];
+                console.log('🔧 Quote is already signed:', signature);
                 this.showAlreadySigned(signature);
                 return true;
             }
+            
+            console.log('🔧 Quote is not yet signed');
             return false;
         } catch (error) {
             // Signature check is not critical for public view - continue without it
@@ -615,8 +614,8 @@ class QuoteViewPage {
                 signer_name: this.signerNameInput.value.trim()
             };
             
-            // Use direct fetch for public access
-            const signatureResponse = await fetch('/api/collections/signatures', {
+            // Use public signature endpoint (no auth required)
+            const signatureResponse = await fetch('/api/public/signatures', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -625,23 +624,12 @@ class QuoteViewPage {
             });
             
             if (!signatureResponse.ok) {
-                throw new Error('Failed to create signature');
+                const errorData = await signatureResponse.json().catch(() => ({}));
+                throw new Error(errorData.error || 'Failed to create signature');
             }
             
-            // Update quote status to accepted
-            const quoteUpdateResponse = await fetch(`/api/public/quotes/${this.quoteId}`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    status: 'accepted'
-                })
-            });
-            
-            if (!quoteUpdateResponse.ok) {
-                console.warn('Failed to update quote status, but signature was saved');
-            }
+            const result = await signatureResponse.json();
+            console.log('✅ Signature created successfully:', result);
             
             // Update local state
             this.quote.status = 'accepted';

@@ -782,6 +782,178 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
     }
 });
 
+// Public signature creation endpoint (no auth required)
+app.post('/api/public/signatures', async (req, res) => {
+    try {
+        const { quote_id, signature_data, signed_at, signer_email, signer_name } = req.body;
+        
+        console.log('✍️ Public signature creation:', { quote_id, signer_email, signer_name });
+        
+        // Validate required fields
+        if (!quote_id || !signature_data || !signer_email || !signer_name) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
+        
+        // Get admin token for signature creation
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            console.error('❌ No admin token available for signature creation');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Check if quote exists first
+        try {
+            const quoteResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}`, {}, adminToken);
+            const quote = await quoteResponse.json();
+            
+            if (!quote) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
+        } catch (quoteError) {
+            console.error('❌ Quote not found:', quoteError);
+            return res.status(404).json({ error: 'Quote not found' });
+        }
+        
+        // Check if signature already exists for this quote
+        try {
+            const existingSignaturesResponse = await makePocketBaseRequest(
+                `/api/collections/signatures/records?filter=quote_id="${quote_id}"`, 
+                {}, 
+                adminToken
+            );
+            const existingSignatures = await existingSignaturesResponse.json();
+            
+            if (existingSignatures.items && existingSignatures.items.length > 0) {
+                return res.status(409).json({ error: 'Quote has already been signed' });
+            }
+        } catch (signatureCheckError) {
+            console.warn('⚠️ Could not check existing signatures, continuing:', signatureCheckError.message);
+        }
+        
+        // Create signature record
+        const signatureRecord = {
+            quote_id,
+            signature_data,
+            signed_at: signed_at || new Date().toISOString(),
+            signer_email,
+            signer_name
+        };
+        
+        const signatureResponse = await makePocketBaseRequest('/api/collections/signatures/records', {
+            method: 'POST',
+            body: JSON.stringify(signatureRecord)
+        }, adminToken);
+        
+        const signature = await signatureResponse.json();
+        console.log('✅ Signature created successfully:', signature.id);
+        
+        // Update quote status to accepted
+        try {
+            const quoteUpdateResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    status: 'accepted'
+                })
+            }, adminToken);
+            
+            console.log('✅ Quote status updated to accepted');
+        } catch (quoteUpdateError) {
+            console.warn('⚠️ Failed to update quote status but signature was saved:', quoteUpdateError.message);
+        }
+        
+        res.json({ 
+            message: 'Signature created successfully',
+            signature: {
+                id: signature.id,
+                signed_at: signature.signed_at,
+                signer_name: signature.signer_name,
+                signer_email: signature.signer_email
+            }
+        });
+        
+    } catch (error) {
+        console.error('❌ Error creating public signature:', error);
+        res.status(500).json({ error: 'Failed to create signature: ' + error.message });
+    }
+});
+
+// Public quote status update endpoint (no auth required)
+app.patch('/api/public/quotes/:id', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const updateData = req.body;
+        
+        console.log('📝 Public quote update:', { quoteId, updateData });
+        
+        // Get admin token for quote updates
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            console.error('❌ No admin token available for quote update');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Only allow certain fields to be updated publicly
+        const allowedFields = ['status'];
+        const filteredData = {};
+        
+        for (const field of allowedFields) {
+            if (updateData[field]) {
+                filteredData[field] = updateData[field];
+            }
+        }
+        
+        if (Object.keys(filteredData).length === 0) {
+            return res.status(400).json({ error: 'No valid fields to update' });
+        }
+        
+        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {
+            method: 'PATCH',
+            body: JSON.stringify(filteredData)
+        }, adminToken);
+        
+        const quote = await response.json();
+        console.log('✅ Quote updated successfully');
+        
+        res.json(quote);
+        
+    } catch (error) {
+        console.error('❌ Error updating public quote:', error);
+        res.status(500).json({ error: 'Failed to update quote: ' + error.message });
+    }
+});
+
+// Public signature check endpoint (no auth required)
+app.get('/api/public/quotes/:id/signatures', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        
+        console.log('🔍 Public signature check:', { quoteId });
+        
+        // Get admin token for signature check
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            console.error('❌ No admin token available for signature check');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Check for existing signatures for this quote
+        const response = await makePocketBaseRequest(
+            `/api/collections/signatures/records?filter=quote_id="${quoteId}"`, 
+            {}, 
+            adminToken
+        );
+        
+        const signatures = await response.json();
+        console.log('✅ Signature check completed');
+        
+        res.json(signatures);
+        
+    } catch (error) {
+        console.error('❌ Error checking public signatures:', error);
+        res.status(500).json({ error: 'Failed to check signatures: ' + error.message });
+    }
+});
+
 // File serving endpoint
 app.get('/api/files/:collection/:record/:filename', async (req, res) => {
     try {

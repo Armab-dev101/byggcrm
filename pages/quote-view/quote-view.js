@@ -565,7 +565,11 @@ class QuoteViewPage {
     
     formatCurrency(amount) {
         const currency = this.quote?.currency || 'NOK';
-        return `${parseFloat(amount).toFixed(2)} ${currency}`;
+        return new Intl.NumberFormat('no-NO', {
+            style: 'currency',
+            currency: currency,
+            minimumFractionDigits: 2
+        }).format(amount || 0);
     }
     
     formatDate(dateString) {
@@ -573,7 +577,7 @@ class QuoteViewPage {
         
         try {
             const date = new Date(dateString);
-            return date.toLocaleDateString('en-US', {
+            return date.toLocaleDateString('no-NO', {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric'

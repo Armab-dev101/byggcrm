@@ -100,6 +100,18 @@
     color: white;
 }
 
+/* Light mode specific styling for filter buttons */
+[data-theme="light"] .filter-btn.active {
+    background: var(--dark-purple);
+    color: var(--text-white);
+    border-color: var(--dark-purple);
+}
+
+[data-theme="light"] .filter-btn.active:hover {
+    background: var(--light-purple);
+    border-color: var(--light-purple);
+}
+
 .filter-btn i {
     margin-right: 4px;
 }

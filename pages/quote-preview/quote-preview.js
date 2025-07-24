@@ -229,19 +229,19 @@ class QuotePreviewPage {
                             // Logo loaded successfully - show it
                             companyLogoElement.src = logoUrl;
                             companyLogoElement.style.display = 'block';
-                            this.updateFavicon(logoUrl);
+                            // Keep BV Icon as favicon, don't change to company logo
                         };
                         img.onerror = () => {
                             // Logo failed to load - hide logo element
                             console.warn('Company logo failed to load:', logoUrl);
                             companyLogoElement.style.display = 'none';
-                            this.updateFavicon('/assets/images/BV Icon.svg');
+                            // Favicon is already set to BV Icon in HTML, no need to update
                         };
                         img.src = logoUrl;
                     } else {
                         // No company logo - hide logo element
                         companyLogoElement.style.display = 'none';
-                        this.updateFavicon('/assets/images/BV Icon.svg');
+                        // Favicon is already set to BV Icon in HTML, no need to update
                     }
                 }
             }
@@ -469,16 +469,7 @@ class QuotePreviewPage {
         }).format(amount || 0);
     }
     
-    updateFavicon(logoUrl) {
-        try {
-            const favicon = document.querySelector('link[rel="icon"]');
-            if (favicon) {
-                favicon.href = logoUrl;
-            }
-        } catch (error) {
-            console.error('Failed to update favicon:', error);
-        }
-    }
+
     
     async updateCompanyBranding() {
         // Additional branding updates if needed

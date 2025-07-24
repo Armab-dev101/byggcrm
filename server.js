@@ -72,56 +72,70 @@ async function getAdminToken() {
     if (adminToken) return adminToken;
     
     try {
-        console.log('🔐 Attempting admin auth via users collection...');
+        // First, let's try to get any valid user token that has admin privileges
+        console.log('🔐 Attempting to get admin token...');
         
-        // Try regular users collection directly (since _superusers might not exist or have different creds)
+        // Try with a known admin user email and password from environment
+        const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
+        const adminPassword = process.env.ADMIN_PASSWORD;
+        
+        if (!adminPassword) {
+            console.warn('⚠️  No ADMIN_PASSWORD set in environment');
+            return null;
+        }
+        
+        // Try users collection first
+        console.log('🔄 Trying users collection with email:', adminEmail);
         const userResponse = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                identity: ADMIN_EMAIL,
-                password: ADMIN_PASSWORD
+                identity: adminEmail,
+                password: adminPassword
             })
         });
         
         if (userResponse.ok) {
             const userData = await userResponse.json();
             adminToken = userData.token;
-            console.log('✅ Admin auth successful via users collection');
+            console.log('✅ Admin token obtained from users collection');
+            console.log('🔍 User type:', userData.record?.user_type || 'unknown');
             return adminToken;
         } else {
             const errorText = await userResponse.text();
-            console.warn(`⚠️  Admin auth failed: ${userResponse.status} - ${errorText}`);
+            console.warn(`⚠️  Users auth failed (${userResponse.status}):`, errorText);
         }
         
-        // If users collection fails, try _superusers as fallback
-        console.log('🔄 Trying _superusers collection as fallback...');
+        // If users fails, try _superusers
+        console.log('🔄 Trying _superusers collection...');
         const superResponse = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                identity: ADMIN_EMAIL,
-                password: ADMIN_PASSWORD
+                identity: adminEmail,
+                password: adminPassword
             })
         });
         
         if (superResponse.ok) {
             const superData = await superResponse.json();
             adminToken = superData.token;
-            console.log('✅ Admin auth successful via _superusers collection');
+            console.log('✅ Admin token obtained from _superusers collection');
             return adminToken;
+        } else {
+            const errorText = await superResponse.text();
+            console.warn(`⚠️  Superusers auth failed (${superResponse.status}):`, errorText);
         }
         
-        console.warn('⚠️  All admin auth methods failed - will rely on user tokens');
+        console.error('❌ All admin authentication methods failed');
         return null;
         
     } catch (error) {
-        console.warn('⚠️  PocketBase admin connection failed:', error.message);
-        console.warn('   Using user tokens as fallback for API calls');
+        console.error('❌ Exception in admin auth:', error.message);
         return null;
     }
 }
@@ -317,6 +331,43 @@ app.get('/api/debug', (req, res) => {
         userAgent: req.headers['user-agent'],
         timestamp: new Date().toISOString()
     });
+});
+
+// Debug endpoint to check PocketBase connectivity and users
+app.get('/api/debug/pocketbase', async (req, res) => {
+    try {
+        console.log('🔍 Debug: Checking PocketBase connectivity...');
+        
+        // Test basic connectivity
+        const healthResponse = await fetch(`${PB_URL}/api/health`);
+        const healthOk = healthResponse.ok;
+        
+        // Try to list users (this will tell us about access)
+        const usersResponse = await fetch(`${PB_URL}/api/collections/users/records?perPage=1`);
+        const usersStatus = usersResponse.status;
+        
+        // Test admin auth
+        const adminToken = await getAdminToken();
+        const hasAdminToken = !!adminToken;
+        
+        const debugInfo = {
+            timestamp: new Date().toISOString(),
+            pocketbase_url: PB_URL,
+            health_check: healthOk,
+            users_access_status: usersStatus,
+            admin_email: process.env.ADMIN_EMAIL,
+            has_admin_password: !!process.env.ADMIN_PASSWORD,
+            admin_token_available: hasAdminToken,
+            environment: process.env.NODE_ENV || 'development'
+        };
+        
+        console.log('🔍 Debug info:', debugInfo);
+        res.json(debugInfo);
+        
+    } catch (error) {
+        console.error('❌ Debug endpoint error:', error);
+        res.status(500).json({ error: error.message });
+    }
 });
 
 app.get('/api/auth/me', async (req, res) => {
@@ -656,33 +707,25 @@ app.get('/api/public/quotes/:id', async (req, res) => {
         
         console.log('🌐 Public quote access:', id);
         
-        // For public access, we'll use a different approach - try without auth first
+        // For quotes, we need to use admin token since PocketBase likely doesn't allow public read
+        const adminToken = await getAdminToken();
+        
+        if (!adminToken) {
+            console.error('❌ No admin token available for public quote access');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
         const response = await fetch(`${PB_URL}${endpoint}`, {
             method: 'GET',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminToken}`
             }
         });
         
         if (!response.ok) {
-            // If public access fails, try with admin token as fallback
-            const adminToken = await getAdminToken();
-            if (adminToken) {
-                const authResponse = await fetch(`${PB_URL}${endpoint}`, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${adminToken}`
-                    }
-                });
-                
-                if (authResponse.ok) {
-                    const data = await authResponse.json();
-                    console.log('✅ Public quote fetched with admin token');
-                    return res.json(data);
-                }
-            }
-            
+            const errorText = await response.text();
+            console.error('❌ PocketBase quote fetch failed:', response.status, errorText);
             throw new Error(`Quote not found: ${response.status}`);
         }
         

@@ -72,12 +72,10 @@ async function getAdminToken() {
     if (adminToken) return adminToken;
     
     try {
-        console.log('🔐 Attempting admin auth:');
-        console.log('  - PB_URL:', PB_URL);
-        console.log('  - ADMIN_EMAIL:', ADMIN_EMAIL);
-        console.log('  - Password length:', ADMIN_PASSWORD?.length || 0);
+        console.log('🔐 Attempting admin auth via users collection...');
         
-        const response = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
+        // Try regular users collection directly (since _superusers might not exist or have different creds)
+        const userResponse = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -88,49 +86,43 @@ async function getAdminToken() {
             })
         });
         
-        console.log('🔐 Admin auth response:', response.status, response.statusText);
-        
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.log('🔐 Admin auth error details:', errorText);
-            
-            // Try regular users collection as fallback
-            console.log('🔄 Trying regular users collection as fallback...');
-            try {
-                const userResponse = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        identity: ADMIN_EMAIL,
-                        password: ADMIN_PASSWORD
-                    })
-                });
-                
-                if (userResponse.ok) {
-                    const userData = await userResponse.json();
-                    adminToken = userData.token;
-                    console.log('✅ Admin auth successful via users collection');
-                    return adminToken;
-                }
-            } catch (fallbackError) {
-                console.log('❌ Fallback auth also failed:', fallbackError.message);
-            }
-            
-            // Log the error but don't fail - we now use user tokens as primary auth method
-            console.warn(`⚠️  PocketBase admin auth failed: ${response.status} - ${errorText}`);
-            console.warn('   Using user tokens as fallback for API calls');
-            return null; // Return null instead of throwing
+        if (userResponse.ok) {
+            const userData = await userResponse.json();
+            adminToken = userData.token;
+            console.log('✅ Admin auth successful via users collection');
+            return adminToken;
+        } else {
+            const errorText = await userResponse.text();
+            console.warn(`⚠️  Admin auth failed: ${userResponse.status} - ${errorText}`);
         }
         
-        const data = await response.json();
-        adminToken = data.token;
-        return adminToken;
+        // If users collection fails, try _superusers as fallback
+        console.log('🔄 Trying _superusers collection as fallback...');
+        const superResponse = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                identity: ADMIN_EMAIL,
+                password: ADMIN_PASSWORD
+            })
+        });
+        
+        if (superResponse.ok) {
+            const superData = await superResponse.json();
+            adminToken = superData.token;
+            console.log('✅ Admin auth successful via _superusers collection');
+            return adminToken;
+        }
+        
+        console.warn('⚠️  All admin auth methods failed - will rely on user tokens');
+        return null;
+        
     } catch (error) {
         console.warn('⚠️  PocketBase admin connection failed:', error.message);
         console.warn('   Using user tokens as fallback for API calls');
-        return null; // Return null instead of throwing
+        return null;
     }
 }
 
@@ -435,6 +427,7 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
         console.log(`✅ Successfully fetched ${collection}/${id}:`, data);
         res.json(data);
     } catch (error) {
+        const { collection, id } = req.params;
         console.error(`❌ Error fetching record ${collection}/${id}:`, error);
         console.error(`❌ Error message:`, error.message);
         res.status(500).json({ error: 'Failed to fetch record: ' + error.message });

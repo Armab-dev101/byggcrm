@@ -275,3 +275,175 @@ Auth collections har i tillegg:
 - **email** - Unik e-postadresse
 - **emailVisibility** - Om e-post er synlig
 - **verified** - Om brukeren er verifisert 
+
+## 📧 **n8n Setup - Steg for Steg**
+
+### **Steg 1: Opprett ny Workflow i n8n**
+
+1. **Logg inn på n8n** og klikk **"+ New workflow"**
+2. **Gi workflow navn**: "ByggCRM - Send Quote Email"
+
+### **Steg 2: Legg til Webhook Node**
+
+1. **Klikk "+ Add node"** → Søk etter **"Webhook"**
+2. **Konfigurer Webhook**:
+   ```
+   HTTP Method: POST
+   Path: send-quote-email
+   Response Mode: Respond Immediately
+   Response Code: 200
+   Response Data: {"status": "success"}
+   ```
+3. **Klikk "Save"** og **kopier webhook URL** (trenger den senere)
+
+### **Steg 3: Test Webhook**
+
+1. **Klikk "Test step"** på Webhook noden
+2. **Åpne ny tab** og test med curl:
+   ```bash
+   curl -X POST https://din-n8n-url.com/webhook/send-quote-email \
+   -H "Content-Type: application/json" \
+   -d '{
+     "quote": {
+       "id": "test123",
+       "title": "Test Quote",
+       "quote_number": "QT-2024-001",
+       "quote_url": "https://app.byggvekst.no/quote-view/test123/?t=abc123",
+       "total_inc_vat": 50000,
+       "currency": "NOK"
+     },
+     "client": {
+       "name": "Test Kunde",
+       "email": "test@example.com"
+     },
+     "company": {
+       "name": "ByggVekst AS",
+       "email": "post@byggvekst.no"
+     }
+   }'
+   ```
+3. **Verifiser** at webhook mottar data
+
+### **Steg 4: Legg til Email Node**
+
+1. **Klikk "+", søk etter "Send Email"** (eller Gmail hvis du bruker Gmail)
+2. **Koble Webhook → Email node**
+3. **Konfigurer Email**:
+
+   **If using SMTP:**
+   ```
+   SMTP Host: din-smtp-server.com
+   Port: 587 (eller 465 for SSL)
+   Security: STARTTLS
+   Username: din-email@domain.com
+   Password: ditt-passord
+   ```
+
+   **If using Gmail:**
+   - Koble til din Gmail konto
+   - Autoriser tilgang
+
+### **Steg 5: Konfigurer Email Innhold**
+
+**Email Settings:**
+```
+From Email: {{$json.company.email}}
+From Name: {{$json.company.name}}
+To Email: {{$json.client.email}}
+Subject: Tilbud: {{$json.quote.title}} - {{$json.quote.quote_number}}
+```
+
+**Email Body (HTML):**
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: 'Poppins', Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #741C47; color: white; padding: 20px; text-align: center; }
+        .content { background: #f9f9f9; padding: 30px; }
+        .quote-details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .cta-button { 
+            background: #A64D79; 
+            color: white; 
+            padding: 15px 30px; 
+            text-decoration: none; 
+            border-radius: 8px; 
+            display: inline-block;
+            font-weight: 600;
+        }
+        .footer { background: #f0f0f0; padding: 20px; text-align: center; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{$json.company.name}}</h1>
+        </div>
+        
+        <div class="content">
+            <h2>Hei {{$json.client.name}}!</h2>
+            
+            <p>Vi har utarbeidet et tilbud for <strong>{{$json.quote.title}}</strong>.</p>
+            
+            <div class="quote-details">
+                <h3>📋 Tilbud detaljer:</h3>
+                <ul>
+                    <li><strong>Tilbudsnummer:</strong> {{$json.quote.quote_number}}</li>
+                    <li><strong>Prosjekt:</strong> {{$json.quote.title}}</li>
+                    <li><strong>Total beløp:</strong> {{$json.quote.total_inc_vat}} {{$json.quote.currency}}</li>
+                    {{#if $json.quote.expiry_date}}
+                    <li><strong>Tilbudet utløper:</strong> {{$json.quote.expiry_date}}</li>
+                    {{/if}}
+                </ul>
+            </div>
+            
+            <p style="text-align: center; margin: 30px 0;">
+                <a href="{{$json.quote.quote_url}}" class="cta-button">
+                    📄 Se fullstendig tilbud og godta digitalt
+                </a>
+            </p>
+            
+            <p>Hvis du har spørsmål, er det bare å ta kontakt!</p>
+        </div>
+        
+        <div class="footer">
+            <p><strong>{{$json.company.name}}</strong><br>
+            {{#if $json.company.phone}}Telefon: {{$json.company.phone}}<br>{{/if}}
+            E-post: {{$json.company.email}}</p>
+        </div>
+    </div>
+</body>
+</html>
+```
+
+### **Steg 6: Test Full Workflow**
+
+1. **Klikk "Execute Workflow"** 
+2. **Send test data** fra webhook
+3. **Sjekk** at e-post mottas på test e-post adresse
+
+### **Steg 7: Aktiver Workflow**
+
+1. **Klikk "Save"** for å lagre workflow
+2. **Aktiver workflow** (toggle switch øverst til høyre)
+3. **Kopier webhook URL**
+
+### **Steg 8: Webhook URL Format**
+
+Din webhook URL vil være noe som:
+```
+https://din-n8n-instance.domain.com/webhook/send-quote-email
+```
+
+## 🔧 **Neste steg etter n8n setup:**
+
+Når n8n er ferdig konfigurert, må du:
+
+1. **Legg til environment variabler** på serveren din
+2. **Teste integrasjonen** fra app.byggvekst.no
+
+Vil du at jeg viser deg hvordan du setter opp environment variablene på serveren når n8n er ferdig? 
+
+**Eller har du spørsmål om noen av n8n stegene?** 

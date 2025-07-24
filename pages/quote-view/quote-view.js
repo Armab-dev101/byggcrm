@@ -262,7 +262,8 @@ class QuoteViewPage {
     }
     
     getSignatureData() {
-        return this.signaturePadCanvas.toDataURL('image/png');
+        // Use JPEG with compression to reduce file size for PocketBase text field limits
+        return this.signaturePadCanvas.toDataURL('image/jpeg', 0.8);
     }
     
     initEventListeners() {

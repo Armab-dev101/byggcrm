@@ -12,24 +12,25 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // All form inputs
     const formInputs = {
-        fullName: document.getElementById('fullName'),
+        name: document.getElementById('name'),
         email: document.getElementById('email'),
         password: document.getElementById('password'),
-        confirmPassword: document.getElementById('confirmPassword'),
+        passwordConfirm: document.getElementById('passwordConfirm'),
+        website: document.getElementById('website'),
         companyName: document.getElementById('companyName'),
         orgNumber: document.getElementById('orgNumber'),
         companyAddress: document.getElementById('companyAddress'),
         postalCode: document.getElementById('postalCode'),
         city: document.getElementById('city'),
-        website: document.getElementById('website'),
         language: document.getElementById('language'),
         currency: document.getElementById('currency'),
-        defaultVat: document.getElementById('defaultVat'),
+        default_vat: document.getElementById('default_vat'),
+        theme_color: document.getElementById('theme_color'),
         standardExpiryDays: document.getElementById('standardExpiryDays')
     };
 
     // Focus on first input
-    formInputs.fullName.focus();
+    formInputs.name.focus();
 
     // Form submission
     registerForm.addEventListener('submit', handleRegister);
@@ -48,6 +49,18 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const [key, input] of Object.entries(formInputs)) {
             formData[key] = input.value.trim();
         }
+        
+        // Debug logging
+        console.log('📝 Sending registration data:', {
+            name: formData.name,
+            email: formData.email,
+            password: formData.password ? '[SET]' : '[MISSING]',
+            passwordConfirm: formData.passwordConfirm ? '[SET]' : '[MISSING]',
+            companyName: formData.companyName,
+            website: formData.website,
+            theme_color: formData.theme_color,
+            allKeys: Object.keys(formData)
+        });
         
         // Validate form
         const validation = validateForm(formData);
@@ -92,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     function validateForm(data) {
         // Check required fields
-        if (!data.fullName) {
+        if (!data.name) {
             return { valid: false, message: 'Full name is required' };
         }
         
@@ -112,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return { valid: false, message: 'Password must be at least 8 characters long' };
         }
         
-        if (data.password !== data.confirmPassword) {
+        if (data.password !== data.passwordConfirm) {
             return { valid: false, message: 'Passwords do not match' };
         }
         
@@ -126,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // Validate numeric fields
-        const vat = parseFloat(data.defaultVat);
+        const vat = parseFloat(data.default_vat);
         if (isNaN(vat) || vat < 0 || vat > 100) {
             return { valid: false, message: 'VAT must be between 0 and 100' };
         }
@@ -200,11 +213,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Real-time validation for password confirmation
-    formInputs.confirmPassword.addEventListener('input', () => {
-        if (formInputs.confirmPassword.value && formInputs.password.value !== formInputs.confirmPassword.value) {
-            formInputs.confirmPassword.setCustomValidity('Passwords do not match');
+    formInputs.passwordConfirm.addEventListener('input', () => {
+        if (formInputs.passwordConfirm.value && formInputs.password.value !== formInputs.passwordConfirm.value) {
+            formInputs.passwordConfirm.setCustomValidity('Passwords do not match');
         } else {
-            formInputs.confirmPassword.setCustomValidity('');
+            formInputs.passwordConfirm.setCustomValidity('');
         }
     });
 

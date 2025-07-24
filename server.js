@@ -106,6 +106,8 @@ async function getAdminToken() {
         } else {
             const errorText = await userResponse.text();
             console.warn(`⚠️  Users auth failed (${userResponse.status}):`, errorText);
+            console.warn(`⚠️  Admin email used: ${adminEmail}`);
+            console.warn(`⚠️  Admin password available: ${!!adminPassword}`);
         }
         
         // If users fails, try _superusers
@@ -196,6 +198,15 @@ async function makePocketBaseRequest(endpoint, options = {}, userToken = null) {
     return response;
 }
 
+// Helper function for mapping expiry time
+function mapExpiryTime(days) {
+    // Map days to PocketBase expiry_time options
+    if (days <= 7) return '7 days';
+    if (days <= 30) return '1 month';
+    if (days <= 60) return '2 months';
+    return '3 months';
+}
+
 // Authentication endpoints
 app.post('/api/auth/login', async (req, res) => {
     try {
@@ -273,9 +284,40 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.post('/api/auth/register', async (req, res) => {
     try {
-        const userData = req.body;
+        const formData = req.body;
+        console.log('📝 Registration attempt with data:', Object.keys(formData));
+        console.log('📝 Form data values:', {
+            name: formData.name,
+            email: formData.email,
+            password: formData.password ? '[SET]' : '[MISSING]',
+            passwordConfirm: formData.passwordConfirm ? '[SET]' : '[MISSING]',
+            companyName: formData.companyName,
+            website: formData.website,
+            theme_color: formData.theme_color,
+            language: formData.language,
+            currency: formData.currency
+        });
         
-        const response = await fetch(`${PB_URL}/api/collections/users/records`, {
+        // Step 1: Create user first (no admin token needed for user registration)
+        const userData = {
+            name: formData.name,
+            email: formData.email,
+            password: formData.password,
+            passwordConfirm: formData.passwordConfirm,
+            website: formData.website || '',
+            theme_color: formData.theme_color || 'system default',
+            language: formData.language || 'norwegian',
+            currency: formData.currency || 'NOK',
+            default_vat: parseFloat(formData.default_vat) || 25,
+            user_type: 'owner', // Set as owner for registration
+            emailVisibility: true,
+            verified: false
+        };
+
+        console.log('👤 Creating user with data:', { ...userData, password: '[HIDDEN]', passwordConfirm: '[HIDDEN]' });
+        console.log('👤 Sending JSON to PocketBase:', JSON.stringify({ ...userData, password: '[HIDDEN]', passwordConfirm: '[HIDDEN]' }, null, 2));
+        
+        const userResponse = await fetch(`${PB_URL}/api/collections/users/records`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -283,16 +325,87 @@ app.post('/api/auth/register', async (req, res) => {
             body: JSON.stringify(userData)
         });
         
-        if (!response.ok) {
-            const error = await response.text();
-            return res.status(400).json({ error: error });
+        if (!userResponse.ok) {
+            const error = await userResponse.text();
+            console.error('❌ User creation failed:', error);
+            return res.status(400).json({ error: 'Failed to create user: ' + error });
         }
         
-        const data = await response.json();
-        res.json({ user: data });
+        const user = await userResponse.json();
+        console.log('✅ User created successfully:', user.email);
+
+        // Step 2: Create company if company data is provided (requires admin token)
+        let companyId = null;
+        if (formData.companyName) {
+            // Get admin token for company creation
+            const adminToken = await getAdminToken();
+            if (!adminToken) {
+                console.warn('⚠️  No admin token available for company creation, skipping company');
+            } else {
+                const companyData = {
+                    name: formData.companyName,
+                    organization_number: formData.orgNumber || '',
+                    address: formData.companyAddress || '',
+                    postal_code: formData.postalCode || '',
+                    city: formData.city || '',
+                    company_email: formData.email, // Use user email as company email initially
+                    expiry_time: mapExpiryTime(formData.standardExpiryDays || 30)
+                };
+                
+                console.log('🏢 Creating company with data:', companyData);
+                
+                const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${adminToken}`
+                    },
+                    body: JSON.stringify(companyData)
+                });
+                
+                if (companyResponse.ok) {
+                    const company = await companyResponse.json();
+                    companyId = company.id;
+                    console.log('✅ Company created with ID:', companyId);
+                    
+                    // Step 3: Link user to company
+                    try {
+                        const updateUserResponse = await fetch(`${PB_URL}/api/collections/users/records/${user.id}`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${adminToken}`
+                            },
+                            body: JSON.stringify({
+                                company: [companyId]
+                            })
+                        });
+                        
+                        if (updateUserResponse.ok) {
+                            console.log('✅ User linked to company successfully');
+                        } else {
+                            console.warn('⚠️  Failed to link user to company');
+                        }
+                    } catch (linkError) {
+                        console.warn('⚠️  Error linking user to company:', linkError);
+                    }
+                } else {
+                    const error = await companyResponse.text();
+                    console.error('❌ Company creation failed:', error);
+                    console.warn('⚠️  Continuing without company - user can add company details later');
+                }
+            }
+        }
+
+        
+        res.json({ 
+            user: user,
+            company: companyId ? { id: companyId } : null
+        });
+        
     } catch (error) {
-        console.error('Registration error:', error);
-        res.status(500).json({ error: 'Registration failed' });
+        console.error('❌ Registration error:', error);
+        res.status(500).json({ error: 'Registration failed: ' + error.message });
     }
 });
 

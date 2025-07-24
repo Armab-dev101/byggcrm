@@ -2761,7 +2761,7 @@
 @media (max-width: 768px) {
     .preview-table-container {
         border-radius: 8px;
-        margin: 0 -8px 24px -8px;
+        margin-bottom: 24px; /* Removed negative side margins that override parent padding */
     }
     
     .preview-line-items-table {

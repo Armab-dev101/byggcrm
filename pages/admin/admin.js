@@ -10,6 +10,8 @@ class AdminDashboard {
         this.stats = {};
         this.activities = [];
         this.activityFilter = 'all';
+        this.selectedCompany = 'all'; // 'all' or company ID
+        this.selectedCompanyData = null;
         
         this.init();
     }
@@ -20,6 +22,9 @@ class AdminDashboard {
         try {
             // Check authentication and role
             await this.checkAccess();
+            
+            // Parse URL for company selection
+            this.parseURL();
             
             // Initialize event listeners
             this.initEventListeners();
@@ -62,6 +67,29 @@ class AdminDashboard {
     initEventListeners() {
         console.log('🎧 Setting up event listeners...');
         
+        // Company selector
+        const companySelector = document.getElementById('company-selector');
+        if (companySelector) {
+            companySelector.addEventListener('change', (e) => {
+                this.switchCompany(e.target.value);
+            });
+        }
+        
+        // Browser navigation (back/forward buttons)
+        window.addEventListener('popstate', (event) => {
+            console.log('🔙 Browser navigation detected');
+            this.parseURL();
+            
+            // Update company selector without triggering change event
+            const selector = document.getElementById('company-selector');
+            if (selector) {
+                selector.value = this.selectedCompany;
+            }
+            
+            // Update dashboard for new company selection
+            this.updateDashboardForCompany();
+        });
+        
         // Activity filter
         const activityFilter = document.getElementById('activity-filter');
         if (activityFilter) {
@@ -89,12 +117,35 @@ class AdminDashboard {
         console.log('📊 Loading dashboard data...');
         
         try {
-            // Load data in parallel
-            await Promise.all([
-                this.loadGlobalStats(),
-                this.loadCompanies(),
-                this.loadRecentActivity()
-            ]);
+            // Always load companies first (needed for company selector and validation)
+            await this.loadCompanies();
+            
+            // Validate selected company exists
+            if (this.selectedCompany !== 'all') {
+                const companyExists = this.companies.find(c => c.id === this.selectedCompany);
+                if (!companyExists) {
+                    console.warn('⚠️ Selected company not found, switching to global view');
+                    this.selectedCompany = 'all';
+                    this.selectedCompanyData = null;
+                    this.updateURL();
+                }
+            }
+            
+            // Update UI for initial company selection
+            this.updateUIForCompanySelection();
+            
+            // Load appropriate data based on selection
+            if (this.selectedCompany === 'all') {
+                await Promise.all([
+                    this.loadGlobalStats(),
+                    this.loadRecentActivity()
+                ]);
+            } else {
+                await Promise.all([
+                    this.loadCompanySpecificStats(),
+                    this.loadCompanySpecificActivity()
+                ]);
+            }
             
             console.log('✅ Dashboard data loaded successfully');
             
@@ -138,6 +189,9 @@ class AdminDashboard {
             
             // Load additional stats for each company
             await this.loadCompanyStats();
+            
+            // Populate company selector dropdown
+            this.populateCompanySelector();
             
             this.renderCompanies();
             
@@ -285,11 +339,20 @@ class AdminDashboard {
     renderCompanies() {
         console.log('🏢 Rendering companies...');
         
+        const companiesSection = document.querySelector('.companies-section');
         const emptyState = document.getElementById('empty-companies');
         const tableContainer = document.getElementById('companies-table-container');
         const tableBody = document.getElementById('companies-table-body');
         
-        if (!emptyState || !tableContainer || !tableBody) return;
+        if (!emptyState || !tableContainer || !tableBody || !companiesSection) return;
+        
+        // Show companies section only in global view
+        if (this.selectedCompany === 'all') {
+            companiesSection.style.display = 'block';
+        } else {
+            companiesSection.style.display = 'none';
+            return; // Don't render companies in company-specific view
+        }
         
         if (this.companies.length === 0) {
             emptyState.style.display = 'block';
@@ -447,6 +510,275 @@ class AdminDashboard {
         
         document.getElementById('loading-state').style.display = 'none';
         document.getElementById('access-denied').style.display = 'block';
+    }
+    
+    // URL routing methods
+    parseURL() {
+        const path = window.location.pathname;
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        // Check for company parameter in URL
+        const companyParam = urlParams.get('company');
+        if (companyParam && companyParam !== 'all') {
+            this.selectedCompany = companyParam;
+        } else {
+            this.selectedCompany = 'all';
+        }
+        
+        console.log('🔗 Parsed URL - Selected company:', this.selectedCompany);
+    }
+    
+    updateURL() {
+        const baseUrl = '/admin/';
+        let newUrl = baseUrl;
+        
+        if (this.selectedCompany !== 'all') {
+            newUrl += `?company=${this.selectedCompany}`;
+        }
+        
+        // Update URL without page reload
+        window.history.pushState({ company: this.selectedCompany }, '', newUrl);
+        console.log('🔗 Updated URL to:', newUrl);
+    }
+    
+    // Company switching methods
+    populateCompanySelector() {
+        console.log('🔄 Populating company selector...');
+        
+        const selector = document.getElementById('company-selector');
+        if (!selector) return;
+        
+        // Clear existing options except "All Companies"
+        selector.innerHTML = '<option value="all">🌐 All Companies</option>';
+        
+        // Add company options
+        this.companies.forEach(company => {
+            const option = document.createElement('option');
+            option.value = company.id;
+            option.textContent = `🏢 ${company.name}`;
+            selector.appendChild(option);
+        });
+        
+        // Set selected value based on current state
+        selector.value = this.selectedCompany;
+        
+        // Find company data for selected company if not already set
+        if (this.selectedCompany !== 'all' && !this.selectedCompanyData) {
+            this.selectedCompanyData = this.companies.find(c => c.id === this.selectedCompany);
+        }
+    }
+    
+    async switchCompany(companyId) {
+        console.log('🔄 Switching to company:', companyId);
+        
+        this.selectedCompany = companyId;
+        
+        if (companyId === 'all') {
+            this.selectedCompanyData = null;
+        } else {
+            this.selectedCompanyData = this.companies.find(c => c.id === companyId);
+        }
+        
+        // Update URL
+        this.updateURL();
+        
+        // Update UI
+        this.updateUIForCompanySelection();
+        
+        // Reload dashboard data for selected company
+        await this.updateDashboardForCompany();
+    }
+    
+    updateUIForCompanySelection() {
+        const titleElement = document.getElementById('dashboard-title');
+        const subtitleElement = document.getElementById('admin-subtitle');
+        const breadcrumbNav = document.getElementById('breadcrumb-nav');
+        const breadcrumbCurrent = document.getElementById('breadcrumb-current');
+        const activityTitle = document.getElementById('activity-section-title');
+        
+        if (this.selectedCompany === 'all') {
+            // Global view
+            titleElement.textContent = 'Admin Dashboard';
+            subtitleElement.textContent = 'System overview and company management';
+            breadcrumbNav.style.display = 'none';
+            if (activityTitle) {
+                activityTitle.innerHTML = '<i class="fas fa-clock"></i> Recent Activity';
+            }
+        } else {
+            // Company-specific view
+            const companyName = this.selectedCompanyData?.name || 'Unknown Company';
+            titleElement.textContent = 'Company Dashboard';
+            subtitleElement.textContent = `Overview for ${companyName}`;
+            breadcrumbCurrent.textContent = companyName;
+            breadcrumbNav.style.display = 'flex';
+            if (activityTitle) {
+                activityTitle.innerHTML = `<i class="fas fa-clock"></i> ${companyName} Activity`;
+            }
+        }
+    }
+    
+    async updateDashboardForCompany() {
+        console.log('📊 Updating dashboard for selected company...');
+        
+        try {
+            // Show loading state
+            document.getElementById('loading-state').style.display = 'block';
+            document.getElementById('admin-content').style.display = 'none';
+            
+            if (this.selectedCompany === 'all') {
+                // Load global data
+                await Promise.all([
+                    this.loadGlobalStats(),
+                    this.loadRecentActivity()
+                ]);
+                // Don't reload companies as they're already loaded
+                this.renderCompanies();
+            } else {
+                // Load company-specific data
+                await Promise.all([
+                    this.loadCompanySpecificStats(),
+                    this.loadCompanySpecificActivity()
+                ]);
+                                 // Companies will be hidden by renderCompanies method
+                this.renderCompanies();
+            }
+            
+            // Show admin content
+            document.getElementById('loading-state').style.display = 'none';
+            document.getElementById('admin-content').style.display = 'block';
+            
+        } catch (error) {
+            console.error('❌ Error updating dashboard:', error);
+            // Show error or fallback state
+        }
+    }
+    
+    async loadCompanySpecificStats() {
+        try {
+            console.log('📈 Loading company-specific statistics...');
+            
+            // For company-specific view, we load stats for just that company
+            if (!this.selectedCompanyData) return;
+            
+            const companyStats = this.selectedCompanyData.stats || { clients: 0, quotes: 0 };
+            
+            this.stats = {
+                companies: 1, // Only showing this company
+                clients: companyStats.clients,
+                quotes: companyStats.quotes,
+                users: 0 // TODO: Add company-specific user count
+            };
+            
+            this.updateStatsDisplay();
+            
+        } catch (error) {
+            console.error('❌ Error loading company-specific stats:', error);
+        }
+    }
+    
+    async loadCompanySpecificActivity() {
+        try {
+            console.log('📱 Loading company-specific activity...');
+            
+            if (!this.selectedCompanyData) return;
+            
+            // Load activity data and filter for selected company
+            const response = await window.apiClient.get('/api/admin/activity');
+            
+            this.activities = [];
+            
+            // Filter and add activities for selected company only
+            (response.clients.items || []).forEach(client => {
+                if (client.company === this.selectedCompany) {
+                    this.activities.push({
+                        type: 'new-client',
+                        title: `New client "${client.name}" added`,
+                        company: client.expand?.company?.name || 'Unknown Company',
+                        companyId: client.company,
+                        user: 'System',
+                        time: client.created,
+                        targetId: client.id,
+                        targetType: 'client'
+                    });
+                }
+            });
+            
+            (response.quotes.items || []).forEach(quote => {
+                if (quote.company === this.selectedCompany) {
+                    const activities = [];
+                    
+                    activities.push({
+                        type: 'new-quote',
+                        title: `Quote ${quote.quote_number} created for "${quote.expand?.client?.name}"`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.created_by?.name || 'Unknown User',
+                        time: quote.created,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                    
+                    if (quote.email_sent && quote.email_sent_at) {
+                        activities.push({
+                            type: 'quote-sent',
+                            title: `Quote ${quote.quote_number} sent to client`,
+                            company: quote.expand?.company?.name || 'Unknown Company',
+                            companyId: quote.company,
+                            user: quote.expand?.created_by?.name || 'Unknown User',
+                            time: quote.email_sent_at,
+                            value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                            targetId: quote.id,
+                            targetType: 'quote'
+                        });
+                    }
+                    
+                    if (quote.status === 'accepted') {
+                        activities.push({
+                            type: 'quote-accepted',
+                            title: `Quote ${quote.quote_number} accepted by client`,
+                            company: quote.expand?.company?.name || 'Unknown Company',
+                            companyId: quote.company,
+                            user: quote.expand?.client?.name || 'Client',
+                            time: quote.viewed_at || quote.updated,
+                            value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                            targetId: quote.id,
+                            targetType: 'quote'
+                        });
+                    }
+                    
+                    this.activities.push(...activities);
+                }
+            });
+            
+            (response.comments.items || []).forEach(comment => {
+                if (comment.expand?.client?.company === this.selectedCompany) {
+                    this.activities.push({
+                        type: 'new-comment',
+                        title: `Comment added to client "${comment.expand?.client?.name}"`,
+                        company: comment.expand?.client?.expand?.company?.name || 'Unknown Company',
+                        companyId: comment.expand?.client?.company,
+                        user: comment.expand?.author?.name || 'Unknown User',
+                        time: comment.created,
+                        targetId: comment.client,
+                        targetType: 'client'
+                    });
+                }
+            });
+            
+            // Sort activities by time (newest first)
+            this.activities.sort((a, b) => new Date(b.time) - new Date(a.time));
+            
+            // Keep only latest 50 activities
+            this.activities = this.activities.slice(0, 50);
+            
+            this.renderActivity();
+            
+        } catch (error) {
+            console.error('❌ Error loading company-specific activity:', error);
+            this.activities = [];
+            this.renderActivity();
+        }
     }
     
     // Static methods for event handlers

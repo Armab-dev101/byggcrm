@@ -53,9 +53,23 @@
                         <div class="header-left">
                             <h1 class="admin-title">
                                 <i class="fas fa-shield-alt"></i>
-                                Admin Dashboard
+                                <span id="dashboard-title">Admin Dashboard</span>
                             </h1>
-                            <p class="admin-subtitle">System overview and company management</p>
+                            <div class="breadcrumb-nav" id="breadcrumb-nav" style="display: none;">
+                                <a href="/admin/" class="breadcrumb-link">Admin</a>
+                                <i class="fas fa-chevron-right breadcrumb-separator"></i>
+                                <span class="breadcrumb-current" id="breadcrumb-current"></span>
+                            </div>
+                            <p class="admin-subtitle" id="admin-subtitle">System overview and company management</p>
+                        </div>
+                        <div class="header-center">
+                            <div class="company-switcher">
+                                <label for="company-selector" class="switcher-label">View:</label>
+                                <select id="company-selector" class="company-selector">
+                                    <option value="all">🌐 All Companies</option>
+                                    <!-- Company options will be populated here -->
+                                </select>
+                            </div>
                         </div>
                         <div class="header-right">
                             <div class="user-info">
@@ -170,7 +184,7 @@
                     <!-- Recent Activity Feed -->
                     <div class="activity-section">
                         <div class="section-header">
-                            <h2 class="section-title">
+                            <h2 class="section-title" id="activity-section-title">
                                 <i class="fas fa-clock"></i>
                                 Recent Activity
                             </h2>

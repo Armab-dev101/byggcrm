@@ -12,10 +12,17 @@
     margin-bottom: 32px;
     padding-bottom: 24px;
     border-bottom: 2px solid var(--border-light);
+    gap: 24px;
 }
 
 .header-left {
     flex: 1;
+}
+
+.header-center {
+    display: flex;
+    align-items: center;
+    margin-top: 8px;
 }
 
 .admin-title {
@@ -65,6 +72,76 @@
 .user-name {
     color: var(--text-white);
     font-size: 1rem;
+    font-weight: 500;
+}
+
+/* ========================================
+   COMPANY SWITCHER
+   ======================================== */
+.company-switcher {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--table-bg);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    padding: 8px 16px;
+}
+
+.switcher-label {
+    color: var(--text-gray);
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.company-selector {
+    background: transparent;
+    border: none;
+    color: var(--text-white);
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    min-width: 200px;
+}
+
+.company-selector option {
+    background: var(--table-bg);
+    color: var(--text-white);
+    padding: 8px;
+}
+
+/* ========================================
+   BREADCRUMBS
+   ======================================== */
+.breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.breadcrumb-link {
+    color: var(--light-purple);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color var(--transition-fast);
+}
+
+.breadcrumb-link:hover {
+    color: var(--badge-bg-hover);
+}
+
+.breadcrumb-separator {
+    color: var(--text-gray);
+    font-size: 0.7rem;
+}
+
+.breadcrumb-current {
+    color: var(--text-white);
+    font-size: 0.9rem;
     font-weight: 500;
 }
 
@@ -458,6 +535,21 @@
         flex-direction: column;
         gap: 16px;
         align-items: flex-start;
+    }
+    
+    .header-center {
+        width: 100%;
+        margin-top: 0;
+    }
+    
+    .company-switcher {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .company-selector {
+        min-width: auto;
+        flex: 1;
     }
     
     .stats-grid {

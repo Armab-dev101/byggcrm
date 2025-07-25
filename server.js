@@ -303,26 +303,64 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
 
         // Find admin user to use as author
         let authorId = null;
+        const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
+        
+        console.log('🔍 Searching for admin user for comment author:', adminEmail);
+        
+        // Try users collection first
         try {
-            const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
             const userResponse = await fetch(`${PB_URL}/api/collections/users/records?filter=email="${adminEmail}"&perPage=1`, {
                 headers: {
                     'Authorization': `Bearer ${adminToken}`
                 }
             });
             
+            console.log('🔍 Users collection search status:', userResponse.status);
+            
             if (userResponse.ok) {
                 const userData = await userResponse.json();
+                console.log('🔍 Users collection search result:', userData);
                 if (userData.items && userData.items.length > 0) {
                     authorId = userData.items[0].id;
+                    console.log('✅ Found admin user in users collection:', authorId);
                 }
+            } else {
+                console.warn('⚠️  Users collection search failed:', userResponse.status);
             }
         } catch (error) {
-            console.warn('⚠️  Could not find admin user for comment author:', error.message);
+            console.warn('⚠️  Could not search users collection:', error.message);
+        }
+
+        // If not found in users, try _superusers collection
+        if (!authorId) {
+            console.log('🔍 Trying _superusers collection...');
+            try {
+                const superResponse = await fetch(`${PB_URL}/api/collections/_superusers/records?filter=email="${adminEmail}"&perPage=1`, {
+                    headers: {
+                        'Authorization': `Bearer ${adminToken}`
+                    }
+                });
+                
+                console.log('🔍 Superusers collection search status:', superResponse.status);
+                
+                if (superResponse.ok) {
+                    const superData = await superResponse.json();
+                    console.log('🔍 Superusers collection search result:', superData);
+                    if (superData.items && superData.items.length > 0) {
+                        authorId = superData.items[0].id;
+                        console.log('✅ Found admin user in _superusers collection:', authorId);
+                    }
+                } else {
+                    console.warn('⚠️  Superusers collection search failed:', superResponse.status);
+                }
+            } catch (error) {
+                console.warn('⚠️  Could not search _superusers collection:', error.message);
+            }
         }
 
         if (!authorId) {
             console.warn('⚠️  No admin user found for client comment, skipping');
+            console.warn('⚠️  Searched email:', adminEmail);
             return;
         }
 

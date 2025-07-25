@@ -705,7 +705,21 @@ app.get('/api/auth/me', async (req, res) => {
 // Client creation endpoint with lead source tracking
 app.post('/api/clients/create', async (req, res) => {
     try {
-        const { name, email, phone, address, lead_source, company_id, project_details, preferred_start } = req.body;
+        const { 
+            name, 
+            email, 
+            phone, 
+            address, 
+            lead_source, 
+            company_id, 
+            project_details, 
+            preferred_start,
+            facebook_campaign_id,
+            facebook_lead_id,
+            facebook_page_id,
+            facebook_adset_id,
+            facebook_ad_id
+        } = req.body;
         
         console.log('👥 Client creation attempt:', { 
             name, 
@@ -831,6 +845,13 @@ app.post('/api/clients/create', async (req, res) => {
             clientData.client_notes = clientNotes;
         }
         
+        // Add Facebook fields if provided
+        if (facebook_campaign_id) clientData.facebook_campaign_id = facebook_campaign_id;
+        if (facebook_lead_id) clientData.facebook_lead_id = facebook_lead_id;
+        if (facebook_page_id) clientData.facebook_page_id = facebook_page_id;
+        if (facebook_adset_id) clientData.facebook_adset_id = facebook_adset_id;
+        if (facebook_ad_id) clientData.facebook_ad_id = facebook_ad_id;
+        
         console.log('👥 Creating client with data:', clientData);
         console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
         
@@ -878,7 +899,20 @@ app.post('/api/clients/create', async (req, res) => {
 app.post('/api/companies/:companyId/clients/create', async (req, res) => {
     try {
         const { companyId } = req.params;
-        const { name, email, phone, address, lead_source, project_details, preferred_start } = req.body;
+        const { 
+            name, 
+            email, 
+            phone, 
+            address, 
+            lead_source, 
+            project_details, 
+            preferred_start,
+            facebook_campaign_id,
+            facebook_lead_id,
+            facebook_page_id,
+            facebook_adset_id,
+            facebook_ad_id
+        } = req.body;
         
         console.log('👥 Company-specific client creation:', { 
             companyId, 
@@ -959,6 +993,13 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         if (clientNotes) {
             clientData.client_notes = clientNotes;
         }
+        
+        // Add Facebook fields if provided
+        if (facebook_campaign_id) clientData.facebook_campaign_id = facebook_campaign_id;
+        if (facebook_lead_id) clientData.facebook_lead_id = facebook_lead_id;
+        if (facebook_page_id) clientData.facebook_page_id = facebook_page_id;
+        if (facebook_adset_id) clientData.facebook_adset_id = facebook_adset_id;
+        if (facebook_ad_id) clientData.facebook_ad_id = facebook_ad_id;
         
         console.log('👥 Creating client for company:', company.name, clientData);
         console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
@@ -1135,6 +1176,8 @@ app.post('/api/collections/:collection', async (req, res) => {
                     };
                 }
             }
+            
+            // Facebook fields are passed through automatically in data object
             
             console.log('🔍 Generic endpoint - Client data being sent to PocketBase:', data);
         }

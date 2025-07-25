@@ -77,6 +77,11 @@ Fields:
 │                     no_reply, not_interested [Single]
 ├── client_notes (JSON)
 ├── lead_source (Select) - website, facebook, google_ads, referral, word_of_mouth, cold_call, other [Single]
+├── facebook_campaign_id (Text)
+├── facebook_lead_id (Text)
+├── facebook_page_id (Text)
+├── facebook_adset_id (Text)
+├── facebook_ad_id (Text)
 ├── archived (Bool)
 ├── created (Date) - Create
 └── updated (Date) - Create/Update

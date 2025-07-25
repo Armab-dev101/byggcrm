@@ -680,9 +680,9 @@ app.get('/api/auth/me', async (req, res) => {
 // Client creation endpoint with lead source tracking
 app.post('/api/clients/create', async (req, res) => {
     try {
-        const { name, email, phone, address, source, company_id } = req.body;
+        const { name, email, phone, address, lead_source, company_id } = req.body;
         
-        console.log('👥 Client creation attempt:', { name, email, source, company_id });
+        console.log('👥 Client creation attempt:', { name, email, lead_source, company_id });
         
         // Validate required fields
         if (!name || !email) {
@@ -722,19 +722,9 @@ app.post('/api/clients/create', async (req, res) => {
             });
         }
         
-        // Map source to lead_source
-        const leadSourceMap = {
-            'facebook': 'facebook',
-            'facebook_ads': 'facebook', 
-            'facebook_page': 'facebook',
-            'website': 'website',
-            'google_ads': 'google_ads',
-            'google': 'google_ads',
-            'referral': 'website', // fallback
-            'other': 'website' // fallback
-        };
-        
-        const lead_source = leadSourceMap[source?.toLowerCase()] || 'website';
+        // Validate and normalize lead_source - Use exact PocketBase values
+        const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+        const finalLeadSource = validLeadSources.includes(lead_source) ? lead_source : 'website';
         
         // Determine company
         let companyId = company_id;
@@ -779,7 +769,7 @@ app.post('/api/clients/create', async (req, res) => {
             address: address?.trim() || '',
             company: companyId,
             status: 'new_lead',
-            lead_source: lead_source,
+            lead_source: finalLeadSource,
             archived: false
         };
         
@@ -805,13 +795,13 @@ app.post('/api/clients/create', async (req, res) => {
         console.log('✅ Client created successfully:', client.email);
         
         // Send client creation webhook
-        await sendClientCreationWebhook(client, company, source);
+        await sendClientCreationWebhook(client, company, lead_source);
         
         res.json({
             client: client,
             company: { id: company.id, name: company.name },
-            mapped_lead_source: lead_source,
-            original_source: source
+            mapped_lead_source: finalLeadSource,
+            original_source: lead_source
         });
         
     } catch (error) {
@@ -824,9 +814,9 @@ app.post('/api/clients/create', async (req, res) => {
 app.post('/api/companies/:companyId/clients/create', async (req, res) => {
     try {
         const { companyId } = req.params;
-        const { name, email, phone, address, source } = req.body;
+        const { name, email, phone, address, lead_source } = req.body;
         
-        console.log('👥 Company-specific client creation:', { companyId, name, email, source });
+        console.log('👥 Company-specific client creation:', { companyId, name, email, lead_source });
         
         // Validate required fields
         if (!name || !email) {
@@ -857,19 +847,9 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
             return res.status(400).json({ error: 'Invalid company ID' });
         }
         
-        // Map source to lead_source
-        const leadSourceMap = {
-            'facebook': 'facebook',
-            'facebook_ads': 'facebook', 
-            'facebook_page': 'facebook',
-            'website': 'website',
-            'google_ads': 'google_ads',
-            'google': 'google_ads',
-            'referral': 'website',
-            'other': 'website'
-        };
-        
-        const lead_source = leadSourceMap[source?.toLowerCase()] || 'website';
+        // Validate and normalize lead_source - Use exact PocketBase values
+        const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+        const finalLeadSource = validLeadSources.includes(lead_source) ? lead_source : 'website';
         
         // Create client data
         const clientData = {
@@ -879,7 +859,7 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
             address: address?.trim() || '',
             company: companyId,
             status: 'new_lead',
-            lead_source: lead_source,
+            lead_source: finalLeadSource,
             archived: false
         };
         
@@ -905,13 +885,13 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         console.log('✅ Client created successfully for company:', company.name, client.email);
         
         // Send client creation webhook
-        await sendClientCreationWebhook(client, company, source);
+        await sendClientCreationWebhook(client, company, lead_source);
         
         res.json({
             client: client,
             company: { id: company.id, name: company.name },
-            mapped_lead_source: lead_source,
-            original_source: source
+            mapped_lead_source: finalLeadSource,
+            original_source: lead_source
         });
         
     } catch (error) {

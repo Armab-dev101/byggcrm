@@ -716,6 +716,13 @@ app.post('/api/clients/create', async (req, res) => {
             hasPreferredStart: !!preferred_start
         });
         
+        console.log('📝 Raw project data:', {
+            project_details: project_details,
+            preferred_start: preferred_start,
+            project_details_type: typeof project_details,
+            preferred_start_type: typeof preferred_start
+        });
+        
         // Validate required fields
         if (!name || !email) {
             return res.status(400).json({ error: 'Name and email are required' });
@@ -802,6 +809,12 @@ app.post('/api/clients/create', async (req, res) => {
         
         // Create client data
         const clientNotes = formatClientNotes(project_details, preferred_start);
+        console.log('📝 Formatted client notes:', {
+            clientNotes: clientNotes,
+            clientNotesType: typeof clientNotes,
+            clientNotesLength: clientNotes ? clientNotes.length : 0
+        });
+        
         const clientData = {
             name: name.trim(),
             email: email.trim().toLowerCase(),
@@ -810,9 +823,13 @@ app.post('/api/clients/create', async (req, res) => {
             company: companyId,
             status: 'new_lead',
             lead_source: finalLeadSource,
-            client_notes: clientNotes,
             archived: false
         };
+        
+        // Only add client_notes if it's not null
+        if (clientNotes) {
+            clientData.client_notes = clientNotes;
+        }
         
         console.log('👥 Creating client with data:', clientData);
         console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
@@ -837,6 +854,11 @@ app.post('/api/clients/create', async (req, res) => {
         console.log('✅ Client created successfully:', client.email);
         console.log('🔍 Client response from PocketBase:', JSON.stringify(client, null, 2));
         console.log('🔍 Client lead_source in response:', client.lead_source);
+        console.log('📝 Client client_notes in response:', {
+            client_notes: client.client_notes,
+            client_notes_type: typeof client.client_notes,
+            has_client_notes: !!client.client_notes
+        });
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);
@@ -865,6 +887,13 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
             lead_source,
             hasProjectDetails: !!project_details,
             hasPreferredStart: !!preferred_start
+        });
+        
+        console.log('📝 Raw project data (company-specific):', {
+            project_details: project_details,
+            preferred_start: preferred_start,
+            project_details_type: typeof project_details,
+            preferred_start_type: typeof preferred_start
         });
         
         // Validate required fields
@@ -909,6 +938,12 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         
         // Create client data
         const clientNotes = formatClientNotes(project_details, preferred_start);
+        console.log('📝 Formatted client notes (company-specific):', {
+            clientNotes: clientNotes,
+            clientNotesType: typeof clientNotes,
+            clientNotesLength: clientNotes ? clientNotes.length : 0
+        });
+        
         const clientData = {
             name: name.trim(),
             email: email.trim().toLowerCase(),
@@ -917,9 +952,13 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
             company: companyId,
             status: 'new_lead',
             lead_source: finalLeadSource,
-            client_notes: clientNotes,
             archived: false
         };
+        
+        // Only add client_notes if it's not null
+        if (clientNotes) {
+            clientData.client_notes = clientNotes;
+        }
         
         console.log('👥 Creating client for company:', company.name, clientData);
         console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
@@ -944,6 +983,11 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         console.log('✅ Client created successfully for company:', company.name, client.email);
         console.log('🔍 Client response from PocketBase:', JSON.stringify(client, null, 2));
         console.log('🔍 Client lead_source in response:', client.lead_source);
+        console.log('📝 Client client_notes in response (company-specific):', {
+            client_notes: client.client_notes,
+            client_notes_type: typeof client.client_notes,
+            has_client_notes: !!client.client_notes
+        });
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);
@@ -1075,16 +1119,21 @@ app.post('/api/collections/:collection', async (req, res) => {
             // Format client_notes from project_details and preferred_start
             if (data.project_details || data.preferred_start) {
                 const clientNotes = formatClientNotes(data.project_details, data.preferred_start);
-                data = {
-                    ...data,
-                    client_notes: clientNotes
-                };
                 
-                console.log('📝 Generic endpoint - Added client_notes:', {
+                console.log('📝 Generic endpoint - Formatted client_notes:', {
                     hasProjectDetails: !!data.project_details,
                     hasPreferredStart: !!data.preferred_start,
-                    clientNotes: clientNotes
+                    clientNotes: clientNotes,
+                    clientNotesType: typeof clientNotes
                 });
+                
+                // Only add client_notes if it's not null
+                if (clientNotes) {
+                    data = {
+                        ...data,
+                        client_notes: clientNotes
+                    };
+                }
             }
             
             console.log('🔍 Generic endpoint - Client data being sent to PocketBase:', data);

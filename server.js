@@ -799,9 +799,7 @@ app.post('/api/clients/create', async (req, res) => {
         
         res.json({
             client: client,
-            company: { id: company.id, name: company.name },
-            mapped_lead_source: finalLeadSource,
-            original_source: lead_source
+            company: { id: company.id, name: company.name }
         });
         
     } catch (error) {
@@ -889,9 +887,7 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         
         res.json({
             client: client,
-            company: { id: company.id, name: company.name },
-            mapped_lead_source: finalLeadSource,
-            original_source: lead_source
+            company: { id: company.id, name: company.name }
         });
         
     } catch (error) {

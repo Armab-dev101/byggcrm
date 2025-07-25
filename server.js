@@ -301,13 +301,13 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
         
         commentContent += '<p><em>Automatically added from lead source submission</em></p>';
 
-        // Find admin user to use as author
+        // Find a user in users collection to use as author (client_comments.author must be from users, not _superusers)
         let authorId = null;
         const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
         
-        console.log('🔍 Searching for admin user for comment author:', adminEmail);
+        console.log('🔍 Searching for user for comment author (must be from users collection):', adminEmail);
         
-        // Try users collection first
+        // First try to find admin email in users collection
         try {
             const userResponse = await fetch(`${PB_URL}/api/collections/users/records?filter=email="${adminEmail}"&perPage=1`, {
                 headers: {
@@ -315,7 +315,7 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
                 }
             });
             
-            console.log('🔍 Users collection search status:', userResponse.status);
+            console.log('🔍 Users collection search for admin email status:', userResponse.status);
             
             if (userResponse.ok) {
                 const userData = await userResponse.json();
@@ -328,39 +328,39 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
                 console.warn('⚠️  Users collection search failed:', userResponse.status);
             }
         } catch (error) {
-            console.warn('⚠️  Could not search users collection:', error.message);
+            console.warn('⚠️  Could not search users collection for admin:', error.message);
         }
 
-        // If not found in users, try _superusers collection
+        // If admin not found in users, find any user to use as fallback author
         if (!authorId) {
-            console.log('🔍 Trying _superusers collection...');
+            console.log('🔍 Admin not found in users collection, searching for any user as fallback...');
             try {
-                const superResponse = await fetch(`${PB_URL}/api/collections/_superusers/records?filter=email="${adminEmail}"&perPage=1`, {
+                const anyUserResponse = await fetch(`${PB_URL}/api/collections/users/records?perPage=1`, {
                     headers: {
                         'Authorization': `Bearer ${adminToken}`
                     }
                 });
                 
-                console.log('🔍 Superusers collection search status:', superResponse.status);
+                console.log('🔍 Any user search status:', anyUserResponse.status);
                 
-                if (superResponse.ok) {
-                    const superData = await superResponse.json();
-                    console.log('🔍 Superusers collection search result:', superData);
-                    if (superData.items && superData.items.length > 0) {
-                        authorId = superData.items[0].id;
-                        console.log('✅ Found admin user in _superusers collection:', authorId);
+                if (anyUserResponse.ok) {
+                    const anyUserData = await anyUserResponse.json();
+                    console.log('🔍 Any user search result:', anyUserData);
+                    if (anyUserData.items && anyUserData.items.length > 0) {
+                        authorId = anyUserData.items[0].id;
+                        console.log('✅ Using fallback user as author:', authorId, anyUserData.items[0].email);
                     }
                 } else {
-                    console.warn('⚠️  Superusers collection search failed:', superResponse.status);
+                    console.warn('⚠️  Fallback user search failed:', anyUserResponse.status);
                 }
             } catch (error) {
-                console.warn('⚠️  Could not search _superusers collection:', error.message);
+                console.warn('⚠️  Could not search for fallback user:', error.message);
             }
         }
 
         if (!authorId) {
-            console.warn('⚠️  No admin user found for client comment, skipping');
-            console.warn('⚠️  Searched email:', adminEmail);
+            console.warn('⚠️  No user found for client comment author, skipping comment creation');
+            console.warn('⚠️  Note: client_comments.author must reference users collection, not _superusers');
             return;
         }
 

@@ -1007,7 +1007,28 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
 app.post('/api/collections/:collection', async (req, res) => {
     try {
         const { collection } = req.params;
-        const data = req.body;
+        let data = req.body;
+        
+        // Special handling for clients collection - validate and normalize lead_source
+        if (collection === 'clients' && data.lead_source) {
+            const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+            const finalLeadSource = validLeadSources.includes(data.lead_source) ? data.lead_source : 'website';
+            
+            console.log('🔍 Generic endpoint - Lead source processing for clients:', {
+                received_lead_source: data.lead_source,
+                is_valid: validLeadSources.includes(data.lead_source),
+                final_lead_source: finalLeadSource,
+                collection: collection
+            });
+            
+            // Update data with validated lead_source
+            data = {
+                ...data,
+                lead_source: finalLeadSource
+            };
+            
+            console.log('🔍 Generic endpoint - Client data being sent to PocketBase:', data);
+        }
         
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
@@ -1018,6 +1039,13 @@ app.post('/api/collections/:collection', async (req, res) => {
         }, userToken);
         
         const result = await response.json();
+        
+        // Log the result for clients collection
+        if (collection === 'clients') {
+            console.log('🔍 Generic endpoint - PocketBase response for client:', JSON.stringify(result, null, 2));
+            console.log('🔍 Generic endpoint - Client lead_source in response:', result.lead_source);
+        }
+        
         res.json(result);
     } catch (error) {
         console.error('Error creating record:', error);

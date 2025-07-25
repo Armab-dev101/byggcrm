@@ -271,96 +271,28 @@ async function sendRegistrationWebhook(user, company, formData) {
 }
 
 /**
- * Create automatic client comment for project details and preferred start
- * @param {string} clientId - The client ID to add comment to
+ * Format project details and preferred start for client_notes JSON field
  * @param {string} projectDetails - Project details from API call
  * @param {string} preferredStart - Preferred start date/time from API call
+ * @returns {string|null} Formatted client notes string or null if no data
  */
-async function createProjectDetailsComment(clientId, projectDetails, preferredStart) {
-    try {
-        if (!projectDetails && !preferredStart) {
-            return; // Nothing to comment
-        }
-
-        const adminToken = await getAdminToken();
-        if (!adminToken) {
-            console.warn('⚠️  No admin token available for creating client comment');
-            return;
-        }
-
-        // Build comment content
-        let commentContent = '<h4>📋 Project Information from Lead Source</h4><br/>';
-        
-        if (projectDetails) {
-            commentContent += `<strong>Project Details:</strong><br/>${projectDetails}<br/><br/>`;
-        }
-        
-        if (preferredStart) {
-            commentContent += `<strong>Preferred Start:</strong><br/>${preferredStart}<br/><br/>`;
-        }
-        
-        commentContent += `<em>Automatically created from API lead submission at ${new Date().toLocaleString('no-NO')}</em>`;
-
-        // Find a system user to use as author (use admin email as fallback)
-        let authorId = null;
-        try {
-            const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
-            const userResponse = await fetch(`${PB_URL}/api/collections/users/records?filter=email="${adminEmail}"&perPage=1`, {
-                headers: {
-                    'Authorization': `Bearer ${adminToken}`
-                }
-            });
-            
-            if (userResponse.ok) {
-                const userData = await userResponse.json();
-                if (userData.items && userData.items.length > 0) {
-                    authorId = userData.items[0].id;
-                }
-            }
-        } catch (error) {
-            console.warn('⚠️  Could not find admin user for comment author:', error.message);
-        }
-
-        if (!authorId) {
-            console.warn('⚠️  No author found for client comment, skipping');
-            return;
-        }
-
-        // Create client comment
-        const commentData = {
-            client: clientId,
-            comment: commentContent,
-            author: authorId
-        };
-
-        console.log('💬 Creating client comment with project details:', {
-            clientId,
-            hasProjectDetails: !!projectDetails,
-            hasPreferredStart: !!preferredStart,
-            authorId
-        });
-
-        const commentResponse = await fetch(`${PB_URL}/api/collections/client_comments/records`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${adminToken}`
-            },
-            body: JSON.stringify(commentData)
-        });
-
-        if (commentResponse.ok) {
-            const comment = await commentResponse.json();
-            console.log('✅ Client comment created successfully:', comment.id);
-        } else {
-            const error = await commentResponse.text();
-            console.error('❌ Failed to create client comment:', error);
-        }
-
-    } catch (error) {
-        console.error('❌ Error creating project details comment:', error.message);
-        // Don't throw - we don't want comment creation failure to break client creation
+function formatClientNotes(projectDetails, preferredStart) {
+    if (!projectDetails && !preferredStart) {
+        return null;
     }
+
+    let notes = '';
+    
+    if (projectDetails) {
+        notes += `Project details: ${projectDetails}`;
+    }
+    
+    if (preferredStart) {
+        if (notes) notes += '\n\n';
+        notes += `Preferred start: ${preferredStart}`;
+    }
+    
+    return notes;
 }
 
 /**
@@ -869,6 +801,7 @@ app.post('/api/clients/create', async (req, res) => {
         }
         
         // Create client data
+        const clientNotes = formatClientNotes(project_details, preferred_start);
         const clientData = {
             name: name.trim(),
             email: email.trim().toLowerCase(),
@@ -877,6 +810,7 @@ app.post('/api/clients/create', async (req, res) => {
             company: companyId,
             status: 'new_lead',
             lead_source: finalLeadSource,
+            client_notes: clientNotes,
             archived: false
         };
         
@@ -906,9 +840,6 @@ app.post('/api/clients/create', async (req, res) => {
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);
-        
-        // Create automatic comment with project details if provided
-        await createProjectDetailsComment(client.id, project_details, preferred_start);
         
         res.json({
             client: client,
@@ -977,6 +908,7 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         });
         
         // Create client data
+        const clientNotes = formatClientNotes(project_details, preferred_start);
         const clientData = {
             name: name.trim(),
             email: email.trim().toLowerCase(),
@@ -985,6 +917,7 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
             company: companyId,
             status: 'new_lead',
             lead_source: finalLeadSource,
+            client_notes: clientNotes,
             archived: false
         };
         
@@ -1014,9 +947,6 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);
-        
-        // Create automatic comment with project details if provided
-        await createProjectDetailsComment(client.id, project_details, preferred_start);
         
         res.json({
             client: client,
@@ -1122,23 +1052,40 @@ app.post('/api/collections/:collection', async (req, res) => {
         const { collection } = req.params;
         let data = req.body;
         
-        // Special handling for clients collection - validate and normalize lead_source
-        if (collection === 'clients' && data.lead_source) {
-            const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
-            const finalLeadSource = validLeadSources.includes(data.lead_source) ? data.lead_source : 'website';
+        // Special handling for clients collection - validate lead_source and format client_notes
+        if (collection === 'clients') {
+            // Validate and normalize lead_source
+            if (data.lead_source) {
+                const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+                const finalLeadSource = validLeadSources.includes(data.lead_source) ? data.lead_source : 'website';
+                
+                console.log('🔍 Generic endpoint - Lead source processing for clients:', {
+                    received_lead_source: data.lead_source,
+                    is_valid: validLeadSources.includes(data.lead_source),
+                    final_lead_source: finalLeadSource,
+                    collection: collection
+                });
+                
+                data = {
+                    ...data,
+                    lead_source: finalLeadSource
+                };
+            }
             
-            console.log('🔍 Generic endpoint - Lead source processing for clients:', {
-                received_lead_source: data.lead_source,
-                is_valid: validLeadSources.includes(data.lead_source),
-                final_lead_source: finalLeadSource,
-                collection: collection
-            });
-            
-            // Update data with validated lead_source
-            data = {
-                ...data,
-                lead_source: finalLeadSource
-            };
+            // Format client_notes from project_details and preferred_start
+            if (data.project_details || data.preferred_start) {
+                const clientNotes = formatClientNotes(data.project_details, data.preferred_start);
+                data = {
+                    ...data,
+                    client_notes: clientNotes
+                };
+                
+                console.log('📝 Generic endpoint - Added client_notes:', {
+                    hasProjectDetails: !!data.project_details,
+                    hasPreferredStart: !!data.preferred_start,
+                    clientNotes: clientNotes
+                });
+            }
             
             console.log('🔍 Generic endpoint - Client data being sent to PocketBase:', data);
         }
@@ -1157,9 +1104,6 @@ app.post('/api/collections/:collection', async (req, res) => {
         if (collection === 'clients') {
             console.log('🔍 Generic endpoint - PocketBase response for client:', JSON.stringify(result, null, 2));
             console.log('🔍 Generic endpoint - Client lead_source in response:', result.lead_source);
-            
-            // Create automatic comment with project details if provided
-            await createProjectDetailsComment(result.id, data.project_details, data.preferred_start);
         }
         
         res.json(result);

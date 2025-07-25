@@ -153,16 +153,25 @@ class QuotePreviewPage {
     }
     
     initEventListeners() {
-        // Send Quote button
+        // Send Quote button (top)
         const sendQuoteBtn = document.getElementById('send-quote-btn');
         if (sendQuoteBtn) {
             sendQuoteBtn.addEventListener('click', () => this.sendQuote());
+        }
+        
+        // Send Quote button (bottom)
+        const sendQuoteBtnBottom = document.getElementById('send-quote-btn-bottom');
+        if (sendQuoteBtnBottom) {
+            sendQuoteBtnBottom.addEventListener('click', () => this.sendQuote());
         }
     }
     
     async sendQuote() {
         const sendQuoteBtn = document.getElementById('send-quote-btn');
-        const originalContent = sendQuoteBtn.innerHTML;
+        const sendQuoteBtnBottom = document.getElementById('send-quote-btn-bottom');
+        
+        const originalContentTop = sendQuoteBtn ? sendQuoteBtn.innerHTML : '';
+        const originalContentBottom = sendQuoteBtnBottom ? sendQuoteBtnBottom.innerHTML : '';
         
         try {
             // Validate quote has client email
@@ -171,9 +180,15 @@ class QuotePreviewPage {
                 return;
             }
             
-            // Show loading state
-            sendQuoteBtn.disabled = true;
-            sendQuoteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            // Show loading state on both buttons
+            if (sendQuoteBtn) {
+                sendQuoteBtn.disabled = true;
+                sendQuoteBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            }
+            if (sendQuoteBtnBottom) {
+                sendQuoteBtnBottom.disabled = true;
+                sendQuoteBtnBottom.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            }
             
             // Call API to send quote
             const response = await window.apiClient.post(`/api/quotes/${this.quoteId}/send-email`);
@@ -181,9 +196,15 @@ class QuotePreviewPage {
             // Show success message
             alert('Quote sent successfully!');
             
-            // Update button to show sent status
-            sendQuoteBtn.innerHTML = '<i class="fas fa-check-circle"></i> Sent';
-            sendQuoteBtn.className = 'btn btn-success';
+            // Update both buttons to show sent status
+            if (sendQuoteBtn) {
+                sendQuoteBtn.innerHTML = '<i class="fas fa-check-circle"></i> Sent';
+                sendQuoteBtn.className = 'btn btn-success';
+            }
+            if (sendQuoteBtnBottom) {
+                sendQuoteBtnBottom.innerHTML = '<i class="fas fa-check-circle"></i> Sent';
+                sendQuoteBtnBottom.className = 'btn btn-success';
+            }
             
         } catch (error) {
             console.error('Failed to send quote:', error);
@@ -197,9 +218,15 @@ class QuotePreviewPage {
             }
             alert(errorMessage);
             
-            // Restore button
-            sendQuoteBtn.disabled = false;
-            sendQuoteBtn.innerHTML = originalContent;
+            // Restore both buttons
+            if (sendQuoteBtn) {
+                sendQuoteBtn.disabled = false;
+                sendQuoteBtn.innerHTML = originalContentTop;
+            }
+            if (sendQuoteBtnBottom) {
+                sendQuoteBtnBottom.disabled = false;
+                sendQuoteBtnBottom.innerHTML = originalContentBottom;
+            }
         }
     }
     

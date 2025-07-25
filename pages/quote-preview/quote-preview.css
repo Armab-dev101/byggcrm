@@ -27,7 +27,7 @@
    ======================================== */
 .customer-actions {
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 16px;
     margin-top: 32px;
     padding: 24px 0;

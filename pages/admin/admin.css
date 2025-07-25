@@ -1,0 +1,479 @@
+/* ========================================
+   ADMIN DASHBOARD STYLES
+   ======================================== */
+
+/* ========================================
+   ADMIN HEADER
+   ======================================== */
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 2px solid var(--border-light);
+}
+
+.header-left {
+    flex: 1;
+}
+
+.admin-title {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.admin-title i {
+    color: var(--light-purple);
+    font-size: 1.8rem;
+}
+
+.admin-subtitle {
+    color: var(--text-gray);
+    font-size: 1.125rem;
+    margin: 0;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.user-role-badge {
+    background: var(--light-purple);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.user-name {
+    color: var(--text-white);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* ========================================
+   SECTION STYLING
+   ======================================== */
+.stats-section,
+.companies-section,
+.activity-section {
+    margin-bottom: 48px;
+}
+
+.section-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.section-title i {
+    color: var(--light-purple);
+    font-size: 1.25rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+/* ========================================
+   STATS GRID
+   ======================================== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 24px;
+    margin-bottom: 16px;
+}
+
+.stat-card {
+    background: var(--table-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-lg);
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.stat-icon.companies {
+    background: rgba(166, 77, 121, 0.2);
+    color: var(--light-purple);
+}
+
+.stat-icon.clients {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+}
+
+.stat-icon.quotes {
+    background: rgba(59, 130, 246, 0.2);
+    color: #3b82f6;
+}
+
+.stat-icon.users {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-white);
+    margin-bottom: 4px;
+    font-family: 'Poppins', monospace;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-gray);
+    font-weight: 500;
+}
+
+/* ========================================
+   COMPANIES GRID
+   ======================================== */
+.companies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+}
+
+.company-card {
+    background: var(--table-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-lg);
+    padding: 24px;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    cursor: pointer;
+}
+
+.company-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    border-color: var(--light-purple);
+}
+
+.company-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.company-info h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin: 0 0 4px 0;
+}
+
+.company-info .company-city {
+    color: var(--text-gray);
+    font-size: 0.9rem;
+}
+
+.company-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.company-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-dark);
+}
+
+.company-stat {
+    text-align: center;
+    flex: 1;
+}
+
+.company-stat-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin-bottom: 2px;
+}
+
+.company-stat-label {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ========================================
+   ACTIVITY FEED
+   ======================================== */
+.activity-filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.activity-filters select {
+    min-width: 160px;
+}
+
+.activity-feed {
+    background: var(--table-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-lg);
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-dark);
+    transition: background-color var(--transition-fast);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-item:hover {
+    background: var(--table-hover-bg);
+    cursor: pointer;
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.activity-icon.new-client {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+}
+
+.activity-icon.new-quote {
+    background: rgba(59, 130, 246, 0.2);
+    color: #3b82f6;
+}
+
+.activity-icon.new-comment {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+
+.activity-icon.quote-sent {
+    background: rgba(168, 85, 247, 0.2);
+    color: #a855f7;
+}
+
+.activity-icon.quote-accepted {
+    background: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-title {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 4px;
+    line-height: 1.4;
+}
+
+.activity-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.activity-company,
+.activity-user,
+.activity-value {
+    font-size: 0.85rem;
+    color: var(--text-gray);
+}
+
+.activity-company {
+    background: rgba(166, 77, 121, 0.1);
+    color: var(--light-purple);
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.activity-time {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    opacity: 0.8;
+}
+
+/* ========================================
+   EMPTY STATES
+   ======================================== */
+.empty-companies,
+.empty-activity {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-gray);
+}
+
+.empty-companies i,
+.empty-activity i {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    color: var(--light-purple);
+    opacity: 0.5;
+}
+
+.empty-companies h3,
+.empty-activity h3 {
+    font-size: 1.25rem;
+    margin: 16px 0 8px;
+    color: var(--text-white);
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+@media (max-width: 768px) {
+    .admin-header {
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .companies-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        gap: 16px;
+        align-items: flex-start;
+    }
+    
+    .activity-filters {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .activity-item {
+        padding: 16px 20px;
+    }
+    
+    .activity-details {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-title {
+        font-size: 1.5rem;
+    }
+    
+    .section-title {
+        font-size: 1.25rem;
+    }
+    
+    .company-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+    
+    .company-stats {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .activity-item {
+        gap: 12px;
+    }
+    
+    .activity-icon {
+        width: 35px;
+        height: 35px;
+        font-size: 0.9rem;
+    }
+}
+
+/* ========================================
+   LOADING STATES
+   ======================================== */
+.loading-companies,
+.loading-activity {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    color: var(--text-gray);
+}
+
+.loading-companies .spinner,
+.loading-activity .spinner {
+    width: 30px;
+    height: 30px;
+    margin-right: 12px;
+} 

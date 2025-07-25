@@ -14,6 +14,26 @@ class MenuComponent {
     }
 
     /**
+     * Get menu items including admin dashboard for admin users
+     */
+    getMenuItems(user) {
+        const baseItems = [...this.menuItems];
+        
+        // Add admin dashboard for admin users
+        if (user && ['superadmin', 'admin', 'csm'].includes(user.user_type)) {
+            // Insert admin dashboard after regular dashboard
+            baseItems.splice(1, 0, { 
+                icon: 'fa-shield-alt', 
+                text: 'Admin Dashboard', 
+                href: '/admin',
+                adminOnly: true 
+            });
+        }
+        
+        return baseItems;
+    }
+
+    /**
      * Get current page path
      */
     getCurrentPath() {
@@ -41,6 +61,7 @@ class MenuComponent {
     async render() {
         const user = window.authManager.getUser();
         const currentPath = this.getCurrentPath();
+        const menuItems = this.getMenuItems(user);
 
         const menuHTML = `
             <div class="sidebar">
@@ -49,8 +70,8 @@ class MenuComponent {
                         <img src="/assets/images/2.png" alt="ByggCRM" class="sidebar-logo" />
                     </div>
                     <nav class="sidebar-menu">
-                        ${this.menuItems.map(item => `
-                            <a href="${item.href}" class="${this.isActive(item.href) ? 'active' : ''}">
+                        ${menuItems.map(item => `
+                            <a href="${item.href}" class="${this.isActive(item.href) ? 'active' : ''}" ${item.adminOnly ? 'title="Admin Only"' : ''}>
                                 <i class="fas ${item.icon}"></i>
                                 <span>${item.text}</span>
                             </a>

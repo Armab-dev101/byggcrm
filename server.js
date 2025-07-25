@@ -1778,6 +1778,14 @@ app.get('/settings', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/settings/settings.html'));
 });
 
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/admin/admin.html'));
+});
+
+app.get('/admin/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/admin/admin.html'));
+});
+
 app.get('/client-detail', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/client-detail/client-detail.html'));
 });

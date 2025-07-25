@@ -1160,6 +1160,229 @@ app.get('/api/companies', async (req, res) => {
     }
 });
 
+// Admin API endpoints with role-based access control
+app.get('/api/admin/companies', async (req, res) => {
+    try {
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin API access granted to:', userData.record.email, 'Role:', userData.record.user_type);
+        
+        // Use admin token to get ALL companies
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100&sort=-created`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!companiesResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch companies' });
+        }
+        
+        const companiesData = await companiesResponse.json();
+        res.json(companiesData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin companies endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch companies: ' + error.message });
+    }
+});
+
+// Admin global stats endpoint
+app.get('/api/admin/stats', async (req, res) => {
+    try {
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        // Use admin token to get ALL data
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Fetch counts from all collections using admin token
+        const [companiesResp, clientsResp, quotesResp, usersResp] = await Promise.all([
+            fetch(`${PB_URL}/api/collections/companies/records?perPage=1`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/clients/records?perPage=1`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/quotes/records?perPage=1`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/users/records?perPage=1`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            })
+        ]);
+        
+        const [companies, clients, quotes, users] = await Promise.all([
+            companiesResp.json(),
+            clientsResp.json(),
+            quotesResp.json(),
+            usersResp.json()
+        ]);
+        
+        res.json({
+            companies: companies.totalItems || 0,
+            clients: clients.totalItems || 0,
+            quotes: quotes.totalItems || 0,
+            users: users.totalItems || 0
+        });
+        
+    } catch (error) {
+        console.error('❌ Error in admin stats endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch stats: ' + error.message });
+    }
+});
+
+// Admin activity endpoint
+app.get('/api/admin/activity', async (req, res) => {
+    try {
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        // Use admin token to get ALL activity data
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Load recent items from different collections with admin token
+        const [clientsResp, quotesResp, commentsResp] = await Promise.all([
+            fetch(`${PB_URL}/api/collections/clients/records?perPage=20&sort=-created&expand=company`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/quotes/records?perPage=20&sort=-created&expand=client,company,created_by`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/client_comments/records?perPage=20&sort=-created&expand=client,author,client.company`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            })
+        ]);
+        
+        const [clients, quotes, comments] = await Promise.all([
+            clientsResp.json(),
+            quotesResp.json(),
+            commentsResp.json()
+        ]);
+        
+        res.json({
+            clients: clients,
+            quotes: quotes,
+            comments: comments
+        });
+        
+    } catch (error) {
+        console.error('❌ Error in admin activity endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch activity: ' + error.message });
+    }
+});
+
+// Admin company stats endpoint
+app.get('/api/admin/company-stats/:companyId', async (req, res) => {
+    try {
+        const { companyId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        // Use admin token to get company stats
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const [clientsResp, quotesResp] = await Promise.all([
+            fetch(`${PB_URL}/api/collections/clients/records?perPage=1&filter=company="${companyId}"`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            }),
+            fetch(`${PB_URL}/api/collections/quotes/records?perPage=1&filter=company="${companyId}"`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            })
+        ]);
+        
+        const [clients, quotes] = await Promise.all([
+            clientsResp.json(),
+            quotesResp.json()
+        ]);
+        
+        res.json({
+            clients: clients.totalItems || 0,
+            quotes: quotes.totalItems || 0
+        });
+        
+    } catch (error) {
+        console.error('❌ Error in admin company stats endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch company stats: ' + error.message });
+    }
+});
+
 // Collection endpoints (generic CRUD)
 app.get('/api/collections/:collection', async (req, res) => {
     try {

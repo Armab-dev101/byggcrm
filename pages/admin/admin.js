@@ -74,7 +74,7 @@ class AdminDashboard {
         // Refresh activity button
         const refreshActivity = document.getElementById('refresh-activity');
         if (refreshActivity) {
-            refreshActivity.addEventListener('click', () => this.loadRecentActivity());
+            refreshActivity.addEventListener('click', () => this.refreshActivity());
         }
         
         // Add company button (superadmin only)
@@ -108,19 +108,14 @@ class AdminDashboard {
         try {
             console.log('📈 Loading global statistics...');
             
-            // Fetch counts from multiple collections
-            const [companiesResp, clientsResp, quotesResp, usersResp] = await Promise.all([
-                window.apiClient.get('/api/collections/companies?perPage=1'),
-                window.apiClient.get('/api/collections/clients?perPage=1'),
-                window.apiClient.get('/api/collections/quotes?perPage=1'),
-                window.apiClient.get('/api/collections/users?perPage=1')
-            ]);
+            // Use admin-specific endpoint to get ALL data
+            const response = await window.apiClient.get('/api/admin/stats');
             
             this.stats = {
-                companies: companiesResp.totalItems || 0,
-                clients: clientsResp.totalItems || 0,
-                quotes: quotesResp.totalItems || 0,
-                users: usersResp.totalItems || 0
+                companies: response.companies || 0,
+                clients: response.clients || 0,
+                quotes: response.quotes || 0,
+                users: response.users || 0
             };
             
             this.updateStatsDisplay();
@@ -137,7 +132,8 @@ class AdminDashboard {
         try {
             console.log('🏢 Loading companies...');
             
-            const response = await window.apiClient.get('/api/collections/companies?perPage=100&sort=-created');
+            // Use admin-specific endpoint to get ALL companies
+            const response = await window.apiClient.get('/api/admin/companies');
             this.companies = response.items || [];
             
             // Load additional stats for each company
@@ -155,17 +151,14 @@ class AdminDashboard {
     async loadCompanyStats() {
         console.log('📊 Loading company statistics...');
         
-        // Load stats for each company in parallel
+        // Load stats for each company in parallel using admin endpoint
         const statsPromises = this.companies.map(async (company) => {
             try {
-                const [clientsResp, quotesResp] = await Promise.all([
-                    window.apiClient.get(`/api/collections/clients?perPage=1&filter=company="${company.id}"`),
-                    window.apiClient.get(`/api/collections/quotes?perPage=1&filter=company="${company.id}"`)
-                ]);
+                const response = await window.apiClient.get(`/api/admin/company-stats/${company.id}`);
                 
                 company.stats = {
-                    clients: clientsResp.totalItems || 0,
-                    quotes: quotesResp.totalItems || 0
+                    clients: response.clients || 0,
+                    quotes: response.quotes || 0
                 };
                 
             } catch (error) {
@@ -181,18 +174,14 @@ class AdminDashboard {
         try {
             console.log('📱 Loading recent activity...');
             
-            // Load recent items from different collections
-            const [clientsResp, quotesResp, commentsResp] = await Promise.all([
-                window.apiClient.get('/api/collections/clients?perPage=20&sort=-created&expand=company'),
-                window.apiClient.get('/api/collections/quotes?perPage=20&sort=-created&expand=client,company,created_by'),
-                window.apiClient.get('/api/collections/client_comments?perPage=20&sort=-created&expand=client,author,client.company')
-            ]);
+            // Use admin-specific endpoint to get ALL activity data
+            const response = await window.apiClient.get('/api/admin/activity');
             
             // Combine and format activities
             this.activities = [];
             
             // Add new clients
-            (clientsResp.items || []).forEach(client => {
+            (response.clients.items || []).forEach(client => {
                 this.activities.push({
                     type: 'new-client',
                     title: `New client "${client.name}" added`,
@@ -206,7 +195,7 @@ class AdminDashboard {
             });
             
             // Add quotes
-            (quotesResp.items || []).forEach(quote => {
+            (response.quotes.items || []).forEach(quote => {
                 const activities = [];
                 
                 // Quote created
@@ -256,7 +245,7 @@ class AdminDashboard {
             });
             
             // Add comments
-            (commentsResp.items || []).forEach(comment => {
+            (response.comments.items || []).forEach(comment => {
                 this.activities.push({
                     type: 'new-comment',
                     title: `Comment added to client "${comment.expand?.client?.name}"`,
@@ -395,6 +384,35 @@ class AdminDashboard {
     
     filterActivities() {
         this.renderActivity();
+    }
+    
+    async refreshActivity() {
+        console.log('🔄 Refreshing activity feed...');
+        
+        const refreshBtn = document.getElementById('refresh-activity');
+        const originalContent = refreshBtn?.innerHTML;
+        
+        try {
+            // Show loading state
+            if (refreshBtn) {
+                refreshBtn.disabled = true;
+                refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            }
+            
+            // Reload activity data
+            await this.loadRecentActivity();
+            
+            console.log('✅ Activity feed refreshed successfully');
+            
+        } catch (error) {
+            console.error('❌ Error refreshing activity:', error);
+        } finally {
+            // Restore button
+            if (refreshBtn && originalContent) {
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = originalContent;
+            }
+        }
     }
     
     getActivityIcon(type) {

@@ -726,6 +726,13 @@ app.post('/api/clients/create', async (req, res) => {
         const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
         const finalLeadSource = validLeadSources.includes(lead_source) ? lead_source : 'website';
         
+        console.log('🔍 Lead source processing:', {
+            received_lead_source: lead_source,
+            is_valid: validLeadSources.includes(lead_source),
+            final_lead_source: finalLeadSource,
+            valid_options: validLeadSources
+        });
+        
         // Determine company
         let companyId = company_id;
         let company = null;
@@ -774,6 +781,7 @@ app.post('/api/clients/create', async (req, res) => {
         };
         
         console.log('👥 Creating client with data:', clientData);
+        console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
         
         // Create client in PocketBase
         const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
@@ -793,6 +801,8 @@ app.post('/api/clients/create', async (req, res) => {
         
         const client = await clientResponse.json();
         console.log('✅ Client created successfully:', client.email);
+        console.log('🔍 Client response from PocketBase:', JSON.stringify(client, null, 2));
+        console.log('🔍 Client lead_source in response:', client.lead_source);
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);
@@ -849,6 +859,13 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
         const finalLeadSource = validLeadSources.includes(lead_source) ? lead_source : 'website';
         
+        console.log('🔍 Lead source processing (company-specific):', {
+            received_lead_source: lead_source,
+            is_valid: validLeadSources.includes(lead_source),
+            final_lead_source: finalLeadSource,
+            valid_options: validLeadSources
+        });
+        
         // Create client data
         const clientData = {
             name: name.trim(),
@@ -862,6 +879,7 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         };
         
         console.log('👥 Creating client for company:', company.name, clientData);
+        console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
         
         // Create client in PocketBase
         const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
@@ -881,6 +899,8 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
         
         const client = await clientResponse.json();
         console.log('✅ Client created successfully for company:', company.name, client.email);
+        console.log('🔍 Client response from PocketBase:', JSON.stringify(client, null, 2));
+        console.log('🔍 Client lead_source in response:', client.lead_source);
         
         // Send client creation webhook
         await sendClientCreationWebhook(client, company, lead_source);

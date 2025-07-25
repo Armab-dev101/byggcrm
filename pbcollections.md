@@ -76,7 +76,7 @@ Fields:
 │                     quote_sent, quote_accepted, job_completed, 
 │                     no_reply, not_interested [Single]
 ├── client_notes (JSON)
-├── lead_source (Select) - website, facebook, google_ads [Single]
+├── lead_source (Select) - website, facebook, google_ads, referral, word_of_mouth, cold_call, other [Single]
 ├── archived (Bool)
 ├── created (Date) - Create
 └── updated (Date) - Create/Update

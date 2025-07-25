@@ -75,7 +75,6 @@ Fields:
 ├── status (Select) - new_lead, inspection_requested, inspection_booked, 
 │                     quote_sent, quote_accepted, job_completed, 
 │                     no_reply, not_interested [Single]
-├── client_notes (JSON)
 ├── lead_source (Select) - website, facebook, google_ads, referral, word_of_mouth, cold_call, other [Single]
 ├── facebook_campaign_id (Text)
 ├── facebook_lead_id (Text)
@@ -261,7 +260,7 @@ client_comments
 | **Bool** | Sann/usann | archived, email_sent, verified |
 | **Date** | Datoer | created, updated, quote_date |
 | **Select** | Forhåndsdefinerte valg | status, currency, user_type |
-| **JSON** | Strukturert data | line_items, client_notes |
+| **JSON** | Strukturert data | line_items |
 | **Editor** | Rich text | project_description, comment |
 | **File** | Filupplasting | avatar, company_logo, attachments |
 | **Relation** | Kobling til annen collection | client → clients |

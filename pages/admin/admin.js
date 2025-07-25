@@ -285,46 +285,47 @@ class AdminDashboard {
     renderCompanies() {
         console.log('🏢 Rendering companies...');
         
-        const container = document.getElementById('companies-grid');
-        if (!container) return;
+        const emptyState = document.getElementById('empty-companies');
+        const tableContainer = document.getElementById('companies-table-container');
+        const tableBody = document.getElementById('companies-table-body');
+        
+        if (!emptyState || !tableContainer || !tableBody) return;
         
         if (this.companies.length === 0) {
-            container.innerHTML = `
-                <div class="empty-companies">
-                    <i class="fas fa-building"></i>
-                    <h3>No Companies Found</h3>
-                    <p>No companies are currently registered in the system.</p>
-                </div>
-            `;
+            emptyState.style.display = 'block';
+            tableContainer.style.display = 'none';
             return;
         }
         
-        container.innerHTML = this.companies.map(company => `
-            <div class="company-card" onclick="AdminDashboard.viewCompany('${company.id}')">
-                <div class="company-header">
-                    <div class="company-info">
-                        <h3>${this.escapeHtml(company.name)}</h3>
-                        ${company.city ? `<div class="company-city">${this.escapeHtml(company.city)}</div>` : ''}
-                    </div>
-                    <div class="company-actions">
-                        <button class="btn-icon-small" onclick="event.stopPropagation(); AdminDashboard.editCompany('${company.id}')" title="Edit Company">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                    </div>
+        emptyState.style.display = 'none';
+        tableContainer.style.display = 'block';
+        
+        tableBody.innerHTML = this.companies.map(company => `
+            <div class="company-row company-grid" onclick="AdminDashboard.viewCompany('${company.id}')">
+                <div class="company-name" data-label="Company">
+                    <a href="#" class="company-name-text" onclick="event.stopPropagation(); AdminDashboard.viewCompany('${company.id}')">
+                        ${this.escapeHtml(company.name)}
+                    </a>
                 </div>
-                <div class="company-stats">
-                    <div class="company-stat">
-                        <div class="company-stat-value">${company.stats?.clients || 0}</div>
-                        <div class="company-stat-label">Clients</div>
-                    </div>
-                    <div class="company-stat">
-                        <div class="company-stat-value">${company.stats?.quotes || 0}</div>
-                        <div class="company-stat-label">Quotes</div>
-                    </div>
-                    <div class="company-stat">
-                        <div class="company-stat-value">${this.formatDate(company.created, 'short')}</div>
-                        <div class="company-stat-label">Created</div>
-                    </div>
+                <div class="company-city" data-label="City">
+                    ${company.city ? this.escapeHtml(company.city) : '-'}
+                </div>
+                <div class="company-stat-number" data-label="Clients">
+                    ${company.stats?.clients || 0}
+                </div>
+                <div class="company-stat-number" data-label="Quotes">
+                    ${company.stats?.quotes || 0}
+                </div>
+                <div class="company-created" data-label="Created">
+                    ${this.formatDate(company.created, 'short')}
+                </div>
+                <div class="company-actions" data-label="Actions">
+                    <button class="company-action-btn view" onclick="event.stopPropagation(); AdminDashboard.viewCompany('${company.id}')" title="View Company">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="company-action-btn" onclick="event.stopPropagation(); AdminDashboard.editCompany('${company.id}')" title="Edit Company">
+                        <i class="fas fa-edit"></i>
+                    </button>
                 </div>
             </div>
         `).join('');

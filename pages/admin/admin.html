@@ -122,8 +122,48 @@
                                 <i class="fas fa-plus"></i> Add Company
                             </button>
                         </div>
-                        <div class="companies-grid" id="companies-grid">
-                            <!-- Company cards will be loaded here -->
+                        
+                        <!-- Companies Table -->
+                        <div class="card">
+                            <!-- Empty State -->
+                            <div id="empty-companies" class="empty-state" style="display: none;">
+                                <i class="fas fa-building"></i>
+                                <h3>No Companies Found</h3>
+                                <p>No companies are currently registered in the system.</p>
+                            </div>
+                            
+                            <!-- Companies List -->
+                            <div class="companies-table-container" id="companies-table-container" style="display: none;">
+                                <!-- Header -->
+                                <div class="companies-table-header company-grid">
+                                    <div class="sortable-header" data-sort="name">
+                                        Company Name
+                                        <i class="fas fa-sort"></i>
+                                    </div>
+                                    <div class="sortable-header" data-sort="city">
+                                        City
+                                        <i class="fas fa-sort"></i>
+                                    </div>
+                                    <div class="sortable-header" data-sort="clients">
+                                        Clients
+                                        <i class="fas fa-sort"></i>
+                                    </div>
+                                    <div class="sortable-header" data-sort="quotes">
+                                        Quotes
+                                        <i class="fas fa-sort"></i>
+                                    </div>
+                                    <div class="sortable-header" data-sort="created">
+                                        Created
+                                        <i class="fas fa-sort"></i>
+                                    </div>
+                                    <div>Actions</div>
+                                </div>
+                                
+                                <!-- Rows -->
+                                <div class="companies-table-body" id="companies-table-body">
+                                    <!-- Company rows will be loaded here -->
+                                </div>
+                            </div>
                         </div>
                     </div>
 

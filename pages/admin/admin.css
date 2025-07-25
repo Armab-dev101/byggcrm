@@ -175,44 +175,104 @@
 }
 
 /* ========================================
-   COMPANIES GRID
+   COMPANIES TABLE
    ======================================== */
-.companies-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-    gap: 24px;
+.companies-table-container {
+    overflow: hidden;
 }
 
-.company-card {
-    background: var(--table-bg);
-    border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius-lg);
-    padding: 24px;
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+.company-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 0.8fr 0.8fr 1.2fr 120px;
+    gap: 16px;
+    align-items: center;
+}
+
+.companies-table-header {
+    background: var(--table-header-bg);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-dark);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-gray);
+}
+
+.companies-table-header .sortable-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: color var(--transition-fast);
+}
+
+.companies-table-header .sortable-header:hover {
+    color: var(--text-white);
+}
+
+.companies-table-header .sortable-header i {
+    opacity: 0.5;
+    transition: opacity var(--transition-fast);
+}
+
+.companies-table-header .sortable-header:hover i {
+    opacity: 1;
+}
+
+.companies-table-body {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.company-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 0.8fr 0.8fr 1.2fr 120px;
+    gap: 16px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-light);
+    align-items: center;
+    transition: background-color var(--transition-fast);
     cursor: pointer;
 }
 
-.company-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-    border-color: var(--light-purple);
+.company-row:hover {
+    background-color: var(--table-hover-bg);
 }
 
-.company-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 16px;
+.company-row:last-child {
+    border-bottom: none;
 }
 
-.company-info h3 {
-    font-size: 1.25rem;
+.company-name {
     font-weight: 600;
     color: var(--text-white);
-    margin: 0 0 4px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
-.company-info .company-city {
+.company-name-text {
+    color: var(--light-purple);
+    font-size: 1rem;
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+.company-name-text:hover {
+    color: var(--badge-bg-hover);
+}
+
+.company-city {
+    color: var(--text-gray);
+    font-size: 0.85rem;
+}
+
+.company-stat-number {
+    font-weight: 600;
+    color: var(--text-white);
+    font-family: 'Poppins', monospace;
+}
+
+.company-created {
     color: var(--text-gray);
     font-size: 0.9rem;
 }
@@ -220,33 +280,37 @@
 .company-actions {
     display: flex;
     gap: 8px;
+    justify-content: flex-end;
 }
 
-.company-stats {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-dark);
-}
-
-.company-stat {
-    text-align: center;
-    flex: 1;
-}
-
-.company-stat-value {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--text-white);
-    margin-bottom: 2px;
-}
-
-.company-stat-label {
-    font-size: 0.75rem;
+.company-action-btn {
+    background: transparent;
+    border: 1px solid var(--border-light);
     color: var(--text-gray);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.company-action-btn:hover {
+    background: var(--dark-purple);
+    color: var(--text-white);
+    border-color: var(--dark-purple);
+}
+
+.company-action-btn.view {
+    border-color: var(--light-purple);
+    color: var(--light-purple);
+}
+
+.company-action-btn.view:hover {
+    background: var(--light-purple);
+    color: white;
 }
 
 /* ========================================
@@ -367,14 +431,12 @@
 /* ========================================
    EMPTY STATES
    ======================================== */
-.empty-companies,
 .empty-activity {
     text-align: center;
     padding: 48px 24px;
     color: var(--text-gray);
 }
 
-.empty-companies i,
 .empty-activity i {
     font-size: 3rem;
     margin-bottom: 16px;
@@ -382,7 +444,6 @@
     opacity: 0.5;
 }
 
-.empty-companies h3,
 .empty-activity h3 {
     font-size: 1.25rem;
     margin: 16px 0 8px;
@@ -403,8 +464,41 @@
         grid-template-columns: 1fr;
     }
     
-    .companies-grid {
+    .company-grid {
         grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .companies-table-header,
+    .company-row {
+        padding: 12px 16px;
+    }
+    
+    .company-row {
+        grid-template-rows: auto auto auto auto auto auto;
+        border-bottom: 2px solid var(--border-light);
+        padding-bottom: 16px;
+        margin-bottom: 16px;
+    }
+    
+    .companies-table-header {
+        display: none; /* Hide header on mobile */
+    }
+    
+    .company-row > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 0;
+    }
+    
+    .company-row > div:before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--text-gray);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
     }
     
     .section-header {

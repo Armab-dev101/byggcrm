@@ -160,11 +160,12 @@ class DashboardPage {
         const leadsTrend = this.calculateTrend(leadsCount, previousPeriodLeads);
         
         // INSPECTIONS calculations  
-        const inspectionsCount = periodClients.filter(c => 
-            ['inspection_requested', 'inspection_booked'].includes(c.status)
-        ).length;
-        const inspectionsConversion = leadsCount > 0 ? Math.round((inspectionsCount / leadsCount) * 100) : 0;
-        const inspectionsPending = periodClients.filter(c => c.status === 'inspection_requested').length;
+        const inspectionsBookedCount = periodClients.filter(c => c.status === 'inspection_booked').length;
+        const inspectionsRequestedCount = periodClients.filter(c => c.status === 'inspection_requested').length;
+        const totalInspectionsCount = inspectionsBookedCount + inspectionsRequestedCount; // For conversion calculation
+        
+        const inspectionsConversion = leadsCount > 0 ? Math.round((totalInspectionsCount / leadsCount) * 100) : 0;
+        const inspectionsPending = inspectionsRequestedCount; // Requested = pending booking
         const avgInspectionDays = this.calculateAvgInspectionDays(periodClients);
         
         // QUOTES calculations - count sent + accepted quotes (both represent "sent" quotes)
@@ -174,7 +175,7 @@ class DashboardPage {
         const totalSentQuotes = sentQuotesCount + signedCount; // All quotes that have been sent (sent + accepted)
         const draftQuotes = periodQuotes.filter(q => q.status === 'draft').length; // Drafts awaiting to be sent
         
-        const inspectionsToQuotesConversion = inspectionsCount > 0 ? Math.round((allQuotesCount / inspectionsCount) * 100) : 0;
+        const inspectionsToQuotesConversion = totalInspectionsCount > 0 ? Math.round((allQuotesCount / totalInspectionsCount) * 100) : 0;
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
         
         // SIGNED calculations
@@ -191,6 +192,17 @@ class DashboardPage {
             archivedType: typeof q.archived,
             created: q.created
         })));
+        
+        console.log(`🏠 INSPECTIONS calculation:`, {
+            totalClients: leadsCount,
+            inspectionsRequested: inspectionsRequestedCount,
+            inspectionsBooked: inspectionsBookedCount,
+            totalInspections: totalInspectionsCount,
+            conversions: {
+                leadsToInspections: inspectionsConversion + '%',
+                inspectionsToQuotes: inspectionsToQuotesConversion + '%'
+            }
+        });
         
         console.log(`📋 QUOTES calculation:`, {
             totalQuotesInPeriod: periodQuotes.length,
@@ -222,10 +234,10 @@ class DashboardPage {
                 topSource: topSource 
             },
             inspections: { 
-                count: inspectionsCount, 
+                count: inspectionsBookedCount, // Only actually booked inspections
                 conversion: inspectionsToQuotesConversion, 
                 avgDays: avgInspectionDays, 
-                pending: inspectionsPending 
+                pending: inspectionsPending // Requested inspections awaiting booking
             },
             quotes: { 
                 count: totalSentQuotes, // All quotes that have been sent (sent + accepted)

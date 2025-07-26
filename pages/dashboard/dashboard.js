@@ -605,30 +605,46 @@ class DashboardPage {
     
     /**
      * Initialize event listeners for activity filtering
-     * Supports both activity type and time period filtering
+     * Updated for new filter card design
      */
     initializeEventListeners() {
-        // Activity type filter buttons
-        document.querySelectorAll('.activity-type-filter').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                document.querySelectorAll('.activity-type-filter').forEach(b => b.classList.remove('active'));
-                e.target.classList.add('active');
-                this.activityFilter = e.target.dataset.filter;
+        // Activity type filter dropdown
+        const activityTypeFilter = document.getElementById('activity-type-filter');
+        if (activityTypeFilter) {
+            activityTypeFilter.addEventListener('change', (e) => {
+                this.activityFilter = e.target.value;
                 console.log('🔍 Dashboard: Activity filter changed to:', this.activityFilter);
+                this.updateActiveFilters();
                 this.renderActivityList();
             });
-        });
+        }
         
-        // Time period filter buttons
-        document.querySelectorAll('.time-filter').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                document.querySelectorAll('.time-filter').forEach(b => b.classList.remove('active'));
-                e.target.classList.add('active');
-                this.timeFilter = e.target.dataset.filter;
+        // Time period filter dropdown  
+        const timePeriodFilter = document.getElementById('time-period-filter');
+        if (timePeriodFilter) {
+            timePeriodFilter.addEventListener('change', (e) => {
+                this.timeFilter = e.target.value;
                 console.log('🕒 Dashboard: Time filter changed to:', this.timeFilter);
+                this.updateActiveFilters();
                 this.renderActivityList();
             });
-        });
+        }
+        
+        // Clear filters button
+        const clearFiltersBtn = document.getElementById('clear-activity-filters-btn');
+        if (clearFiltersBtn) {
+            clearFiltersBtn.addEventListener('click', () => {
+                this.clearAllFilters();
+            });
+        }
+        
+        // Refresh activity button
+        const refreshBtn = document.getElementById('refresh-activity-btn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => {
+                this.fetchRecentActivity();
+            });
+        }
         
         // Legacy filter buttons (fallback)
         document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -639,6 +655,96 @@ class DashboardPage {
                 this.renderActivityList();
             });
         });
+    }
+    
+    /**
+     * Update active filters display
+     */
+    updateActiveFilters() {
+        const activeFiltersContainer = document.getElementById('active-activity-filters');
+        const clearBtn = document.getElementById('clear-activity-filters-btn');
+        
+        if (!activeFiltersContainer) return;
+        
+        let badges = [];
+        
+        // Activity type badge
+        if (this.activityFilter !== 'all') {
+            const typeLabels = {
+                'clients': 'Client Activities',
+                'quotes': 'Quote Activities', 
+                'comments': 'Comments'
+            };
+            badges.push(`
+                <span class="filter-badge" data-filter="type">
+                    <i class="fas fa-tag"></i>
+                    ${typeLabels[this.activityFilter]}
+                    <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('type')"></i>
+                </span>
+            `);
+        }
+        
+        // Time period badge
+        if (this.timeFilter !== 'all') {
+            const timeLabels = {
+                'today': 'Today',
+                'week': 'This Week',
+                'month': 'This Month'
+            };
+            badges.push(`
+                <span class="filter-badge" data-filter="time">
+                    <i class="fas fa-clock"></i>
+                    ${timeLabels[this.timeFilter]}
+                    <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('time')"></i>
+                </span>
+            `);
+        }
+        
+        activeFiltersContainer.innerHTML = badges.join('');
+        
+        // Show/hide clear button
+        if (clearBtn) {
+            if (badges.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        }
+    }
+    
+    /**
+     * Clear specific filter
+     */
+    clearFilter(filterType) {
+        if (filterType === 'type') {
+            this.activityFilter = 'all';
+            const select = document.getElementById('activity-type-filter');
+            if (select) select.value = 'all';
+        } else if (filterType === 'time') {
+            this.timeFilter = 'all';
+            const select = document.getElementById('time-period-filter');
+            if (select) select.value = 'all';
+        }
+        
+        this.updateActiveFilters();
+        this.renderActivityList();
+    }
+    
+    /**
+     * Clear all filters
+     */
+    clearAllFilters() {
+        this.activityFilter = 'all';
+        this.timeFilter = 'all';
+        
+        const typeSelect = document.getElementById('activity-type-filter');
+        const timeSelect = document.getElementById('time-period-filter');
+        
+        if (typeSelect) typeSelect.value = 'all';
+        if (timeSelect) timeSelect.value = 'all';
+        
+        this.updateActiveFilters();
+        this.renderActivityList();
     }
     
     /**

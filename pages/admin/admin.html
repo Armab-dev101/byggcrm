@@ -218,58 +218,74 @@
                                 <i class="fas fa-clock"></i>
                                 Recent Activity
                             </h2>
-                            <div class="activity-filters">
-                                <!-- Activity Type Filter -->
+                        </div>
+                        
+                        <!-- Activity Filter Card -->
+                        <div class="filter-card mb-12">
+                            <div class="sidebar-header">
+                                <h4 class="sidebar-title">
+                                    <i class="fas fa-filter sidebar-icon"></i>
+                                    Filter Activity
+                                </h4>
+                            </div>
+                            <!-- Separator line -->
+                            <div class="separator-line"></div>
+                            <!-- Filter bar -->
+                            <div class="filter-bar">
                                 <div class="filter-group">
-                                    <label class="filter-label">Type:</label>
-                                    <select class="form-control" id="activity-filter">
+                                    <label class="fs-0-85">Type</label>
+                                    <select class="input" id="activity-filter">
                                         <option value="all">All Activities</option>
                                         <option value="clients">Client Activities</option>
                                         <option value="quotes">Quote Activities</option>
                                         <option value="comments">Comments</option>
                                     </select>
                                 </div>
-                                
-                                <!-- Time Period Filter -->
                                 <div class="filter-group">
-                                    <label class="filter-label">Period:</label>
-                                    <select class="form-control" id="time-filter">
+                                    <label class="fs-0-85">Period</label>
+                                    <select class="input" id="time-filter">
                                         <option value="all">All Time</option>
                                         <option value="today">Today</option>
                                         <option value="week">This Week</option>
                                         <option value="month">This Month</option>
                                     </select>
                                 </div>
-                                
-                                <!-- Company Filter -->
                                 <div class="filter-group">
-                                    <label class="filter-label">Company:</label>
-                                    <select class="form-control" id="company-filter">
+                                    <label class="fs-0-85">Company</label>
+                                    <select class="input" id="company-filter">
                                         <option value="all">All Companies</option>
                                         <!-- Populated dynamically -->
                                     </select>
                                 </div>
-                                
-                                <!-- User Filter -->
                                 <div class="filter-group">
-                                    <label class="filter-label">User:</label>
-                                    <select class="form-control" id="user-filter">
+                                    <label class="fs-0-85">User</label>
+                                    <select class="input" id="user-filter">
                                         <option value="all">All Users</option>
                                         <!-- Populated dynamically -->
                                     </select>
                                 </div>
-                                
-                                <!-- View Toggle and Actions -->
-                                <div class="filter-actions">
+                            </div>
+                            
+                            <div class="filter-actions">
+                                <div class="flex gap-8">
+                                    <button class="btn btn-light hidden" id="clear-activity-filters-btn">
+                                        <i class="fas fa-times"></i> Clear
+                                    </button>
                                     <button class="btn btn-light" id="view-toggle" title="Toggle Compact/Detailed View">
-                                        <i class="fas fa-list"></i>
+                                        <i class="fas fa-list"></i> Toggle View
                                     </button>
                                     <button class="btn btn-light" id="refresh-activity" title="Refresh Activity">
-                                        <i class="fas fa-sync-alt"></i>
+                                        <i class="fas fa-sync-alt"></i> Refresh
                                     </button>
+                                </div>
+                                
+                                <!-- Active Filters Display -->
+                                <div class="active-filters" id="active-activity-filters">
+                                    <!-- Filter badges will be inserted here -->
                                 </div>
                             </div>
                         </div>
+                    </div>
                         <div class="activity-feed" id="activity-feed">
                             <!-- Activity items will be loaded here -->
                         </div>

@@ -161,33 +161,51 @@
                             <h2 class="fs-1-3">Recent Activity</h2>
                         </div>
                         
-                        <!-- Activity Filters -->
-                        <div class="activity-filters mb-24">
-                            <!-- Activity Type Filter -->
-                            <div class="filter-group">
-                                <label class="filter-label">Type:</label>
-                                <div class="filter-buttons">
-                                    <button class="filter-btn activity-type-filter active" data-filter="all">All Activities</button>
-                                    <button class="filter-btn activity-type-filter" data-filter="clients">
-                                        <i class="fas fa-users"></i> Clients
-                                    </button>
-                                    <button class="filter-btn activity-type-filter" data-filter="quotes">
-                                        <i class="fas fa-file-invoice"></i> Quotes
-                                    </button>
-                                    <button class="filter-btn activity-type-filter" data-filter="comments">
-                                        <i class="fas fa-comment"></i> Comments
-                                    </button>
+                        <!-- Activity Filter Card -->
+                        <div class="filter-card mb-12">
+                            <div class="sidebar-header">
+                                <h4 class="sidebar-title">
+                                    <i class="fas fa-filter sidebar-icon"></i>
+                                    Filter Recent Activity
+                                </h4>
+                            </div>
+                            <!-- Separator line -->
+                            <div class="separator-line"></div>
+                            <!-- Filter bar -->
+                            <div class="filter-bar">
+                                <div class="filter-group">
+                                    <label class="fs-0-85">Type</label>
+                                    <select class="input" id="activity-type-filter">
+                                        <option value="all">All Activities</option>
+                                        <option value="clients">Client Activities</option>
+                                        <option value="quotes">Quote Activities</option>
+                                        <option value="comments">Comments</option>
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label class="fs-0-85">Period</label>
+                                    <select class="input" id="time-period-filter">
+                                        <option value="all">All Time</option>
+                                        <option value="today">Today</option>
+                                        <option value="week">This Week</option>
+                                        <option value="month">This Month</option>
+                                    </select>
                                 </div>
                             </div>
                             
-                            <!-- Time Period Filter -->
-                            <div class="filter-group">
-                                <label class="filter-label">Period:</label>
-                                <div class="filter-buttons">
-                                    <button class="filter-btn time-filter active" data-filter="all">All Time</button>
-                                    <button class="filter-btn time-filter" data-filter="today">Today</button>
-                                    <button class="filter-btn time-filter" data-filter="week">This Week</button>
-                                    <button class="filter-btn time-filter" data-filter="month">This Month</button>
+                            <div class="filter-actions">
+                                <div class="flex gap-8">
+                                    <button class="btn btn-light hidden" id="clear-activity-filters-btn">
+                                        <i class="fas fa-times"></i> Clear
+                                    </button>
+                                    <button class="btn btn-light" id="refresh-activity-btn" title="Refresh Activity">
+                                        <i class="fas fa-sync-alt"></i> Refresh
+                                    </button>
+                                </div>
+                                
+                                <!-- Active Filters Display -->
+                                <div class="active-filters" id="active-activity-filters">
+                                    <!-- Filter badges will be inserted here -->
                                 </div>
                             </div>
                         </div>

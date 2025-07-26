@@ -104,6 +104,7 @@ class AdminDashboard {
         if (activityFilter) {
             activityFilter.addEventListener('change', (e) => {
                 this.activityFilter = e.target.value;
+                this.updateActiveFilters();
                 this.filterActivities();
             });
         }
@@ -116,6 +117,7 @@ class AdminDashboard {
             timeFilter.addEventListener('change', (e) => {
                 this.timeFilter = e.target.value;
                 console.log('🕒 Time filter changed to:', this.timeFilter);
+                this.updateActiveFilters();
                 this.filterActivities();
             });
         }
@@ -126,6 +128,7 @@ class AdminDashboard {
             companyFilter.addEventListener('change', (e) => {
                 this.companyFilter = e.target.value;
                 console.log('🏢 Company filter changed to:', this.companyFilter);
+                this.updateActiveFilters();
                 this.filterActivities();
             });
         }
@@ -136,7 +139,16 @@ class AdminDashboard {
             userFilter.addEventListener('change', (e) => {
                 this.userFilter = e.target.value;
                 console.log('👤 User filter changed to:', this.userFilter);
+                this.updateActiveFilters();
                 this.filterActivities();
+            });
+        }
+        
+        // Clear filters button
+        const clearFiltersBtn = document.getElementById('clear-activity-filters-btn');
+        if (clearFiltersBtn) {
+            clearFiltersBtn.addEventListener('click', () => {
+                this.clearAllFilters();
             });
         }
         
@@ -1037,6 +1049,142 @@ class AdminDashboard {
                 activityFeed.classList.remove('loading');
             }
         }
+    }
+    
+    /**
+     * Update active filters display
+     */
+    updateActiveFilters() {
+        const activeFiltersContainer = document.getElementById('active-activity-filters');
+        const clearBtn = document.getElementById('clear-activity-filters-btn');
+        
+        if (!activeFiltersContainer) return;
+        
+        let badges = [];
+        
+        // Activity type badge
+        if (this.activityFilter !== 'all') {
+            const typeLabels = {
+                'clients': 'Client Activities',
+                'quotes': 'Quote Activities', 
+                'comments': 'Comments'
+            };
+            badges.push(`
+                <span class="filter-badge" data-filter="type">
+                    <i class="fas fa-tag"></i>
+                    ${typeLabels[this.activityFilter]}
+                    <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('type')"></i>
+                </span>
+            `);
+        }
+        
+        // Time period badge
+        if (this.timeFilter !== 'all') {
+            const timeLabels = {
+                'today': 'Today',
+                'week': 'This Week',
+                'month': 'This Month'
+            };
+            badges.push(`
+                <span class="filter-badge" data-filter="time">
+                    <i class="fas fa-clock"></i>
+                    ${timeLabels[this.timeFilter]}
+                    <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('time')"></i>
+                </span>
+            `);
+        }
+        
+        // Company badge
+        if (this.companyFilter !== 'all') {
+            // Get company name from filter options
+            const companySelect = document.getElementById('company-filter');
+            const selectedOption = companySelect?.querySelector(`option[value="${this.companyFilter}"]`);
+            const companyName = selectedOption?.textContent || this.companyFilter;
+            
+            badges.push(`
+                <span class="filter-badge" data-filter="company">
+                    <i class="fas fa-building"></i>
+                    ${companyName}
+                    <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('company')"></i>
+                </span>
+            `);
+        }
+        
+        // User badge
+        if (this.userFilter !== 'all') {
+            // Get user name from filter options
+            const userSelect = document.getElementById('user-filter');
+            const selectedOption = userSelect?.querySelector(`option[value="${this.userFilter}"]`);
+            const userName = selectedOption?.textContent || this.userFilter;
+            
+            badges.push(`
+                <span class="filter-badge" data-filter="user">
+                    <i class="fas fa-user"></i>
+                    ${userName}
+                    <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('user')"></i>
+                </span>
+            `);
+        }
+        
+        activeFiltersContainer.innerHTML = badges.join('');
+        
+        // Show/hide clear button
+        if (clearBtn) {
+            if (badges.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+        }
+    }
+    
+    /**
+     * Clear specific filter
+     */
+    clearFilter(filterType) {
+        if (filterType === 'type') {
+            this.activityFilter = 'all';
+            const select = document.getElementById('activity-filter');
+            if (select) select.value = 'all';
+        } else if (filterType === 'time') {
+            this.timeFilter = 'all';
+            const select = document.getElementById('time-filter');
+            if (select) select.value = 'all';
+        } else if (filterType === 'company') {
+            this.companyFilter = 'all';
+            const select = document.getElementById('company-filter');
+            if (select) select.value = 'all';
+        } else if (filterType === 'user') {
+            this.userFilter = 'all';
+            const select = document.getElementById('user-filter');
+            if (select) select.value = 'all';
+        }
+        
+        this.updateActiveFilters();
+        this.filterActivities();
+    }
+    
+    /**
+     * Clear all filters
+     */
+    clearAllFilters() {
+        this.activityFilter = 'all';
+        this.timeFilter = 'all';
+        this.companyFilter = 'all';
+        this.userFilter = 'all';
+        
+        const activitySelect = document.getElementById('activity-filter');
+        const timeSelect = document.getElementById('time-filter');
+        const companySelect = document.getElementById('company-filter');
+        const userSelect = document.getElementById('user-filter');
+        
+        if (activitySelect) activitySelect.value = 'all';
+        if (timeSelect) timeSelect.value = 'all';
+        if (companySelect) companySelect.value = 'all';
+        if (userSelect) userSelect.value = 'all';
+        
+        this.updateActiveFilters();
+        this.filterActivities();
     }
     
     /**

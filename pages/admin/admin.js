@@ -660,8 +660,8 @@ class AdminDashboard {
             // Sort activities by time (newest first)
             this.activities.sort((a, b) => new Date(b.time) - new Date(a.time));
             
-            // Keep only latest 50 activities
-            this.activities = this.activities.slice(0, 50);
+            // Keep only latest 25 activities for better performance
+            this.activities = this.activities.slice(0, 25);
             }
             
             this.renderActivity();
@@ -862,10 +862,10 @@ class AdminDashboard {
                     <div class="activity-details">
                         <span class="activity-company">${this.escapeHtml(activity.company)}</span>
                         <span class="activity-user">by ${this.escapeHtml(activity.user)}</span>
+                        <span class="activity-time" title="${this.formatDate(activity.time, 'full')} at ${this.formatTime(activity.time)}">
+                            ${this.formatTimeAgo(activity.time)}
+                        </span>
                         ${activity.value ? `<span class="activity-value">${this.escapeHtml(activity.value)}</span>` : ''}
-                    </div>
-                    <div class="activity-time" title="${this.formatDate(activity.time, 'full')} at ${this.formatTime(activity.time)}">
-                        ${this.formatTimeAgo(activity.time)}
                     </div>
                 </div>
             </div>
@@ -1344,8 +1344,8 @@ class AdminDashboard {
             // Sort activities by time (newest first)
             this.activities.sort((a, b) => new Date(b.time) - new Date(a.time));
             
-            // Keep only latest 50 activities
-            this.activities = this.activities.slice(0, 50);
+            // Keep only latest 25 activities for better performance
+            this.activities = this.activities.slice(0, 25);
             
             this.renderActivity();
             

@@ -271,9 +271,9 @@ class DashboardPage {
                 });
             });
             
-            // Sort by time (newest first) and limit to 20 for dashboard
+            // Sort by time (newest first) and limit to 15 for dashboard
             this.recentActivity.sort((a, b) => new Date(b.time) - new Date(a.time));
-            this.recentActivity = this.recentActivity.slice(0, 20);
+            this.recentActivity = this.recentActivity.slice(0, 15);
             
             console.log(`📊 Dashboard: Processed ${this.recentActivity.length} total activities`);
             
@@ -548,10 +548,10 @@ class DashboardPage {
                     <div class="activity-details">
                         <span class="activity-company">${this.escapeHtml(activity.company)}</span>
                         <span class="activity-user">by ${this.escapeHtml(activity.user)}</span>
+                        <span class="activity-time" title="${this.formatDate(activity.time)} at ${this.formatTime(activity.time)}">
+                            ${this.formatTimeAgo(activity.time)}
+                        </span>
                         ${activity.value ? `<span class="activity-value">${this.escapeHtml(activity.value)}</span>` : ''}
-                    </div>
-                    <div class="activity-time" title="${this.formatDate(activity.time)} at ${this.formatTime(activity.time)}">
-                        ${this.formatTimeAgo(activity.time)}
                     </div>
                 </div>
             </div>

@@ -1298,18 +1298,18 @@ app.get('/api/admin/activity', async (req, res) => {
             return res.status(500).json({ error: 'Service temporarily unavailable' });
         }
         
-        // Load recent items from different collections with admin token
+        // Load recent items from different collections with admin token (limited for performance)
         const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
-            fetch(`${PB_URL}/api/collections/clients/records?perPage=20&sort=-created&expand=company`, {
+            fetch(`${PB_URL}/api/collections/clients/records?perPage=10&sort=-created&expand=company`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
-            fetch(`${PB_URL}/api/collections/quotes/records?perPage=20&sort=-created&expand=client,company,created_by`, {
+            fetch(`${PB_URL}/api/collections/quotes/records?perPage=15&sort=-created&expand=client,company,created_by`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
-            fetch(`${PB_URL}/api/collections/client_comments/records?perPage=20&sort=-created&expand=client,author,client.company`, {
+            fetch(`${PB_URL}/api/collections/client_comments/records?perPage=10&sort=-created&expand=client,author,client.company`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
-            fetch(`${PB_URL}/api/collections/signatures/records?perPage=20&sort=-created`, {
+            fetch(`${PB_URL}/api/collections/signatures/records?perPage=10&sort=-created`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             })
         ]);

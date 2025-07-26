@@ -100,10 +100,6 @@ class ArchivedQuotesPage {
             return;
         }
         
-        if (!confirm('This will permanently delete the quote and all its data. Are you absolutely sure?')) {
-            return;
-        }
-        
         try {
             await window.apiClient.deleteRecord('quotes', id);
             

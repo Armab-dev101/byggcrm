@@ -90,8 +90,9 @@ class DashboardPage {
                 sort: '-created'
             });
             
-            // Fetch quotes data
+            // Fetch quotes data (excluding archived)
             const quotes = await window.apiClient.getRecords('quotes', {
+                filter: 'archived != true',
                 perPage: 500,
                 sort: '-created',
                 expand: 'client'
@@ -99,6 +100,8 @@ class DashboardPage {
             
             const clientItems = clients.items || [];
             const quoteItems = quotes.items || [];
+            
+            console.log(`📊 Pipeline data loaded: ${clientItems.length} clients, ${quoteItems.length} quotes (archived excluded)`);
             
             // Calculate pipeline statistics
             this.calculatePipelineMetrics(clientItems, quoteItems, from, to);
@@ -109,15 +112,19 @@ class DashboardPage {
     }
     
     calculatePipelineMetrics(clients, quotes, fromDate, toDate) {
-        // Filter data by date range
+        // Filter data by date range and exclude archived items
         const periodClients = clients.filter(c => {
             const createdDate = new Date(c.created);
-            return createdDate >= fromDate && createdDate <= toDate;
+            return createdDate >= fromDate && 
+                   createdDate <= toDate && 
+                   c.archived !== true;
         });
         
         const periodQuotes = quotes.filter(q => {
             const createdDate = new Date(q.created);
-            return createdDate >= fromDate && createdDate <= toDate;
+            return createdDate >= fromDate && 
+                   createdDate <= toDate && 
+                   q.archived !== true;
         });
         
         // LEADS calculations
@@ -214,7 +221,9 @@ class DashboardPage {
         
         return clients.filter(c => {
             const createdDate = new Date(c.created);
-            return createdDate >= previousFrom && createdDate < previousTo;
+            return createdDate >= previousFrom && 
+                   createdDate < previousTo && 
+                   c.archived !== true;
         }).length;
     }
     
@@ -225,7 +234,8 @@ class DashboardPage {
     
     calculateAvgInspectionDays(clients) {
         const inspectionClients = clients.filter(c => 
-            ['inspection_requested', 'inspection_booked'].includes(c.status)
+            ['inspection_requested', 'inspection_booked'].includes(c.status) &&
+            c.archived !== true
         );
         
         if (inspectionClients.length === 0) return 0;

@@ -100,8 +100,23 @@ class DashboardPage {
             const clientItems = clients.items || [];
             const allQuotes = quotes.items || [];
             
-            // Filter out archived quotes explicitly in JavaScript (handle both boolean and string values)
-            const quoteItems = allQuotes.filter(q => q.archived !== true && q.archived !== 'true');
+            // Debug: Log all archived values to understand the data
+            console.log(`🔍 All quotes archived values:`, allQuotes.map(q => ({
+                id: q.id,
+                title: q.title,
+                archived: q.archived,
+                archivedType: typeof q.archived,
+                status: q.status
+            })));
+            
+            // Filter out archived quotes - be very explicit about what we consider "not archived"
+            const quoteItems = allQuotes.filter(q => {
+                const isArchived = q.archived === true || 
+                                 q.archived === 'true' || 
+                                 q.archived === 1 || 
+                                 q.archived === '1';
+                return !isArchived;
+            });
             
             console.log(`📊 Pipeline data loaded: ${clientItems.length} clients, ${allQuotes.length} total quotes, ${quoteItems.length} active quotes`);
             console.log(`📊 Archived quotes filtered out: ${allQuotes.length - quoteItems.length}`);
@@ -126,7 +141,14 @@ class DashboardPage {
         const periodQuotes = quotes.filter(q => {
             const createdDate = new Date(q.created);
             const isInDateRange = createdDate >= fromDate && createdDate <= toDate;
-            const isNotArchived = q.archived !== true && q.archived !== 'true'; // Handle both boolean and string
+            
+            // Be very explicit about what we consider "archived"
+            const isArchived = q.archived === true || 
+                             q.archived === 'true' || 
+                             q.archived === 1 || 
+                             q.archived === '1';
+            const isNotArchived = !isArchived;
+            
             return isInDateRange && isNotArchived;
         });
         
@@ -150,6 +172,15 @@ class DashboardPage {
         const quotesConversion = inspectionsCount > 0 ? Math.round((quotesCount / inspectionsCount) * 100) : 0;
         const pendingQuotes = periodQuotes.filter(q => q.status === 'sent').length;
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
+        
+        console.log(`📋 QUOTES in period (should be all non-archived):`, periodQuotes.map(q => ({
+            id: q.id,
+            title: q.title,
+            status: q.status,
+            archived: q.archived,
+            archivedType: typeof q.archived,
+            created: q.created
+        })));
         
         console.log(`📋 QUOTES calculation:`, {
             periodQuotes: periodQuotes.length,

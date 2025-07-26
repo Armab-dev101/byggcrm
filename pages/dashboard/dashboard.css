@@ -2,47 +2,173 @@
 
 /* Dashboard buttons now use standard font-size (1rem) with compact padding from components.css */
 
-/* Stats Grid */
-.stats-grid {
+/* Sales Pipeline Funnel */
+.pipeline-header {
     display: flex;
-    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 16px;
 }
 
-.info-item {
-    flex: 1;
-    min-width: 250px;
-}
-
-.info-with-icon {
+.pipeline-controls {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 12px;
 }
 
-.info-icon {
-    font-size: 1.7rem;
-    color: var(--light-purple);
-    opacity: 0.8;
+.date-range-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.info-content {
-    flex: 1;
+.custom-date-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 12px;
 }
 
-.info-label {
-    font-size: 0.75rem;
+.custom-date-inputs .input {
+    width: 150px;
+}
+
+.sales-pipeline-funnel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+@media (min-width: 768px) {
+    .sales-pipeline-funnel {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.pipeline-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    padding: 20px 16px;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.pipeline-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--light-purple);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.pipeline-header-section {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.pipeline-icon {
+    font-size: 1.5rem;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--dark-purple);
+    border-radius: 6px;
+}
+
+.pipeline-title {
+    font-size: 0.8rem;
+    font-weight: 600;
     color: var(--text-gray);
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    margin-bottom: 2px;
 }
 
-.info-value {
-    font-size: 1.3rem;
-    font-weight: 300;
+.pipeline-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.metric-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 20px;
+}
+
+.metric-line.primary .metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
     color: var(--text-white);
+}
+
+.metric-line.conversion .metric-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--light-purple);
+}
+
+.metric-line.trend .metric-value {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-white);
+}
+
+.metric-line.detail .metric-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-white);
+}
+
+.metric-icon {
+    font-size: 0.9rem;
+    width: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-label {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    margin-left: auto;
+}
+
+/* Trend indicators */
+.trend-value.positive {
+    color: #4CAF50;
+}
+
+.trend-value.negative {
+    color: #f44336;
+}
+
+.trend-value.neutral {
+    color: var(--text-gray);
+}
+
+/* Stage-specific colors */
+.leads-card .pipeline-icon {
+    background: linear-gradient(135deg, #2196F3, #1976D2);
+}
+
+.inspections-card .pipeline-icon {
+    background: linear-gradient(135deg, #FF9800, #F57C00);
+}
+
+.quotes-card .pipeline-icon {
+    background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+}
+
+.signed-card .pipeline-icon {
+    background: linear-gradient(135deg, #4CAF50, #388E3C);
 }
 
 /* Divider */

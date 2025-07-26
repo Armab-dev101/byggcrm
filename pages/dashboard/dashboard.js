@@ -9,10 +9,17 @@ class DashboardPage {
         this.mainContent = document.getElementById('main-content');
         this.errorMessage = document.getElementById('error-message');
         
-        this.stats = {
-            totalClients: 0,
-            activeQuotes: 0,
-            completedProjects: 0
+        this.pipelineStats = {
+            leads: { count: 0, conversion: 0, trend: 0, topSource: '' },
+            inspections: { count: 0, conversion: 0, avgDays: 0, pending: 0 },
+            quotes: { count: 0, conversion: 0, totalValue: 0, pending: 0 },
+            signed: { count: 0, overall: 0, revenue: 0, avgDeal: 0 }
+        };
+        
+        this.dateRange = {
+            from: null,
+            to: null,
+            period: '30d'
         };
         
         this.recentActivity = [];
@@ -43,16 +50,21 @@ class DashboardPage {
             // Load user info
             await this.loadUserInfo();
             
+            // Initialize date range
+            this.initializeDateRange();
+            
             // Load data in parallel (silently in background)
             await Promise.all([
-                this.fetchStats(),
+                this.fetchPipelineStats(),
                 this.fetchRecentActivity(),
                 this.fetchAndRenderGraph()
             ]);
             
             // Initialize UI
             this.initializeEventListeners();
+            this.initializePipelineEventListeners();
             this.renderActivityList();
+            this.updatePipelineDisplay();
             
         } catch (error) {
             console.error('Dashboard initialization failed:', error);
@@ -67,42 +79,291 @@ class DashboardPage {
         }
     }
     
-    async fetchStats() {
+    async fetchPipelineStats() {
         try {
-            // Fetch clients count
+            const { from, to } = this.getDateRangeForPeriod(this.dateRange.period);
+            
+            // Fetch clients data
             const clients = await window.apiClient.getRecords('clients', {
                 filter: 'archived != true',
-                perPage: 1,
-                page: 1
+                perPage: 500,
+                sort: '-created'
             });
-            this.stats.totalClients = clients.totalItems || 0;
             
-            // Fetch quotes
+            // Fetch quotes data
             const quotes = await window.apiClient.getRecords('quotes', {
-                perPage: 500
+                perPage: 500,
+                sort: '-created',
+                expand: 'client'
             });
             
+            const clientItems = clients.items || [];
             const quoteItems = quotes.items || [];
-            this.stats.activeQuotes = quoteItems.filter(q => 
-                q.status?.toLowerCase() === 'draft' || 
-                q.status?.toLowerCase() === 'sent'
-            ).length;
             
-            this.stats.completedProjects = quoteItems.filter(q => 
-                q.status?.toLowerCase() === 'accepted'
-            ).length;
+            // Calculate pipeline statistics
+            this.calculatePipelineMetrics(clientItems, quoteItems, from, to);
             
-            // Update UI
-            this.updateStats();
         } catch (error) {
-            console.error('Failed to fetch stats:', error);
+            console.error('Failed to fetch pipeline stats:', error);
         }
     }
     
-    updateStats() {
-        document.getElementById('stat-clients').textContent = this.stats.totalClients;
-        document.getElementById('stat-quotes').textContent = this.stats.activeQuotes;
-        document.getElementById('stat-completed').textContent = this.stats.completedProjects;
+    calculatePipelineMetrics(clients, quotes, fromDate, toDate) {
+        // Filter data by date range
+        const periodClients = clients.filter(c => {
+            const createdDate = new Date(c.created);
+            return createdDate >= fromDate && createdDate <= toDate;
+        });
+        
+        const periodQuotes = quotes.filter(q => {
+            const createdDate = new Date(q.created);
+            return createdDate >= fromDate && createdDate <= toDate;
+        });
+        
+        // LEADS calculations
+        const leadsCount = periodClients.length;
+        const leadSources = this.groupByLeadSource(periodClients);
+        const topSource = this.getTopLeadSource(leadSources);
+        const previousPeriodLeads = this.getPreviousPeriodCount(clients, fromDate, toDate);
+        const leadsTrend = this.calculateTrend(leadsCount, previousPeriodLeads);
+        
+        // INSPECTIONS calculations  
+        const inspectionsCount = periodClients.filter(c => 
+            ['inspection_requested', 'inspection_booked'].includes(c.status)
+        ).length;
+        const inspectionsConversion = leadsCount > 0 ? Math.round((inspectionsCount / leadsCount) * 100) : 0;
+        const inspectionsPending = periodClients.filter(c => c.status === 'inspection_requested').length;
+        const avgInspectionDays = this.calculateAvgInspectionDays(periodClients);
+        
+        // QUOTES calculations
+        const quotesCount = periodQuotes.length;
+        const quotesConversion = inspectionsCount > 0 ? Math.round((quotesCount / inspectionsCount) * 100) : 0;
+        const pendingQuotes = periodQuotes.filter(q => q.status === 'sent').length;
+        const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
+        
+        // SIGNED calculations
+        const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;
+        const signedConversion = quotesCount > 0 ? Math.round((signedCount / quotesCount) * 100) : 0;
+        const overallConversion = leadsCount > 0 ? Math.round((signedCount / leadsCount) * 100) : 0;
+        const signedRevenue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'accepted'));
+        const avgDealSize = signedCount > 0 ? Math.round(signedRevenue / signedCount) : 0;
+        
+        // Update stats object
+        this.pipelineStats = {
+            leads: { 
+                count: leadsCount, 
+                conversion: inspectionsConversion, 
+                trend: leadsTrend, 
+                topSource: topSource 
+            },
+            inspections: { 
+                count: inspectionsCount, 
+                conversion: quotesConversion, 
+                avgDays: avgInspectionDays, 
+                pending: inspectionsPending 
+            },
+            quotes: { 
+                count: quotesCount, 
+                conversion: signedConversion, 
+                totalValue: pendingQuotesValue, 
+                pending: pendingQuotes 
+            },
+            signed: { 
+                count: signedCount, 
+                overall: overallConversion, 
+                revenue: signedRevenue, 
+                avgDeal: avgDealSize 
+            }
+        };
+    }
+    
+    groupByLeadSource(clients) {
+        const sources = {};
+        clients.forEach(client => {
+            const source = client.lead_source || 'unknown';
+            sources[source] = (sources[source] || 0) + 1;
+        });
+        return sources;
+    }
+    
+    getTopLeadSource(sources) {
+        const entries = Object.entries(sources);
+        if (entries.length === 0) return '--';
+        
+        const [topSource, count] = entries.reduce((max, [source, count]) => 
+            count > max[1] ? [source, count] : max
+        );
+        
+        const sourceLabels = {
+            'website': 'Website',
+            'facebook': 'Facebook', 
+            'google_ads': 'Google Ads',
+            'referral': 'Referral',
+            'word_of_mouth': 'Word of Mouth',
+            'cold_call': 'Cold Call',
+            'other': 'Other'
+        };
+        
+        return `${sourceLabels[topSource] || topSource} (${count})`;
+    }
+    
+    getPreviousPeriodCount(clients, fromDate, toDate) {
+        const periodLength = toDate.getTime() - fromDate.getTime();
+        const previousFrom = new Date(fromDate.getTime() - periodLength);
+        const previousTo = new Date(toDate.getTime() - periodLength);
+        
+        return clients.filter(c => {
+            const createdDate = new Date(c.created);
+            return createdDate >= previousFrom && createdDate < previousTo;
+        }).length;
+    }
+    
+    calculateTrend(current, previous) {
+        if (previous === 0) return current > 0 ? 100 : 0;
+        return Math.round(((current - previous) / previous) * 100);
+    }
+    
+    calculateAvgInspectionDays(clients) {
+        const inspectionClients = clients.filter(c => 
+            ['inspection_requested', 'inspection_booked'].includes(c.status)
+        );
+        
+        if (inspectionClients.length === 0) return 0;
+        
+        const totalDays = inspectionClients.reduce((sum, client) => {
+            const created = new Date(client.created);
+            const updated = new Date(client.updated);
+            const days = Math.ceil((updated - created) / (1000 * 60 * 60 * 24));
+            return sum + days;
+        }, 0);
+        
+        return Math.round(totalDays / inspectionClients.length * 10) / 10; // One decimal
+    }
+    
+    calculateTotalValue(quotes) {
+        return quotes.reduce((sum, quote) => sum + (quote.total_inc_vat || 0), 0);
+    }
+    
+    initializeDateRange() {
+        const now = new Date();
+        const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+        
+        this.dateRange.from = thirtyDaysAgo;
+        this.dateRange.to = now;
+        this.dateRange.period = '30d';
+    }
+    
+    getDateRangeForPeriod(period) {
+        const now = new Date();
+        let from;
+        
+        switch (period) {
+            case '7d':
+                from = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+                break;
+            case '3m':
+                from = new Date(now.getTime() - (90 * 24 * 60 * 60 * 1000));
+                break;
+            case 'custom':
+                return { from: this.dateRange.from, to: this.dateRange.to };
+            default: // 30d
+                from = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+        }
+        
+        return { from, to: now };
+    }
+    
+    initializePipelineEventListeners() {
+        // Date range selector
+        const dateRangeQuick = document.getElementById('date-range-quick');
+        if (dateRangeQuick) {
+            dateRangeQuick.addEventListener('change', (e) => {
+                this.dateRange.period = e.target.value;
+                if (e.target.value === 'custom') {
+                    document.getElementById('custom-date-inputs').style.display = 'flex';
+                } else {
+                    document.getElementById('custom-date-inputs').style.display = 'none';
+                    this.refreshPipelineData();
+                }
+            });
+        }
+        
+        // Custom date range
+        const applyDateRange = document.getElementById('apply-date-range');
+        if (applyDateRange) {
+            applyDateRange.addEventListener('click', () => {
+                const fromInput = document.getElementById('date-from');
+                const toInput = document.getElementById('date-to');
+                
+                if (fromInput.value && toInput.value) {
+                    this.dateRange.from = new Date(fromInput.value);
+                    this.dateRange.to = new Date(toInput.value);
+                    this.refreshPipelineData();
+                }
+            });
+        }
+    }
+    
+    async refreshPipelineData() {
+        try {
+            await this.fetchPipelineStats();
+            this.updatePipelineDisplay();
+        } catch (error) {
+            console.error('Error refreshing pipeline data:', error);
+        }
+    }
+    
+    updatePipelineDisplay() {
+        const stats = this.pipelineStats;
+        
+        // Update LEADS
+        document.getElementById('leads-count').textContent = stats.leads.count;
+        document.getElementById('leads-conversion').textContent = `${stats.leads.conversion}%`;
+        document.getElementById('leads-top-source').textContent = `Top: ${stats.leads.topSource}`;
+        
+        const leadsTrendEl = document.getElementById('leads-trend');
+        leadsTrendEl.textContent = this.formatTrend(stats.leads.trend);
+        leadsTrendEl.className = `metric-value trend-value ${this.getTrendClass(stats.leads.trend)}`;
+        
+        // Update INSPECTIONS
+        document.getElementById('inspections-count').textContent = stats.inspections.count;
+        document.getElementById('inspections-conversion').textContent = `${stats.inspections.conversion}%`;
+        document.getElementById('inspections-avg-days').textContent = `${stats.inspections.avgDays} avg days`;
+        document.getElementById('inspections-pending').textContent = `${stats.inspections.pending} pending`;
+        
+        // Update QUOTES
+        document.getElementById('quotes-count').textContent = stats.quotes.count;
+        document.getElementById('quotes-conversion').textContent = `${stats.quotes.conversion}%`;
+        document.getElementById('quotes-total-value').textContent = this.formatCurrency(stats.quotes.totalValue);
+        document.getElementById('quotes-pending').textContent = `${stats.quotes.pending} awaiting`;
+        
+        // Update SIGNED
+        document.getElementById('signed-count').textContent = stats.signed.count;
+        document.getElementById('signed-overall').textContent = `${stats.signed.overall}% overall`;
+        document.getElementById('signed-revenue').textContent = this.formatCurrency(stats.signed.revenue);
+        document.getElementById('signed-avg-deal').textContent = this.formatCurrency(stats.signed.avgDeal);
+    }
+    
+    formatTrend(trend) {
+        if (trend === 0) return '±0';
+        const prefix = trend > 0 ? '+' : '';
+        return `${prefix}${trend}`;
+    }
+    
+    getTrendClass(trend) {
+        if (trend > 0) return 'positive';
+        if (trend < 0) return 'negative';
+        return 'neutral';
+    }
+    
+    formatCurrency(amount) {
+        if (amount === 0) return '0 NOK';
+        if (amount >= 1000000) {
+            return `${(amount / 1000000).toFixed(1)}M NOK`;
+        } else if (amount >= 1000) {
+            return `${Math.round(amount / 1000)}K NOK`;
+        }
+        return `${Math.round(amount)} NOK`;
     }
     
     /**

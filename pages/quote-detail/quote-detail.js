@@ -126,9 +126,6 @@ class QuoteDetailPage {
             } else {
                 // New quote - generate quote number
                 await this.generateQuoteNumber();
-                
-                // Load default content for new quotes
-                await this.loadDefaultContentForNewQuote();
             }
             
             // Initialize status refresh listeners for existing quotes
@@ -1947,31 +1944,7 @@ class QuoteDetailPage {
         }
     }
 
-    // Load default content for new quotes
-    async loadDefaultContentForNewQuote() {
-        try {
-            // Load default content from company settings
-            const user = await window.apiClient.get('/api/auth/me');
-            const company = await window.apiClient.getRecord('companies', user.company);
-            
-            // Load default description if it exists
-            if (company.default_quote_description) {
-                this.projectDescriptionEditor.innerHTML = company.default_quote_description;
-                this.projectDescription = company.default_quote_description;
-                console.log('✅ Auto-loaded default description for new quote');
-            }
-            
-            // Load default terms if they exist
-            if (company.default_quote_terms) {
-                this.termsConditionsEditor.innerHTML = company.default_quote_terms;
-                this.termsConditions = company.default_quote_terms;
-                console.log('✅ Auto-loaded default terms for new quote');
-            }
-            
-        } catch (error) {
-            console.error('Error auto-loading default content for new quote:', error);
-        }
-    }
+
 
     // Quote operations
     async saveQuote(sendToClient = false, silent = false) {

@@ -281,6 +281,12 @@ class QuoteDetailPage {
     async autoSave() {
         if (!this.hasUnsavedChanges) return;
         
+        // Don't auto-save if quote is not editable
+        if (!this.isQuoteEditable()) {
+            console.log('⏸️ Auto-save skipped - quote is not editable');
+            return;
+        }
+        
         try {
             await this.saveQuote(false, true); // Save as draft, silent mode
             this.hasUnsavedChanges = false;
@@ -293,6 +299,12 @@ class QuoteDetailPage {
     
     async silentAutoSave() {
         if (!this.hasUnsavedChanges) return;
+        
+        // Don't auto-save if quote is not editable
+        if (!this.isQuoteEditable()) {
+            console.log('⏸️ Silent auto-save skipped - quote is not editable');
+            return;
+        }
         
         try {
             await this.saveQuote(false, true); // Save as draft, silent mode
@@ -648,9 +660,8 @@ class QuoteDetailPage {
             this.populateQuoteForm(quote);
             this.updatePageTitle();
             
-            // Show delete button for existing quotes
-            const deleteBtn = document.getElementById('delete-quote-btn');
-            if (deleteBtn) deleteBtn.style.display = 'block';
+            // Update editing controls based on quote status
+            this.updateEditingControls();
             
         } catch (error) {
             console.error('🔧 Error fetching quote:', error);
@@ -798,6 +809,9 @@ class QuoteDetailPage {
         
         this.currentCurrency = quote.currency || 'NOK';
         this.updateSummary();
+        
+        // Update editing controls based on quote status
+        this.updateEditingControls();
     }
     
     onClientChange() {
@@ -1895,6 +1909,25 @@ class QuoteDetailPage {
     // Quote operations
     async saveQuote(sendToClient = false, silent = false) {
         try {
+            // Check if editing is allowed
+            if (!this.isQuoteEditable() && !silent) {
+                const status = this.quote?.status || 'draft';
+                let message = 'This quote cannot be edited because it has been ';
+                
+                if (status === 'sent') {
+                    message += 'sent to the client. Use "Set to Draft" to make changes.';
+                } else if (status === 'viewed') {
+                    message += 'viewed by the client. Use "Set to Draft" to make changes.';
+                } else if (status === 'accepted') {
+                    message += 'accepted by the client and is now locked.';
+                } else if (status === 'rejected') {
+                    message += 'rejected and is now locked.';
+                }
+                
+                this.showError(message);
+                return;
+            }
+            
             const quoteData = this.gatherQuoteData();
             quoteData.status = sendToClient ? 'sent' : 'draft';
             
@@ -1970,6 +2003,39 @@ class QuoteDetailPage {
             }
             
             this.showError(errorMessage);
+        }
+    }
+    
+    async setToDraft() {
+        try {
+            if (!this.canSetToDraft()) {
+                const status = this.quote?.status || 'draft';
+                if (status === 'accepted') {
+                    this.showError('Cannot set to draft: This quote has been accepted by the client and is permanently locked.');
+                } else if (status === 'rejected') {
+                    this.showError('Cannot set to draft: This quote has been rejected and is permanently locked.');
+                } else {
+                    this.showError('This quote is already in draft status.');
+                }
+                return;
+            }
+            
+            // Update quote status to draft
+            const updatedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, {
+                status: 'draft'
+            });
+            
+            this.quote = updatedQuote;
+            
+            // Update UI to reflect the status change
+            this.updateQuoteStatusDisplay();
+            this.updateEditingControls();
+            
+            this.showSuccessMessage('Quote set to draft. You can now make changes.');
+            
+        } catch (error) {
+            console.error('Error setting quote to draft:', error);
+            this.showError('Failed to set quote to draft: ' + error.message);
         }
     }
     
@@ -2204,6 +2270,216 @@ class QuoteDetailPage {
         const title = this.jobTitleInput.value || 'New Quote';
         document.title = `${title} - ByggCRM`;
         document.getElementById('quote-title').textContent = title;
+    }
+    
+    // Quote status and editing restriction methods
+    isQuoteEditable() {
+        const status = this.quote?.status || 'draft';
+        // Only draft quotes are fully editable
+        return status === 'draft';
+    }
+    
+    canSetToDraft() {
+        const status = this.quote?.status || 'draft';
+        // Can set to draft if sent or viewed, but not if accepted or rejected
+        return status === 'sent' || status === 'viewed';
+    }
+    
+    isQuoteLocked() {
+        const status = this.quote?.status || 'draft';
+        // Quote is locked if accepted or rejected (permanently locked)
+        return status === 'accepted' || status === 'rejected';
+    }
+    
+    getStatusDisplayInfo(status) {
+        const statusMap = {
+            'draft': { label: 'Draft', class: 'status-draft', icon: 'fas fa-edit' },
+            'sent': { label: 'Sent', class: 'status-sent', icon: 'fas fa-paper-plane' },
+            'viewed': { label: 'Viewed', class: 'status-viewed', icon: 'fas fa-eye' },
+            'accepted': { label: 'Accepted', class: 'status-accepted', icon: 'fas fa-check-circle' },
+            'rejected': { label: 'Rejected', class: 'status-rejected', icon: 'fas fa-times-circle' }
+        };
+        return statusMap[status] || statusMap['draft'];
+    }
+    
+    updateQuoteStatusDisplay() {
+        const status = this.quote?.status || 'draft';
+        const statusInfo = this.getStatusDisplayInfo(status);
+        
+        const statusElement = document.getElementById('quote-status');
+        if (statusElement) {
+            statusElement.textContent = statusInfo.label;
+            statusElement.className = `status-badge ${statusInfo.class}`;
+        }
+    }
+    
+    updateEditingControls() {
+        const canEdit = this.isQuoteEditable();
+        const canSetToDraft = this.canSetToDraft();
+        const isLocked = this.isQuoteLocked();
+        
+        // Update form controls
+        this.toggleFormControls(canEdit);
+        
+        // Update action buttons
+        this.updateActionButtons(canEdit, canSetToDraft, isLocked);
+        
+        // Show/hide editing warnings
+        this.updateEditingWarnings(canEdit, isLocked);
+    }
+    
+    toggleFormControls(enabled) {
+        // Form inputs
+        const formInputs = [
+            this.jobTitleInput,
+            this.issueDateInput,
+            this.expiryDateInput,
+            this.currencySelect,
+            this.customerSelect,
+            this.projectDescriptionEditor,
+            this.termsConditionsEditor
+        ];
+        
+        formInputs.forEach(input => {
+            if (input) {
+                input.disabled = !enabled;
+                if (!enabled) {
+                    input.style.opacity = '0.6';
+                    input.style.pointerEvents = 'none';
+                } else {
+                    input.style.opacity = '';
+                    input.style.pointerEvents = '';
+                }
+            }
+        });
+        
+        // Line item controls
+        const lineItemControls = document.querySelectorAll(
+            '.add-line-item-btn, .btn-action, .line-items-grid, .product-selector'
+        );
+        lineItemControls.forEach(control => {
+            if (control) {
+                control.style.display = enabled ? '' : 'none';
+            }
+        });
+        
+        // File upload controls
+        const fileControls = document.querySelectorAll('.file-upload-area, .btn-delete-attachment');
+        fileControls.forEach(control => {
+            if (control) {
+                control.style.display = enabled ? '' : 'none';
+            }
+        });
+    }
+    
+    updateActionButtons(canEdit, canSetToDraft, isLocked) {
+        const editModeActions = document.getElementById('edit-mode-actions');
+        if (!editModeActions) return;
+        
+        // Clear existing buttons
+        editModeActions.innerHTML = '';
+        
+        if (canEdit) {
+            // Show normal editing buttons for draft quotes
+            editModeActions.innerHTML = `
+                <button class="btn btn-success" id="preview-btn">
+                    <i class="fas fa-eye"></i> Preview & Send
+                </button>
+                <button class="btn btn-danger" id="delete-quote-btn">
+                    <i class="fas fa-archive"></i> Archive Quote
+                </button>
+            `;
+        } else if (canSetToDraft) {
+            // Show "Set to Draft" button for sent/viewed quotes
+            editModeActions.innerHTML = `
+                <button class="btn btn-warning" id="set-to-draft-btn">
+                    <i class="fas fa-edit"></i> Set to Draft
+                </button>
+                <button class="btn btn-light" id="view-only-btn" disabled>
+                    <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
+                </button>
+            `;
+        } else if (isLocked) {
+            // Show locked status for accepted/rejected quotes
+            const status = this.quote?.status || 'draft';
+            const statusInfo = this.getStatusDisplayInfo(status);
+            editModeActions.innerHTML = `
+                <button class="btn btn-light" disabled>
+                    <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
+                </button>
+                <button class="btn btn-light" id="view-details-btn">
+                    <i class="fas fa-eye"></i> View Details
+                </button>
+            `;
+        }
+        
+        // Re-attach event listeners to new buttons
+        this.attachActionButtonListeners();
+    }
+    
+    attachActionButtonListeners() {
+        // Preview & Send button
+        const previewBtn = document.getElementById('preview-btn');
+        if (previewBtn) {
+            previewBtn.addEventListener('click', () => this.togglePreviewMode());
+        }
+        
+        // Delete/Archive button
+        const deleteBtn = document.getElementById('delete-quote-btn');
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', () => this.deleteQuote());
+        }
+        
+        // Set to Draft button
+        const setToDraftBtn = document.getElementById('set-to-draft-btn');
+        if (setToDraftBtn) {
+            setToDraftBtn.addEventListener('click', () => this.setToDraft());
+        }
+        
+        // View Details button (for locked quotes)
+        const viewDetailsBtn = document.getElementById('view-details-btn');
+        if (viewDetailsBtn) {
+            viewDetailsBtn.addEventListener('click', () => this.togglePreviewMode());
+        }
+    }
+    
+    updateEditingWarnings(canEdit, isLocked) {
+        // Remove any existing warning
+        const existingWarning = document.getElementById('editing-warning');
+        if (existingWarning) {
+            existingWarning.remove();
+        }
+        
+        if (!canEdit) {
+            const status = this.quote?.status || 'draft';
+            let warningMessage = '';
+            let warningClass = 'warning-info';
+            
+            if (status === 'sent') {
+                warningMessage = '<i class="fas fa-info-circle"></i> This quote has been sent to the client and cannot be edited. Use "Set to Draft" to make changes.';
+            } else if (status === 'viewed') {
+                warningMessage = '<i class="fas fa-info-circle"></i> This quote has been viewed by the client and cannot be edited. Use "Set to Draft" to make changes.';
+            } else if (status === 'accepted') {
+                warningMessage = '<i class="fas fa-lock"></i> This quote has been accepted by the client and is permanently locked.';
+                warningClass = 'warning-success';
+            } else if (status === 'rejected') {
+                warningMessage = '<i class="fas fa-times-circle"></i> This quote has been rejected and is permanently locked.';
+                warningClass = 'warning-error';
+            }
+            
+            if (warningMessage) {
+                const warningDiv = document.createElement('div');
+                warningDiv.id = 'editing-warning';
+                warningDiv.className = `quote-warning ${warningClass} mb-24`;
+                warningDiv.innerHTML = warningMessage;
+                
+                // Insert after the back navigation
+                const backNavigation = document.querySelector('.mb-24');
+                if (backNavigation) {
+                    backNavigation.insertAdjacentElement('afterend', warningDiv);
+                }
+            }
+        }
     }
     
     showLoading() {

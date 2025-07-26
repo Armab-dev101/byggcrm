@@ -2809,4 +2809,87 @@
     .preview-item-description {
         font-size: 0.7rem;
     }
+}
+
+/* ========================================
+   QUOTE STATUS AND EDITING RESTRICTIONS
+   ======================================== */
+
+/* Enhanced status badge styles */
+.status-badge.status-draft {
+    background: rgba(156, 163, 175, 0.2);
+    color: #9ca3af;
+}
+
+.status-badge.status-sent {
+    background: rgba(168, 85, 247, 0.2);
+    color: #a855f7;
+}
+
+.status-badge.status-viewed {
+    background: rgba(59, 130, 246, 0.2);
+    color: #3b82f6;
+}
+
+.status-badge.status-accepted {
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+}
+
+.status-badge.status-rejected {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+
+/* Quote warning messages */
+.quote-warning {
+    padding: 16px 20px;
+    border-radius: var(--border-radius);
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-left: 4px solid;
+}
+
+.quote-warning i {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.quote-warning.warning-info {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border-left-color: #3b82f6;
+}
+
+.quote-warning.warning-success {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+    border-left-color: #22c55e;
+}
+
+.quote-warning.warning-error {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-left-color: #ef4444;
+}
+
+/* Button styles for different states */
+.btn.btn-warning {
+    background: #f59e0b;
+    color: white;
+    border: 1px solid #f59e0b;
+}
+
+.btn.btn-warning:hover {
+    background: #d97706;
+    border-color: #d97706;
+}
+
+/* Disabled form controls for non-editable quotes */
+.form-disabled {
+    opacity: 0.6;
+    pointer-events: none;
 } 

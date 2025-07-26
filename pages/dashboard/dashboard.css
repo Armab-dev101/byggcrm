@@ -417,6 +417,40 @@
     min-width: 200px;
 }
 
+/* Filter Bar Layout - matching clients.css exactly */
+.filter-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    margin-top: 0;
+    margin-bottom: 16px;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 16px 24px 0;
+}
+
+.filter-bar .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.filter-bar .filter-group label {
+    color: var(--text-gray);
+    font-weight: 500;
+    margin-bottom: 0;
+    font-size: 0.85rem;
+}
+
+.filter-bar .filter-group .input {
+    padding: 6px 10px;
+    height: 32px;
+    font-size: 0.9rem;
+    width: 100%;
+}
+
 .filter-label {
     font-size: 0.85rem;
     color: var(--text-gray);
@@ -633,6 +667,19 @@
     .status-badge i.fa-times:hover {
         opacity: 1;
     }
+
+/* Responsive Filter Bar */
+@media (max-width: 768px) {
+    .filter-bar {
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+    }
+    
+    .filter-bar .filter-group {
+        min-width: 100%;
+    }
+}
 
 /* Responsive Activity Filters */
 @media (max-width: 768px) {

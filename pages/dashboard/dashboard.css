@@ -153,19 +153,19 @@
 
 /* Stage-specific colors */
 .leads-card .pipeline-icon {
-    background: linear-gradient(135deg, #2196F3, #1976D2);
+    background: #2196F3;
 }
 
 .inspections-card .pipeline-icon {
-    background: linear-gradient(135deg, #FF9800, #F57C00);
+    background: #FF9800;
 }
 
 .quotes-card .pipeline-icon {
-    background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+    background: #9C27B0;
 }
 
 .signed-card .pipeline-icon {
-    background: linear-gradient(135deg, #4CAF50, #388E3C);
+    background: #4CAF50;
 }
 
 /* Divider */

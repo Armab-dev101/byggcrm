@@ -663,3 +663,221 @@
     height: 30px;
     margin-right: 12px;
 } 
+
+/* ========================================
+   BREADCRUMB NAVIGATION
+   ======================================== */
+.breadcrumb-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+}
+
+.breadcrumb-link {
+    color: var(--light-purple);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.breadcrumb-link:hover {
+    text-decoration: underline;
+}
+
+.breadcrumb-separator {
+    color: var(--text-gray);
+    font-size: 0.8rem;
+}
+
+.breadcrumb-current {
+    color: var(--text-white);
+    font-weight: 500;
+}
+
+/* ========================================
+   CSM MANAGEMENT SECTION
+   ======================================== */
+.csm-section {
+    margin-bottom: 48px;
+}
+
+.csm-list-container {
+    overflow: hidden;
+}
+
+.csm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+}
+
+.csm-item {
+    background: var(--table-hover-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all var(--transition-fast);
+}
+
+.csm-item:hover {
+    border-color: var(--light-purple);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.1);
+}
+
+.csm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.csm-info {
+    flex: 1;
+}
+
+.csm-name {
+    margin: 0 0 4px 0;
+    color: var(--text-white);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.csm-email {
+    margin: 0 0 8px 0;
+    font-size: 0.9rem;
+}
+
+.role-badge.csm {
+    background: var(--success-color);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.csm-stats {
+    display: flex;
+    align-items: center;
+}
+
+.company-count {
+    background: var(--bg-dark);
+    color: var(--text-gray);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.company-assignments {
+    margin-bottom: 16px;
+}
+
+.company-assignments h5 {
+    margin: 0 0 12px 0;
+    color: var(--text-white);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.company-checkboxes {
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.checkbox-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-dark);
+    transition: background-color var(--transition-fast);
+}
+
+.checkbox-item:last-child {
+    border-bottom: none;
+}
+
+.checkbox-item:hover {
+    background-color: var(--table-hover-bg);
+    margin: 0 -12px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-radius: 6px;
+}
+
+.checkbox-item input[type="checkbox"] {
+    margin-right: 12px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--light-purple);
+    cursor: pointer;
+}
+
+.company-name {
+    flex: 1;
+    color: var(--text-white);
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.company-city {
+    font-size: 0.8rem;
+    margin-left: 8px;
+}
+
+.csm-actions {
+    display: flex;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+.btn-small {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* Responsive adjustments for CSM section */
+@media (max-width: 768px) {
+    .csm-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+    
+    .csm-stats {
+        align-self: flex-start;
+    }
+    
+    .company-checkboxes {
+        max-height: 150px;
+    }
+    
+    .checkbox-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+    
+    .checkbox-item input[type="checkbox"] {
+        margin-right: 8px;
+        margin-bottom: 4px;
+    }
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */ 

@@ -12,6 +12,7 @@ class AdminDashboard {
         this.activityFilter = 'all';
         this.selectedCompany = 'all'; // 'all' or company ID
         this.selectedCompanyData = null;
+        this.csms = []; // Added for CSM management
         
         this.init();
     }
@@ -105,6 +106,12 @@ class AdminDashboard {
             refreshActivity.addEventListener('click', () => this.refreshActivity());
         }
         
+        // Refresh CSMs button
+        const refreshCSMsBtn = document.getElementById('refresh-csms');
+        if (refreshCSMsBtn) {
+            refreshCSMsBtn.addEventListener('click', () => this.loadCSMs());
+        }
+        
         // Add company button (superadmin only)
         const addCompanyBtn = document.getElementById('add-company-btn');
         if (addCompanyBtn && this.user?.user_type === 'superadmin') {
@@ -119,6 +126,9 @@ class AdminDashboard {
         try {
             // Always load companies first (needed for company selector and validation)
             await this.loadCompanies();
+            
+            // Load CSMs for admin/superadmin users
+            await this.loadCSMs();
             
             // Validate selected company exists
             if (this.selectedCompany !== 'all') {
@@ -222,6 +232,150 @@ class AdminDashboard {
         });
         
         await Promise.all(statsPromises);
+    }
+
+    async loadCSMs() {
+        // Only load CSMs if user is admin or superadmin
+        if (!['admin', 'superadmin'].includes(this.user?.user_type)) {
+            return;
+        }
+        
+        try {
+            console.log('👥 Loading CSMs...');
+            
+            const response = await window.apiClient.get('/api/admin/csms');
+            this.csms = response.items || [];
+            
+            this.renderCSMs();
+            
+        } catch (error) {
+            console.error('❌ Error loading CSMs:', error);
+            this.csms = [];
+            this.renderCSMs();
+        }
+    }
+
+    renderCSMs() {
+        // Only show CSM section for admin/superadmin
+        const csmSection = document.getElementById('csm-section');
+        if (!['admin', 'superadmin'].includes(this.user?.user_type)) {
+            if (csmSection) csmSection.style.display = 'none';
+            return;
+        }
+        
+        if (csmSection) csmSection.style.display = 'block';
+        
+        const emptyState = document.getElementById('empty-csms');
+        const listContainer = document.getElementById('csm-list-container');
+        const csmList = document.getElementById('csm-list');
+        
+        if (!emptyState || !listContainer || !csmList) return;
+        
+        if (!this.csms || this.csms.length === 0) {
+            emptyState.style.display = 'block';
+            listContainer.style.display = 'none';
+            return;
+        }
+        
+        emptyState.style.display = 'none';
+        listContainer.style.display = 'block';
+        
+        const csmHtml = this.csms.map(csm => {
+            const assignedCompanies = csm.company || [];
+            
+            return `
+                <div class="csm-item" data-csm-id="${csm.id}">
+                    <div class="csm-header">
+                        <div class="csm-info">
+                            <h4 class="csm-name">${this.escapeHtml(csm.name)}</h4>
+                            <p class="csm-email text-gray">${this.escapeHtml(csm.email)}</p>
+                            <span class="role-badge csm">CSM</span>
+                        </div>
+                        <div class="csm-stats">
+                            <span class="company-count">${assignedCompanies.length} companies</span>
+                        </div>
+                    </div>
+                    
+                    <div class="company-assignments">
+                        <h5>Company Access</h5>
+                        <div class="company-checkboxes">
+                            ${this.companies.map(company => `
+                                <label class="checkbox-item">
+                                    <input type="checkbox" 
+                                           value="${company.id}"
+                                           data-csm="${csm.id}"
+                                           ${assignedCompanies.includes(company.id) ? 'checked' : ''}
+                                           onchange="adminDashboard.updateCSMCompanyAccess('${csm.id}', '${company.id}', this.checked)">
+                                    <span class="company-name">${this.escapeHtml(company.name)}</span>
+                                    <span class="company-city text-gray">${company.city ? this.escapeHtml(company.city) : ''}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="csm-actions">
+                        <button class="btn btn-primary btn-small" onclick="adminDashboard.saveCSMChanges('${csm.id}')">
+                            <i class="fas fa-save"></i> Save Changes
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        csmList.innerHTML = csmHtml;
+    }
+
+    updateCSMCompanyAccess(csmId, companyId, hasAccess) {
+        // Find CSM
+        const csm = this.csms.find(c => c.id === csmId);
+        if (!csm) return;
+        
+        // Initialize company array if needed
+        if (!csm.company) csm.company = [];
+        
+        if (hasAccess) {
+            // Add company if not already present
+            if (!csm.company.includes(companyId)) {
+                csm.company.push(companyId);
+            }
+        } else {
+            // Remove company
+            csm.company = csm.company.filter(id => id !== companyId);
+        }
+        
+        // Update display counter
+        const csmItem = document.querySelector(`[data-csm-id="${csmId}"]`);
+        if (csmItem) {
+            const counter = csmItem.querySelector('.company-count');
+            if (counter) {
+                counter.textContent = `${csm.company.length} companies`;
+            }
+        }
+    }
+
+    async saveCSMChanges(csmId) {
+        try {
+            const csm = this.csms.find(c => c.id === csmId);
+            if (!csm) return;
+            
+            // Update CSM's company assignments
+            await window.apiClient.patch(`/api/admin/users/${csmId}`, {
+                company: csm.company
+            });
+            
+            Utils.showNotification(`Updated ${csm.name}'s company access`, 'success');
+            
+            console.log('🔄 CSM COMPANY ACCESS UPDATED:', {
+                csm: csm.email,
+                companies: csm.company.length,
+                company_ids: csm.company,
+                timestamp: new Date().toISOString()
+            });
+            
+        } catch (error) {
+            console.error('Failed to save CSM changes:', error);
+            Utils.showNotification('Failed to save changes', 'error');
+        }
     }
     
     async loadRecentActivity() {

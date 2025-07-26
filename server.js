@@ -1383,6 +1383,118 @@ app.get('/api/admin/company-stats/:companyId', async (req, res) => {
     }
 });
 
+// Admin CSM management endpoint
+app.get('/api/admin/csms', async (req, res) => {
+    try {
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role - only admin and superadmin can manage CSMs
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required for CSM management' });
+        }
+        
+        console.log('👥 CSM management access granted to:', userData.record.email, 'Role:', userData.record.user_type);
+        
+        // Use admin token to get all CSM users
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const csmResponse = await fetch(`${PB_URL}/api/collections/users/records?filter=user_type="csm"&expand=company&perPage=100&sort=name`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!csmResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch CSMs' });
+        }
+        
+        const csmData = await csmResponse.json();
+        res.json(csmData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin CSMs endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch CSMs: ' + error.message });
+    }
+});
+
+// Admin user update endpoint (for CSM company assignments)
+app.patch('/api/admin/users/:id', async (req, res) => {
+    try {
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role - only admin and superadmin can update users
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required for user management' });
+        }
+        
+        const { id } = req.params;
+        const updateData = req.body;
+        
+        // Use admin token to update user
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const updateResponse = await fetch(`${PB_URL}/api/collections/users/records/${id}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminToken}`
+            },
+            body: JSON.stringify(updateData)
+        });
+        
+        if (!updateResponse.ok) {
+            const error = await updateResponse.text();
+            return res.status(400).json({ error: 'Failed to update user: ' + error });
+        }
+        
+        const updatedUser = await updateResponse.json();
+        
+        // Log the change
+        console.log('👤 USER UPDATED BY ADMIN:', {
+            admin: userData.record.email,
+            admin_role: userData.record.user_type,
+            updated_user: id,
+            changes: Object.keys(updateData),
+            company_assignments: updateData.company || 'not changed',
+            timestamp: new Date().toISOString()
+        });
+        
+        res.json(updatedUser);
+        
+    } catch (error) {
+        console.error('❌ Error updating user:', error);
+        res.status(500).json({ error: 'Failed to update user: ' + error.message });
+    }
+});
+
 // Collection endpoints (generic CRUD)
 app.get('/api/collections/:collection', async (req, res) => {
     try {

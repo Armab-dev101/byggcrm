@@ -29,14 +29,6 @@ class DashboardPage {
         this.dateFromFilter = '';
         this.dateToFilter = '';
         this.hasActiveFilters = false;
-        this.revenueChart = null;
-        
-        // Legend state for revenue graph
-        this.legendState = {
-            draft: true,
-            sent: true,
-            accepted: true
-        };
         
         // Currency cache
         this.currencyCache = null;
@@ -56,8 +48,7 @@ class DashboardPage {
             // Load data in parallel (silently in background)
             await Promise.all([
                 this.fetchPipelineStats(),
-                this.fetchRecentActivity(),
-                this.fetchAndRenderGraph()
+                this.fetchRecentActivity()
             ]);
             
             // Initialize UI
@@ -1365,157 +1356,6 @@ class DashboardPage {
         return `${rounded.toLocaleString('nb-NO')} ${symbol}`;
     }
     
-    toggleLegend(status) {
-        this.legendState[status] = !this.legendState[status];
-        this.updateLegendButton(status);
-        this.fetchAndRenderGraph();
-    }
-    
-    updateLegendButton(status) {
-        const button = document.getElementById(`legend-${status}`);
-        if (button) {
-            button.style.opacity = this.legendState[status] ? '1' : '0.6';
-        }
-    }
-    
-    async fetchAndRenderGraph() {
-        try {
-            const apiClient = window.apiClient;
-            if (!apiClient) {
-                console.error("API client not available");
-                return;
-            }
-            
-            const currentYear = new Date().getFullYear();
-            
-            // Fetch quotes data
-            const quotes = await apiClient.getRecords('quotes', {});
-            
-            // Filter quotes for current year
-            const currentYearQuotes = quotes.filter(q => {
-                const date = new Date(q.quote_date || q.created);
-                return date.getFullYear() === currentYear;
-            });
-            
-            // Sum per month and status
-            const monthlyDraft = new Array(12).fill(0);
-            const monthlySent = new Array(12).fill(0);
-            const monthlyAccepted = new Array(12).fill(0);
-            
-            currentYearQuotes.forEach(q => {
-                const date = new Date(q.quote_date || q.created);
-                const month = date.getMonth();
-                const amount = q.total_inc_vat || q.total_amount || q.total || 0;
-                const status = (q.status || '').toLowerCase();
-                
-                if (status === 'sent') {
-                    monthlySent[month] += amount;
-                } else if (status === 'accepted') {
-                    monthlyAccepted[month] += amount;
-                } else {
-                    // Everything else counts as draft
-                    monthlyDraft[month] += amount;
-                }
-            });
-            
-            // Find max for scaling (sum of all for each month)
-            const maxVal = Math.max(...monthlyDraft.map((v,i)=>v+monthlySent[i]+monthlyAccepted[i]), 1);
-            
-            // Get user currency
-            const userCurrency = await this.getUserCurrency();
-            
-            // Render the graph
-            const graph = document.getElementById('revenue-graph');
-            if (!graph) return;
-            
-            let html = '<div class="graph-main-content" style="position: relative; width: 100%;">';
-            html += '<div class="graph-y-axis" style="position: absolute; left: 0; top: 0; height: 240px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.85rem; color: var(--text-gray); font-weight: 500; z-index: 3; width: 80px;">';
-            html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal, userCurrency)}</div>`;
-            html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.75, userCurrency)}</div>`;
-            html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.5, userCurrency)}</div>`;
-            html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(maxVal*0.25, userCurrency)}</div>`;
-            html += `<div class="graph-y-label" style="padding: 4px 0;">${this.formatCurrency(0, userCurrency)}</div>`;
-            html += '</div>';
-            
-            html += '<div class="graph-bars-container" style="display: flex; align-items: flex-end; justify-content: center; height: 280px; gap: 20px; margin-bottom: 24px; position: relative; margin-left: 80px;">';
-            
-            // Add grid lines
-            html += '<div class="graph-grid-lines" style="position: absolute; top: 0; left: 0; right: 0; height: 240px; pointer-events: none; z-index: 1;">';
-            html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 0;"></div>';
-            html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 25%;"></div>';
-            html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 50%;"></div>';
-            html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 75%;"></div>';
-            html += '<div class="grid-line" style="position: absolute; left: 0; right: 0; height: 1px; background: var(--border-dark); opacity: 0.4; top: 100%;"></div>';
-            html += '</div>';
-            
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-            
-            for (let i = 0; i < 12; i++) {
-                const draftHeight = this.legendState.draft ? Math.round((monthlyDraft[i] / maxVal) * 240) : 0;
-                const sentHeight = this.legendState.sent ? Math.round((monthlySent[i] / maxVal) * 240) : 0;
-                const acceptedHeight = this.legendState.accepted ? Math.round((monthlyAccepted[i] / maxVal) * 240) : 0;
-                
-                html += '<div class="graph-bar-group" style="flex: 1; display: flex; flex-direction: column; align-items: center; max-width: 60px; position: relative; z-index: 2;">';
-                html += '<div class="graph-bars" style="display: flex; flex-direction: column-reverse; height: 240px; width: 48px; position: relative;">';
-                
-                // Find topmost visible part (draft on top, sent in middle, accepted at bottom)
-                let top = null;
-                if (draftHeight > 0) top = 'draft';
-                else if (sentHeight > 0) top = 'sent';
-                else if (acceptedHeight > 0) top = 'accepted';
-                
-                // Accepted at bottom
-                if (acceptedHeight > 0) {
-                    const borderRadius = top === 'accepted' ? '6px 6px 0 0' : '0';
-                    html += `<div class="graph-bar-segment accepted" title="Accepted: ${this.formatCurrency(monthlyAccepted[i], userCurrency)}" style="height:${acceptedHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: #4CAF50; box-shadow: 0 2px 8px rgba(76,175,80,0.4);">`;
-                    if (acceptedHeight > 32) html += this.formatCurrency(monthlyAccepted[i], userCurrency);
-                    html += '</div>';
-                }
-                
-                // Sent in middle
-                if (sentHeight > 0) {
-                    const borderRadius = top === 'sent' ? '6px 6px 0 0' : '0';
-                    html += `<div class="graph-bar-segment sent" title="Sent: ${this.formatCurrency(monthlySent[i], userCurrency)}" style="height:${sentHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: #2196F3; box-shadow: 0 2px 8px rgba(33,150,243,0.4);">`;
-                    if (sentHeight > 32) html += this.formatCurrency(monthlySent[i], userCurrency);
-                    html += '</div>';
-                }
-                
-                // Draft on top
-                if (draftHeight > 0) {
-                    const borderRadius = top === 'draft' ? '6px 6px 0 0' : '0';
-                    html += `<div class="graph-bar-segment draft" title="Draft: ${this.formatCurrency(monthlyDraft[i], userCurrency)}" style="height:${draftHeight}px; border-radius:${borderRadius}; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.3s ease; position: relative; text-shadow: 0 1px 2px rgba(0,0,0,0.3); background: var(--dark-purple); box-shadow: 0 2px 8px rgba(116,28,71,0.4);">`;
-                    if (draftHeight > 32) html += this.formatCurrency(monthlyDraft[i], userCurrency);
-                    html += '</div>';
-                }
-                
-                html += '</div>';
-                html += `<div class="graph-month-label" style="margin-top: 16px; font-size: 0.9rem; color: var(--text-gray); font-weight: 500; text-align: center;">${months[i]}</div>`;
-                html += '</div>';
-            }
-            
-            html += '</div>';
-            html += '</div>';
-            
-            graph.innerHTML = html;
-            
-            // Update statistics based on active legend states
-            const totalDraft = this.legendState.draft ? monthlyDraft.reduce((a, b) => a + b, 0) : 0;
-            const totalSent = this.legendState.sent ? monthlySent.reduce((a, b) => a + b, 0) : 0;
-            const totalAccepted = this.legendState.accepted ? monthlyAccepted.reduce((a, b) => a + b, 0) : 0;
-            
-            const statAccepted = document.getElementById('stat-accepted');
-            const statSent = document.getElementById('stat-sent');
-            const statDraft = document.getElementById('stat-draft');
-            
-            if (statAccepted) statAccepted.textContent = this.formatCurrency(totalAccepted, userCurrency);
-            if (statSent) statSent.textContent = this.formatCurrency(totalSent, userCurrency);
-            if (statDraft) statDraft.textContent = this.formatCurrency(totalDraft, userCurrency);
-            
-        } catch (error) {
-            console.error("Failed to render graph:", error);
-        }
-    }
-    
     showLoading() {
         this.loadingState.style.display = 'flex';
         this.errorState.style.display = 'none';
@@ -1543,11 +1383,4 @@ class DashboardPage {
 // Initialize dashboard on page load
 document.addEventListener('DOMContentLoaded', () => {
     window.dashboardPage = new DashboardPage();
-});
-
-// Global function for legend toggle (called from HTML onclick)
-function toggleLegend(status) {
-    if (window.dashboardPage) {
-        window.dashboardPage.toggleLegend(status);
-    }
-} 
+}); 

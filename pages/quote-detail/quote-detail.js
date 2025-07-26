@@ -179,9 +179,7 @@ class QuoteDetailPage {
     }
     
     initEventListeners() {
-        // Delete quote buttons
-        document.getElementById('delete-quote-btn')?.addEventListener('click', () => this.deleteQuote());
-        document.getElementById('delete-quote-btn-footer')?.addEventListener('click', () => this.deleteQuote());
+        // Note: Delete quote buttons now handled dynamically in attachActionButtonListeners()
         
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
@@ -2374,10 +2372,13 @@ class QuoteDetailPage {
     
     updateActionButtons(canEdit, canSetToDraft, isLocked) {
         const editModeActions = document.getElementById('edit-mode-actions');
+        const bottomActions = document.querySelector('.bottom-actions');
+        
         if (!editModeActions) return;
         
         // Clear existing buttons
         editModeActions.innerHTML = '';
+        if (bottomActions) bottomActions.innerHTML = '';
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes
@@ -2389,6 +2390,18 @@ class QuoteDetailPage {
                     <i class="fas fa-archive"></i> Archive Quote
                 </button>
             `;
+            
+            // Update bottom actions for draft quotes
+            if (bottomActions) {
+                bottomActions.innerHTML = `
+                    <button class="btn btn-success" id="preview-btn-2">
+                        <i class="fas fa-eye"></i> Preview & Send
+                    </button>
+                    <button class="btn btn-danger" id="delete-quote-btn-footer">
+                        <i class="fas fa-archive"></i> Archive Quote
+                    </button>
+                `;
+            }
         } else if (canSetToDraft) {
             // Show "Set to Draft" button for sent/viewed quotes
             editModeActions.innerHTML = `
@@ -2399,6 +2412,18 @@ class QuoteDetailPage {
                     <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
                 </button>
             `;
+            
+            // Update bottom actions for sent/viewed quotes
+            if (bottomActions) {
+                bottomActions.innerHTML = `
+                    <button class="btn btn-warning" id="set-to-draft-btn-2">
+                        <i class="fas fa-edit"></i> Set to Draft
+                    </button>
+                    <button class="btn btn-light" disabled>
+                        <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
+                    </button>
+                `;
+            }
         } else if (isLocked) {
             // Show locked status for accepted/rejected quotes
             const status = this.quote?.status || 'draft';
@@ -2411,6 +2436,18 @@ class QuoteDetailPage {
                     <i class="fas fa-eye"></i> View Details
                 </button>
             `;
+            
+            // Update bottom actions for locked quotes
+            if (bottomActions) {
+                bottomActions.innerHTML = `
+                    <button class="btn btn-light" disabled>
+                        <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
+                    </button>
+                    <button class="btn btn-light" id="view-details-btn-2">
+                        <i class="fas fa-eye"></i> View Details
+                    </button>
+                `;
+            }
         }
         
         // Re-attach event listeners to new buttons
@@ -2418,28 +2455,48 @@ class QuoteDetailPage {
     }
     
     attachActionButtonListeners() {
-        // Preview & Send button
+        // Preview & Send buttons (header and footer)
         const previewBtn = document.getElementById('preview-btn');
         if (previewBtn) {
             previewBtn.addEventListener('click', () => this.togglePreviewMode());
         }
         
-        // Delete/Archive button
+        const previewBtn2 = document.getElementById('preview-btn-2');
+        if (previewBtn2) {
+            previewBtn2.addEventListener('click', () => this.togglePreviewMode());
+        }
+        
+        // Delete/Archive buttons (header and footer)
         const deleteBtn = document.getElementById('delete-quote-btn');
         if (deleteBtn) {
             deleteBtn.addEventListener('click', () => this.deleteQuote());
         }
         
-        // Set to Draft button
+        const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
+        if (deleteBtnFooter) {
+            deleteBtnFooter.addEventListener('click', () => this.deleteQuote());
+        }
+        
+        // Set to Draft buttons (header and footer)
         const setToDraftBtn = document.getElementById('set-to-draft-btn');
         if (setToDraftBtn) {
             setToDraftBtn.addEventListener('click', () => this.setToDraft());
         }
         
-        // View Details button (for locked quotes)
+        const setToDraftBtn2 = document.getElementById('set-to-draft-btn-2');
+        if (setToDraftBtn2) {
+            setToDraftBtn2.addEventListener('click', () => this.setToDraft());
+        }
+        
+        // View Details buttons (header and footer for locked quotes)
         const viewDetailsBtn = document.getElementById('view-details-btn');
         if (viewDetailsBtn) {
             viewDetailsBtn.addEventListener('click', () => this.togglePreviewMode());
+        }
+        
+        const viewDetailsBtn2 = document.getElementById('view-details-btn-2');
+        if (viewDetailsBtn2) {
+            viewDetailsBtn2.addEventListener('click', () => this.togglePreviewMode());
         }
     }
     
@@ -2793,15 +2850,7 @@ class QuoteDetailPage {
     initPreviewFunctionality() {
         console.log('🔧 Initializing preview functionality');
         
-        // Preview mode toggle buttons
-        const previewBtn = document.getElementById('preview-btn');
-        const previewBtn2 = document.getElementById('preview-btn-2');
-        if (previewBtn) {
-            previewBtn.addEventListener('click', () => this.togglePreviewMode());
-        }
-        if (previewBtn2) {
-            previewBtn2.addEventListener('click', () => this.togglePreviewMode());
-        }
+        // Note: Preview buttons now handled dynamically in attachActionButtonListeners()
         
         // Back to edit button
         const backToEditBtn = document.getElementById('back-to-edit-btn');

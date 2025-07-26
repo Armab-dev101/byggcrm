@@ -451,14 +451,16 @@ class AdminDashboard {
                 this.activities = response.activities.map(activity => {
                     return {
                         ...activity,
-                        // Ensure company is a string
-                        company: typeof activity.company === 'object' 
-                            ? (activity.company?.name || activity.company?.company_name || 'Unknown Company')
-                            : (activity.company || 'Unknown Company'),
+                        // Extract company name (API structure uses company.name)
+                        company: activity.company?.name || activity.company?.company_name || activity.company || 'Unknown Company',
                         
-                        // Ensure user is a string - prioritize author and created_by fields
+                        // Extract user from actor field (actual API structure)
                         user: (() => {
-                            // Prioritize the fields where user data actually exists
+                            // API uses 'actor' field for user data
+                            if (activity.actor && typeof activity.actor === 'object') {
+                                return activity.actor.name || activity.actor.email || activity.actor.username || 'Unknown User';
+                            }
+                            // Fallback to other possible user fields
                             const userField = activity.author || activity.created_by || activity.user || activity.performer;
                             if (typeof userField === 'object' && userField) {
                                 return userField.name || userField.email || userField.username || 'Unknown User';
@@ -471,67 +473,37 @@ class AdminDashboard {
                             ? (activity.value?.amount ? `${activity.value.amount} ${activity.value.currency || 'NOK'}` : null)
                             : activity.value,
                             
-                        // Ensure time is valid
-                        time: activity.time || activity.created || activity.timestamp || new Date().toISOString(),
+                        // Extract timestamp (API uses 'timestamp' field)
+                        time: activity.timestamp || activity.time || activity.created || new Date().toISOString(),
                         
                         // Ensure all required fields exist
                         type: activity.type || 'unknown',
                         title: activity.title || 'Activity',
-                        targetId: activity.targetId || activity.target_id || 'unknown',
-                        targetType: activity.targetType || activity.target_type || 'unknown'
+                        targetId: activity.targetId || activity.target?.id || activity.target_id || 'unknown',
+                        targetType: activity.targetType || activity.target?.type || activity.target_type || 'unknown',
+                        companyId: activity.companyId || activity.company?.id || 'unknown'
                     };
                 });
                 
                 console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
                 
-                // AGGRESSIVE debugging for user data - let's see the full structure
-                console.log('🔍 AGGRESSIVE DEBUGGING: Full user data structure analysis...');
+                // User data successfully mapped from actor field
+                console.log('✅ User data transformation using actor field');
                 
-                // Find first comment and quote to inspect user fields in detail
-                const firstComment = response.activities.find(a => a.type?.includes('comment'));
-                const firstQuote = response.activities.find(a => a.type?.includes('quote'));
+                // Count activities with actor data
+                const activitiesWithActor = response.activities.filter(a => a.actor?.name);
+                console.log(`👤 Activities with actor names: ${activitiesWithActor.length}/${response.activities.length}`);
                 
-                if (firstComment) {
-                    console.log('💬 COMMENT ACTIVITY FULL STRUCTURE:', JSON.stringify(firstComment, null, 2));
-                    console.log('💬 Comment author details:', {
-                        hasAuthor: !!firstComment.author,
-                        authorType: typeof firstComment.author,
-                        authorValue: firstComment.author,
-                        authorKeys: firstComment.author ? Object.keys(firstComment.author) : 'N/A'
-                    });
+                // Sample transformed user names
+                const userSamples = response.activities.slice(0, 5).map(a => ({
+                    type: a.type,
+                    actorName: a.actor?.name,
+                    actorType: a.actor?.type
+                })).filter(s => s.actorName);
+                
+                if (userSamples.length > 0) {
+                    console.log('👥 Sample user names from actor field:', userSamples);
                 }
-                
-                if (firstQuote) {
-                    console.log('📊 QUOTE ACTIVITY FULL STRUCTURE:', JSON.stringify(firstQuote, null, 2));
-                    console.log('📊 Quote created_by details:', {
-                        hasCreatedBy: !!firstQuote.created_by,
-                        createdByType: typeof firstQuote.created_by,
-                        createdByValue: firstQuote.created_by,
-                        createdByKeys: firstQuote.created_by ? Object.keys(firstQuote.created_by) : 'N/A'
-                    });
-                }
-                
-                // Check all possible user field names in first 10 activities
-                console.log('🔍 All possible user fields in first 10 activities:');
-                response.activities.slice(0, 10).forEach((activity, index) => {
-                    const allUserFields = {
-                        author: activity.author,
-                        created_by: activity.created_by,
-                        user: activity.user,
-                        performer: activity.performer,
-                        creator: activity.creator,
-                        owner: activity.owner
-                    };
-                    
-                    const hasAnyUserData = Object.values(allUserFields).some(field => field != null);
-                    if (hasAnyUserData) {
-                        console.log(`Activity ${index} (${activity.type}) has user data:`, allUserFields);
-                    }
-                });
-                
-                // Summary count
-                const activitiesWithUser = response.activities.filter(a => a.author || a.created_by);
-                console.log(`⚠️ SUMMARY: Activities with author/created_by: ${activitiesWithUser.length}/${response.activities.length}`);
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

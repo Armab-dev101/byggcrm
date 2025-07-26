@@ -174,6 +174,13 @@ class DashboardPage {
         const pendingQuotes = sentQuotesCount; // Same as sentQuotesCount since "pending" means "sent"  
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
         
+        // SIGNED calculations
+        const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;
+        const quotesToSignedConversion = sentQuotesCount > 0 ? Math.round((signedCount / sentQuotesCount) * 100) : 0;
+        const overallConversion = leadsCount > 0 ? Math.round((signedCount / leadsCount) * 100) : 0;
+        const signedRevenue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'accepted'));
+        const avgDealSize = signedCount > 0 ? Math.round(signedRevenue / signedCount) : 0;
+        
         console.log(`📋 QUOTES in period (should be all non-archived):`, periodQuotes.map(q => ({
             id: q.id,
             title: q.title,
@@ -201,13 +208,6 @@ class DashboardPage {
                 sentQuotesToSigned: quotesToSignedConversion + '%'
             }
         });
-        
-        // SIGNED calculations
-        const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;
-        const quotesToSignedConversion = sentQuotesCount > 0 ? Math.round((signedCount / sentQuotesCount) * 100) : 0;
-        const overallConversion = leadsCount > 0 ? Math.round((signedCount / leadsCount) * 100) : 0;
-        const signedRevenue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'accepted'));
-        const avgDealSize = signedCount > 0 ? Math.round(signedRevenue / signedCount) : 0;
         
         // Update stats object
         this.pipelineStats = {

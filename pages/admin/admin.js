@@ -662,25 +662,7 @@ class AdminDashboard {
                 });
             });
             
-            // Add signatures - digital signature activities  
-            const signatures = response.signatures?.items || [];
-            console.log(`✍️ Processing ${signatures.length} signatures`);
-            signatures.forEach(signature => {
-                // Find the related quote to get company info
-                const relatedQuote = quotes.find(quote => quote.id === signature.quote_id);
-                
-                this.activities.push({
-                    type: 'quote-signed',
-                    title: `Quote "${relatedQuote?.title || relatedQuote?.quote_number || signature.quote_id}" digitally signed!`,
-                    company: relatedQuote?.expand?.company?.name || 'Unknown Company',
-                    companyId: relatedQuote?.company || 'unknown',
-                    user: signature.signer_name || 'Client',
-                    time: signature.signed_at || signature.created,
-                    value: relatedQuote?.total_inc_vat ? `${relatedQuote.total_inc_vat} ${relatedQuote.currency || 'NOK'}` : null,
-                    targetId: signature.quote_id,
-                    targetType: 'quote'
-                });
-            });
+
             
             // Sort activities by time (newest first)
             this.activities.sort((a, b) => new Date(b.time) - new Date(a.time));
@@ -928,7 +910,7 @@ class AdminDashboard {
         if (this.activityFilter) {
             const filterMap = {
                 'clients': ['new-client', 'client-created'],
-                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-signed', 'quote-rejected', 'quote-expired', 'signature-created'],
+                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
                 'comments': ['new-comment', 'comment-added']
             };
             
@@ -1251,12 +1233,10 @@ class AdminDashboard {
             'quote-sent': 'fa-paper-plane',         // ✅ Quote sent to client
             'quote-viewed': 'fa-eye',               // ✅ Quote viewed by client
             'quote-accepted': 'fa-handshake',       // 🤝 Quote accepted/agreed
-            'quote-signed': 'fa-pen-fancy',         // ✍️ Quote digitally signed! 
             'quote-rejected': 'fa-times-circle',    // ❌ Quote rejected
             'quote-expired': 'fa-hourglass-end',    // ⏳ Quote expired
             'new-comment': 'fa-comment-dots',       // 💬 New comment added
-            'comment-added': 'fa-comment-dots',     // 💬 Comment added
-            'signature-created': 'fa-pen-fancy'     // ✍️ Digital signature created
+            'comment-added': 'fa-comment-dots'      // 💬 Comment added
         };
         
         return iconMap[type] || 'fa-activity';

@@ -167,16 +167,18 @@ class DashboardPage {
         const inspectionsPending = periodClients.filter(c => c.status === 'inspection_requested').length;
         const avgInspectionDays = this.calculateAvgInspectionDays(periodClients);
         
-        // QUOTES calculations - count only sent quotes, not all quotes
+        // QUOTES calculations - count sent + accepted quotes (both represent "sent" quotes)
         const allQuotesCount = periodQuotes.length; // For inspections → quotes conversion
-        const sentQuotesCount = periodQuotes.filter(q => q.status === 'sent').length;
+        const sentQuotesCount = periodQuotes.filter(q => q.status === 'sent').length; // Only currently sent
+        const signedCount = periodQuotes.filter(q => q.status === 'accepted').length; // Signed quotes
+        const totalSentQuotes = sentQuotesCount + signedCount; // All quotes that have been sent (sent + accepted)
+        const draftQuotes = periodQuotes.filter(q => q.status === 'draft').length; // Drafts awaiting to be sent
+        
         const inspectionsToQuotesConversion = inspectionsCount > 0 ? Math.round((allQuotesCount / inspectionsCount) * 100) : 0;
-        const pendingQuotes = sentQuotesCount; // Same as sentQuotesCount since "pending" means "sent"  
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
         
         // SIGNED calculations
-        const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;
-        const quotesToSignedConversion = sentQuotesCount > 0 ? Math.round((signedCount / sentQuotesCount) * 100) : 0;
+        const quotesToSignedConversion = totalSentQuotes > 0 ? Math.round((signedCount / totalSentQuotes) * 100) : 0;
         const overallConversion = leadsCount > 0 ? Math.round((signedCount / leadsCount) * 100) : 0;
         const signedRevenue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'accepted'));
         const avgDealSize = signedCount > 0 ? Math.round(signedRevenue / signedCount) : 0;
@@ -192,15 +194,17 @@ class DashboardPage {
         
         console.log(`📋 QUOTES calculation:`, {
             totalQuotesInPeriod: periodQuotes.length,
+            draftQuotes: draftQuotes,
             sentQuotesCount: sentQuotesCount,
             signedCount: signedCount,
+            totalSentQuotes: totalSentQuotes,
             quotesWithArchivedTrue: periodQuotes.filter(q => q.archived === true).length,
             quotesWithArchivedFalse: periodQuotes.filter(q => q.archived === false).length,
             quotesWithoutArchived: periodQuotes.filter(q => q.archived === undefined || q.archived === null).length,
             statusBreakdown: {
-                draft: periodQuotes.filter(q => q.status === 'draft').length,
-                sent: periodQuotes.filter(q => q.status === 'sent').length,
-                accepted: periodQuotes.filter(q => q.status === 'accepted').length,
+                draft: draftQuotes,
+                sent: sentQuotesCount,
+                accepted: signedCount,
                 rejected: periodQuotes.filter(q => q.status === 'rejected').length
             },
             conversions: {
@@ -224,10 +228,10 @@ class DashboardPage {
                 pending: inspectionsPending 
             },
             quotes: { 
-                count: sentQuotesCount, // Only sent quotes, not all quotes
+                count: totalSentQuotes, // All quotes that have been sent (sent + accepted)
                 conversion: quotesToSignedConversion, 
                 totalValue: pendingQuotesValue, 
-                pending: pendingQuotes 
+                pending: draftQuotes // Drafts awaiting to be sent
             },
             signed: { 
                 count: signedCount, 
@@ -236,6 +240,8 @@ class DashboardPage {
                 avgDeal: avgDealSize 
             }
         };
+        
+        console.log('✅ Pipeline stats calculated and set:', this.pipelineStats);
     }
     
     groupByLeadSource(clients) {
@@ -379,6 +385,13 @@ class DashboardPage {
     
     updatePipelineDisplay() {
         const stats = this.pipelineStats;
+        
+        console.log('🎯 updatePipelineDisplay called with stats:', stats);
+        
+        if (!stats) {
+            console.error('❌ No pipeline stats available for display');
+            return;
+        }
         
         // Update LEADS
         document.getElementById('leads-count').textContent = stats.leads.count;
@@ -1364,9 +1377,7 @@ class DashboardPage {
             const currentYear = new Date().getFullYear();
             
             // Fetch quotes data
-            const quotes = await apiClient.request('/api/quotes', {
-                method: 'GET'
-            });
+            const quotes = await apiClient.getRecords('quotes', {});
             
             // Filter quotes for current year
             const currentYearQuotes = quotes.filter(q => {

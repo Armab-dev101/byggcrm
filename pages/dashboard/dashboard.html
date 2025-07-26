@@ -156,16 +156,40 @@
                     <div class="divider"></div>
 
                     <!-- Recent Activity Section -->
-                    <div class="flex gap-16 align-items-center mb-16" style="justify-content: space-between;">
-                        <h2 class="fs-1-3">Recent Activity</h2>
-                        <div class="flex gap-8">
-                            <button class="filter-btn active" data-filter="all">All</button>
-                            <button class="filter-btn" data-filter="clients">
-                                <i class="fas fa-users"></i> Clients
-                            </button>
-                            <button class="filter-btn" data-filter="quotes">
-                                <i class="fas fa-file-invoice"></i> Quotes
-                            </button>
+                    <div class="mb-32">
+                        <div class="flex gap-16 align-items-center mb-16" style="justify-content: space-between;">
+                            <h2 class="fs-1-3">Recent Activity</h2>
+                        </div>
+                        
+                        <!-- Activity Filters -->
+                        <div class="activity-filters mb-24">
+                            <!-- Activity Type Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Type:</label>
+                                <div class="filter-buttons">
+                                    <button class="filter-btn activity-type-filter active" data-filter="all">All Activities</button>
+                                    <button class="filter-btn activity-type-filter" data-filter="clients">
+                                        <i class="fas fa-users"></i> Clients
+                                    </button>
+                                    <button class="filter-btn activity-type-filter" data-filter="quotes">
+                                        <i class="fas fa-file-invoice"></i> Quotes
+                                    </button>
+                                    <button class="filter-btn activity-type-filter" data-filter="comments">
+                                        <i class="fas fa-comment"></i> Comments
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Time Period Filter -->
+                            <div class="filter-group">
+                                <label class="filter-label">Period:</label>
+                                <div class="filter-buttons">
+                                    <button class="filter-btn time-filter active" data-filter="all">All Time</button>
+                                    <button class="filter-btn time-filter" data-filter="today">Today</button>
+                                    <button class="filter-btn time-filter" data-filter="week">This Week</button>
+                                    <button class="filter-btn time-filter" data-filter="month">This Month</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     

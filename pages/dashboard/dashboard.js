@@ -17,6 +17,7 @@ class DashboardPage {
         
         this.recentActivity = [];
         this.activityFilter = 'all';
+        this.timeFilter = 'all';  // New: Time period filtering
         this.revenueChart = null;
         
         // Legend state for revenue graph
@@ -100,76 +101,158 @@ class DashboardPage {
         document.getElementById('stat-completed').textContent = this.stats.completedProjects;
     }
     
+    /**
+     * Fetch recent activity using admin activity endpoint
+     * Same data source as admin dashboard for consistency
+     */
     async fetchRecentActivity() {
         try {
-            // Fetch recent clients
-            const clients = await window.apiClient.getRecords('clients', {
-                sort: '-updated',
-                perPage: 10,
-                filter: 'archived != true'
-            });
+            console.log('📱 Dashboard: Loading recent activity...');
             
-            // Fetch recent quotes
-            const quotes = await window.apiClient.getRecords('quotes', {
-                sort: '-updated',
-                perPage: 20,
-                expand: 'client'
-            });
+            // Use admin activity endpoint for rich, pre-processed activity data
+            const response = await window.apiClient.get('/api/admin/activity');
             
-            // Combine and format activities
-            this.recentActivity = this.formatActivities(clients.items || [], quotes.items || []);
+            // Validate API response structure
+            if (!response || typeof response !== 'object') {
+                throw new Error('Invalid API response: Expected object but got ' + typeof response);
+            }
+            
+            console.log('📊 Dashboard: API Response received:', response);
+            
+            // Transform activities if we get the new format
+            if (response.activities && Array.isArray(response.activities)) {
+                console.log(`✨ Dashboard: Processing ${response.activities.length} pre-processed activities`);
+                
+                // Transform activities to dashboard format with same logic as admin
+                this.recentActivity = response.activities.map(activity => {
+                    return {
+                        ...activity,
+                        // Extract company name (API structure uses company.name)
+                        company: activity.company?.name || activity.company?.company_name || activity.company || 'Unknown Company',
+                        
+                        // Extract user from actor field (actual API structure)
+                        user: (() => {
+                            // API uses 'actor' field for user data
+                            if (activity.actor && typeof activity.actor === 'object') {
+                                return activity.actor.name || activity.actor.email || activity.actor.username || 'Unknown User';
+                            }
+                            // Fallback to other possible user fields
+                            const userField = activity.author || activity.created_by || activity.user || activity.performer;
+                            if (typeof userField === 'object' && userField) {
+                                return userField.name || userField.email || userField.username || 'Unknown User';
+                            }
+                            return userField || 'System';
+                        })(),
+                        
+                        // Ensure value is a string (often contains quote amounts)
+                        value: typeof activity.value === 'object'
+                            ? (activity.value?.amount ? `${activity.value.amount} ${activity.value.currency || 'NOK'}` : null)
+                            : activity.value,
+                            
+                        // Extract timestamp (API uses 'timestamp' field)
+                        time: activity.timestamp || activity.time || activity.created || new Date().toISOString(),
+                        
+                        // Ensure all required fields exist
+                        type: activity.type || 'unknown',
+                        title: activity.title || 'Activity',
+                        targetId: activity.targetId || activity.target?.id || activity.target_id || 'unknown',
+                        targetType: activity.targetType || activity.target?.type || activity.target_type || 'unknown',
+                        companyId: activity.companyId || activity.company?.id || 'unknown'
+                    };
+                });
+                
+                // Sort by time (newest first) and limit to 20 for dashboard
+                this.recentActivity.sort((a, b) => new Date(b.time) - new Date(a.time));
+                this.recentActivity = this.recentActivity.slice(0, 20);
+                
+                console.log(`📊 Dashboard: Processed ${this.recentActivity.length} activities`);
+                
+            } else {
+                // Fallback to old format processing if needed
+                console.log('📦 Dashboard: Using fallback format processing');
+                this.recentActivity = [];
+            }
+            
         } catch (error) {
-            console.error('Failed to fetch recent activity:', error);
+            console.error('❌ Dashboard: Failed to fetch recent activity:', error);
+            
+            // Set empty array to prevent errors
+            this.recentActivity = [];
+            
+            // Could show error state here if needed
+            console.error('❌ Dashboard: Error details:', {
+                message: error.message,
+                stack: error.stack,
+                apiEndpoint: '/api/admin/activity'
+            });
         }
     }
     
-    formatActivities(clients, quotes) {
-        const activities = [];
+    /**
+     * Get activity icon based on activity type
+     * Same icons as admin dashboard for consistency
+     */
+    getActivityIcon(type) {
+        const iconMap = {
+            'new-client': 'fa-user-plus',
+            'new-quote': 'fa-file-invoice',
+            'quote-sent': 'fa-paper-plane',
+            'quote-viewed': 'fa-eye',
+            'quote-accepted': 'fa-check-circle',
+            'quote-rejected': 'fa-times-circle',
+            'quote-expired': 'fa-clock',
+            'new-comment': 'fa-comment',
+            'comment-added': 'fa-comment'
+        };
         
-        // Add client activities
-        clients.forEach(client => {
-            activities.push({
-                id: `client_${client.id}`,
-                type: 'client',
-                icon: 'fa-user-plus',
-                title: `Client: ${client.name}`,
-                time: Utils.getTimeAgo(client.created),
-                timestamp: client.created,
-                recordId: client.id
-            });
+        return iconMap[type] || 'fa-circle';
+    }
+    
+    /**
+     * Format time display for activities
+     * Shows relative time with absolute time in tooltip
+     */
+    formatTimeAgo(dateString) {
+        const date = new Date(dateString);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / (1000 * 60));
+        const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins} min ago`;
+        if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`;
+        if (diffDays < 7) return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
+        
+        return date.toLocaleDateString('no-NO', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
         });
-        
-        // Add quote activities
-        quotes.forEach(quote => {
-            const clientName = quote.expand?.client?.name || 'Unknown Client';
-            let icon = 'fa-file-invoice';
-            let title = `Quote: ${quote.title || quote.name || `#${quote.id}`}`;
-            
-            if (quote.status?.toLowerCase() === 'sent') {
-                icon = 'fa-paper-plane';
-                title = `Quote sent: ${quote.title || quote.name}`;
-            } else if (quote.status?.toLowerCase() === 'accepted') {
-                icon = 'fa-check-circle';
-                title = `Quote accepted: ${quote.title || quote.name}`;
-            }
-            
-            activities.push({
-                id: `quote_${quote.id}`,
-                type: 'quote',
-                icon: icon,
-                title: title,
-                subtitle: clientName,
-                time: Utils.getTimeAgo(quote.updated || quote.created),
-                timestamp: quote.updated || quote.created,
-                recordId: quote.id,
-                status: quote.status
-            });
+    }
+    
+    /**
+     * Format time portion of a date for tooltips
+     */
+    formatTime(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleTimeString('no-NO', {
+            hour: '2-digit',
+            minute: '2-digit'
         });
-        
-        // Sort by timestamp
-        activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-        
-        return activities.slice(0, 10);
+    }
+    
+    /**
+     * Format full date for tooltips
+     */
+    formatDate(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('no-NO', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
     }
     
     async fetchRevenueData() {
@@ -290,8 +373,34 @@ class DashboardPage {
         });
     }
     
+    /**
+     * Initialize event listeners for activity filtering
+     * Supports both activity type and time period filtering
+     */
     initializeEventListeners() {
-        // Activity filter buttons
+        // Activity type filter buttons
+        document.querySelectorAll('.activity-type-filter').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.activity-type-filter').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                this.activityFilter = e.target.dataset.filter;
+                console.log('🔍 Dashboard: Activity filter changed to:', this.activityFilter);
+                this.renderActivityList();
+            });
+        });
+        
+        // Time period filter buttons
+        document.querySelectorAll('.time-filter').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.time-filter').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                this.timeFilter = e.target.dataset.filter;
+                console.log('🕒 Dashboard: Time filter changed to:', this.timeFilter);
+                this.renderActivityList();
+            });
+        });
+        
+        // Legacy filter buttons (fallback)
         document.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -302,51 +411,118 @@ class DashboardPage {
         });
     }
     
+    /**
+     * Render activity list with enhanced styling matching admin dashboard
+     */
     renderActivityList() {
         const activityList = document.getElementById('activity-list');
         const filteredActivities = this.filterActivities();
         
         if (filteredActivities.length === 0) {
             activityList.innerHTML = `
-                <div class="empty-state">
+                <div class="empty-activity">
                     <i class="fas fa-clock"></i>
-                    <p class="fs-0-9 text-gray">No recent activity</p>
+                    <h3>No Recent Activity</h3>
+                    <p>No activities found matching the selected filters.</p>
                 </div>
             `;
             return;
         }
         
+        // Enhanced activity rendering with same structure as admin
         activityList.innerHTML = filteredActivities.map(activity => `
-            <div class="activity-item" onclick="window.dashboardPage.navigateToActivity('${activity.type}', '${activity.recordId}')">
+            <div class="activity-item" onclick="window.dashboardPage.navigateToActivity('${activity.targetType}', '${activity.targetId}')">
                 <div class="activity-icon ${activity.type}">
-                    <i class="fas ${activity.icon}"></i>
+                    <i class="fas ${this.getActivityIcon(activity.type)}"></i>
                 </div>
                 <div class="activity-content">
-                    <div class="activity-title">${activity.title}</div>
-                    ${activity.subtitle ? `<div class="text-gray fs-0-8">${activity.subtitle}</div>` : ''}
+                    <div class="activity-title">${this.escapeHtml(activity.title)}</div>
+                    <div class="activity-details">
+                        <span class="activity-company">${this.escapeHtml(activity.company)}</span>
+                        <span class="activity-user">by ${this.escapeHtml(activity.user)}</span>
+                        ${activity.value ? `<span class="activity-value">${this.escapeHtml(activity.value)}</span>` : ''}
+                    </div>
+                    <div class="activity-time" title="${this.formatDate(activity.time)} at ${this.formatTime(activity.time)}">
+                        ${this.formatTimeAgo(activity.time)}
+                    </div>
                 </div>
-                <div class="activity-time">${activity.time}</div>
             </div>
         `).join('');
     }
     
-    filterActivities() {
-        if (this.activityFilter === 'all') {
-            return this.recentActivity;
-        }
-        
-        return this.recentActivity.filter(activity => {
-            if (this.activityFilter === 'clients' && activity.type === 'client') return true;
-            if (this.activityFilter === 'quotes' && activity.type === 'quote') return true;
-            return false;
-        });
+    /**
+     * Escape HTML to prevent XSS
+     */
+    escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
     }
     
-    navigateToActivity(type, recordId) {
-        if (type === 'client') {
-                            window.location.href = `/client-detail?id=${recordId}`;
-        } else if (type === 'quote') {
-            window.location.href = `/quote-detail/?id=${recordId}`;
+    /**
+     * Advanced activity filtering with multiple criteria
+     * Same logic as admin dashboard but simplified for dashboard use
+     */
+    filterActivities() {
+        let filtered = [...this.recentActivity];
+        
+        // 1. Filter by activity type
+        if (this.activityFilter !== 'all') {
+            const filterMap = {
+                'clients': ['new-client'],
+                'quotes': ['new-quote', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
+                'comments': ['new-comment', 'comment-added']
+            };
+            
+            const allowedTypes = filterMap[this.activityFilter] || [];
+            filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
+        }
+        
+        // 2. Filter by time period - new in dashboard
+        if (this.timeFilter !== 'all') {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            filtered = filtered.filter(activity => {
+                const activityDate = new Date(activity.time);
+                
+                switch (this.timeFilter) {
+                    case 'today':
+                        return activityDate >= today;
+                    case 'week':
+                        const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                        return activityDate >= weekAgo;
+                    case 'month':
+                        const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                        return activityDate >= monthAgo;
+                    default:
+                        return true;
+                }
+            });
+        }
+        
+        console.log(`📊 Dashboard: Filtered activities: ${filtered.length}/${this.recentActivity.length}`, {
+            typeFilter: this.activityFilter,
+            timeFilter: this.timeFilter
+        });
+        
+        return filtered;
+    }
+    
+    /**
+     * Navigate to activity target (client or quote)
+     * Handles both old and new activity data structures
+     */
+    navigateToActivity(targetType, targetId) {
+        console.log('🔗 Dashboard: Navigating to activity:', targetType, targetId);
+        
+        if (targetType === 'client') {
+            window.location.href = `/client-detail/${targetId}/`;
+        } else if (targetType === 'quote') {
+            window.location.href = `/quote-detail/${targetId}/`;
+        } else {
+            console.warn('⚠️ Dashboard: Unknown target type:', targetType);
         }
     }
     

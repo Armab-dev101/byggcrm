@@ -533,7 +533,7 @@ class AdminDashboard {
                 // Quote created
                 activities.push({
                     type: 'new-quote',
-                    title: `Quote ${quote.quote_number} created for "${quote.expand?.client?.name}"`,
+                    title: `Quote "${quote.title || quote.quote_number}" created for "${quote.expand?.client?.name}"`,
                     company: quote.expand?.company?.name || 'Unknown Company',
                     companyId: quote.company,
                     user: quote.expand?.created_by?.name || 'Unknown User',
@@ -547,7 +547,7 @@ class AdminDashboard {
                 if (quote.email_sent && quote.email_sent_at) {
                     activities.push({
                         type: 'quote-sent',
-                        title: `Quote ${quote.quote_number} sent to client`,
+                        title: `Quote "${quote.title || quote.quote_number}" sent to client`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: quote.expand?.created_by?.name || 'Unknown User',
@@ -562,7 +562,7 @@ class AdminDashboard {
                 if (quote.email_opened && quote.email_opened_at) {
                     activities.push({
                         type: 'quote-viewed',
-                        title: `Quote ${quote.quote_number} viewed by client`,
+                        title: `Quote "${quote.title || quote.quote_number}" viewed by client`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: quote.expand?.client?.name || 'Client',
@@ -577,7 +577,7 @@ class AdminDashboard {
                 if (quote.status === 'accepted') {
                     activities.push({
                         type: 'quote-accepted',
-                        title: `Quote ${quote.quote_number} accepted by client`,
+                        title: `Quote "${quote.title || quote.quote_number}" accepted by client`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: quote.expand?.client?.name || 'Client',
@@ -592,7 +592,7 @@ class AdminDashboard {
                 if (quote.status === 'rejected') {
                     activities.push({
                         type: 'quote-rejected',
-                        title: `Quote ${quote.quote_number} rejected by client`,
+                        title: `Quote "${quote.title || quote.quote_number}" rejected by client`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: quote.expand?.client?.name || 'Client',
@@ -607,7 +607,7 @@ class AdminDashboard {
                 if (quote.expiry_date && new Date(quote.expiry_date) < new Date() && quote.status === 'sent') {
                     activities.push({
                         type: 'quote-expired',
-                        title: `Quote ${quote.quote_number} expired`,
+                        title: `Quote "${quote.title || quote.quote_number}" expired`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: 'System',
@@ -646,7 +646,7 @@ class AdminDashboard {
                 
                 this.activities.push({
                     type: 'quote-signed',
-                    title: `Quote ${relatedQuote?.quote_number || signature.quote_id} digitally signed!`,
+                    title: `Quote "${relatedQuote?.title || relatedQuote?.quote_number || signature.quote_id}" digitally signed!`,
                     company: relatedQuote?.expand?.company?.name || 'Unknown Company',
                     companyId: relatedQuote?.company || 'unknown',
                     user: signature.signer_name || 'Client',
@@ -1281,7 +1281,7 @@ class AdminDashboard {
                     
                     activities.push({
                         type: 'new-quote',
-                        title: `Quote ${quote.quote_number} created for "${quote.expand?.client?.name}"`,
+                        title: `Quote "${quote.title || quote.quote_number}" created for "${quote.expand?.client?.name}"`,
                         company: quote.expand?.company?.name || 'Unknown Company',
                         companyId: quote.company,
                         user: quote.expand?.created_by?.name || 'Unknown User',
@@ -1294,7 +1294,7 @@ class AdminDashboard {
                     if (quote.email_sent && quote.email_sent_at) {
                         activities.push({
                             type: 'quote-sent',
-                            title: `Quote ${quote.quote_number} sent to client`,
+                            title: `Quote "${quote.title || quote.quote_number}" sent to client`,
                             company: quote.expand?.company?.name || 'Unknown Company',
                             companyId: quote.company,
                             user: quote.expand?.created_by?.name || 'Unknown User',
@@ -1308,7 +1308,7 @@ class AdminDashboard {
                     if (quote.status === 'accepted') {
                         activities.push({
                             type: 'quote-accepted',
-                            title: `Quote ${quote.quote_number} accepted by client`,
+                            title: `Quote "${quote.title || quote.quote_number}" accepted by client`,
                             company: quote.expand?.company?.name || 'Unknown Company',
                             companyId: quote.company,
                             user: quote.expand?.client?.name || 'Client',

@@ -483,16 +483,28 @@ class AdminDashboard {
                 
                 console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
                 
-                // Log user data structure for debugging
-                const userSample = response.activities.find(a => a.user);
-                if (userSample) {
-                    console.log('👤 User data structure sample:', {
-                        original: userSample.user,
-                        transformed: typeof userSample.user === 'object' 
-                            ? (userSample.user?.name || userSample.user?.email || userSample.user?.username || 'Unknown User')
-                            : userSample.user
+                // Enhanced debugging for user data
+                console.log('🔍 Debugging user data in activities...');
+                
+                // Sample all different user field variations in first 10 activities
+                response.activities.slice(0, 10).forEach((activity, index) => {
+                    console.log(`Activity ${index}:`, {
+                        type: activity.type,
+                        title: activity.title?.substring(0, 30) + '...',
+                        user: activity.user,
+                        author: activity.author,
+                        created_by: activity.created_by,
+                        performer: activity.performer,
+                        userType: typeof activity.user,
+                        hasUserData: !!(activity.user || activity.author || activity.created_by || activity.performer)
                     });
-                }
+                });
+                
+                // Count activities with no user data
+                const activitiesWithoutUser = response.activities.filter(a => 
+                    !a.user && !a.author && !a.created_by && !a.performer
+                );
+                console.log(`⚠️  Activities without user data: ${activitiesWithoutUser.length}/${response.activities.length}`);
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

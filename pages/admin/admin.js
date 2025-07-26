@@ -9,7 +9,15 @@ class AdminDashboard {
         this.companies = [];
         this.stats = {};
         this.activities = [];
-        this.activityFilter = 'all';
+        
+        // Phase 2: Advanced Filtering Properties
+        this.activityFilter = 'all';        // Type filter: all, clients, quotes, comments
+        this.timeFilter = 'all';            // Time filter: all, today, week, month
+        this.companyFilter = 'all';         // Company filter: all or company ID
+        this.userFilter = 'all';            // User filter: all or user name
+        this.isCompactView = false;         // Toggle between compact/detailed view
+        
+        // Legacy properties for backward compatibility
         this.selectedCompany = 'all'; // 'all' or company ID
         this.selectedCompanyData = null;
         this.csms = []; // Added for CSM management
@@ -97,6 +105,46 @@ class AdminDashboard {
             activityFilter.addEventListener('change', (e) => {
                 this.activityFilter = e.target.value;
                 this.filterActivities();
+            });
+        }
+        
+        // Phase 2: Advanced Filter Event Listeners
+        
+        // Time period filter - filters activities by date range
+        const timeFilter = document.getElementById('time-filter');
+        if (timeFilter) {
+            timeFilter.addEventListener('change', (e) => {
+                this.timeFilter = e.target.value;
+                console.log('🕒 Time filter changed to:', this.timeFilter);
+                this.filterActivities();
+            });
+        }
+        
+        // Company filter - filters activities by specific company
+        const companyFilter = document.getElementById('company-filter');
+        if (companyFilter) {
+            companyFilter.addEventListener('change', (e) => {
+                this.companyFilter = e.target.value;
+                console.log('🏢 Company filter changed to:', this.companyFilter);
+                this.filterActivities();
+            });
+        }
+        
+        // User filter - filters activities by user who performed the action
+        const userFilter = document.getElementById('user-filter');
+        if (userFilter) {
+            userFilter.addEventListener('change', (e) => {
+                this.userFilter = e.target.value;
+                console.log('👤 User filter changed to:', this.userFilter);
+                this.filterActivities();
+            });
+        }
+        
+        // View toggle - switches between compact and detailed view
+        const viewToggle = document.getElementById('view-toggle');
+        if (viewToggle) {
+            viewToggle.addEventListener('click', () => {
+                this.toggleCompactView();
             });
         }
         
@@ -593,6 +641,72 @@ class AdminDashboard {
         `).join('');
     }
     
+    /**
+     * Phase 2: Populate filter dropdowns with data from activities
+     * This extracts unique companies and users from current activities
+     * and populates the respective filter dropdowns
+     */
+    populateFilterDropdowns() {
+        // Extract unique companies from activities
+        const companies = new Set();
+        const users = new Set();
+        
+        this.activities.forEach(activity => {
+            if (activity.company && activity.company !== 'Unknown Company') {
+                companies.add(activity.company);
+            }
+            if (activity.user && activity.user !== 'Unknown User' && activity.user !== 'System') {
+                users.add(activity.user);
+            }
+        });
+        
+        // Populate company filter dropdown
+        const companyFilter = document.getElementById('company-filter');
+        if (companyFilter) {
+            // Keep the "All Companies" option and add companies
+            const currentValue = companyFilter.value;
+            companyFilter.innerHTML = '<option value="all">All Companies</option>';
+            
+            Array.from(companies).sort().forEach(company => {
+                const option = document.createElement('option');
+                option.value = company;
+                option.textContent = company;
+                companyFilter.appendChild(option);
+            });
+            
+            // Restore previous selection if still valid
+            if (currentValue && Array.from(companyFilter.options).some(opt => opt.value === currentValue)) {
+                companyFilter.value = currentValue;
+            }
+        }
+        
+        // Populate user filter dropdown  
+        const userFilter = document.getElementById('user-filter');
+        if (userFilter) {
+            // Keep the "All Users" option and add users
+            const currentValue = userFilter.value;
+            userFilter.innerHTML = '<option value="all">All Users</option>';
+            
+            Array.from(users).sort().forEach(user => {
+                const option = document.createElement('option');
+                option.value = user;
+                option.textContent = user;
+                userFilter.appendChild(option);
+            });
+            
+            // Restore previous selection if still valid
+            if (currentValue && Array.from(userFilter.options).some(opt => opt.value === currentValue)) {
+                userFilter.value = currentValue;
+            }
+        }
+        
+        console.log(`🔍 Filter dropdowns populated: ${companies.size} companies, ${users.size} users`);
+    }
+    
+    /**
+     * Phase 2: Enhanced activity rendering with loading states
+     * Shows activities in either compact or detailed view based on user preference
+     */
     renderActivity() {
         console.log('📱 Rendering activity feed...');
         
@@ -612,6 +726,7 @@ class AdminDashboard {
             return;
         }
         
+        // Phase 2: Enhanced activity items with better time display
         container.innerHTML = filteredActivities.map(activity => `
             <div class="activity-item" onclick="AdminDashboard.viewActivity('${activity.targetType}', '${activity.targetId}')">
                 <div class="activity-icon ${activity.type}">
@@ -624,42 +739,147 @@ class AdminDashboard {
                         <span class="activity-user">by ${this.escapeHtml(activity.user)}</span>
                         ${activity.value ? `<span class="activity-value">${this.escapeHtml(activity.value)}</span>` : ''}
                     </div>
-                    <div class="activity-time">${this.formatTimeAgo(activity.time)}</div>
+                    <div class="activity-time" title="${this.formatDate(activity.time, 'full')} at ${this.formatTime(activity.time)}">
+                        ${this.formatTimeAgo(activity.time)}
+                    </div>
                 </div>
             </div>
         `).join('');
+        
+        // Phase 2: Populate filter dropdowns after rendering
+        this.populateFilterDropdowns();
     }
     
+    /**
+     * Phase 2: Advanced Activity Filtering
+     * Filters activities based on multiple criteria:
+     * - Activity type (clients, quotes, comments)
+     * - Time period (today, week, month, all)
+     * - Company (specific company or all)
+     * - User (who performed the action)
+     */
     getFilteredActivities() {
-        if (this.activityFilter === 'all') {
-            return this.activities;
+        let filtered = [...this.activities];
+        
+        // 1. Filter by activity type (existing functionality)
+        if (this.activityFilter !== 'all') {
+            const filterMap = {
+                'clients': ['new-client'],
+                'quotes': ['new-quote', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
+                'comments': ['new-comment']
+            };
+            
+            const allowedTypes = filterMap[this.activityFilter] || [];
+            filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
         }
         
-        const filterMap = {
-            'clients': ['new-client'],
-            'quotes': ['new-quote', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
-            'comments': ['new-comment']
-        };
+        // 2. Filter by time period - new in Phase 2
+        if (this.timeFilter !== 'all') {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            filtered = filtered.filter(activity => {
+                const activityDate = new Date(activity.time);
+                
+                switch (this.timeFilter) {
+                    case 'today':
+                        return activityDate >= today;
+                    case 'week':
+                        const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+                        return activityDate >= weekAgo;
+                    case 'month':
+                        const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+                        return activityDate >= monthAgo;
+                    default:
+                        return true;
+                }
+            });
+        }
         
-        const allowedTypes = filterMap[this.activityFilter] || [];
-        return this.activities.filter(activity => allowedTypes.includes(activity.type));
+        // 3. Filter by company - new in Phase 2
+        if (this.companyFilter !== 'all') {
+            filtered = filtered.filter(activity => activity.companyId === this.companyFilter);
+        }
+        
+        // 4. Filter by user - new in Phase 2  
+        if (this.userFilter !== 'all') {
+            filtered = filtered.filter(activity => 
+                activity.user.toLowerCase().includes(this.userFilter.toLowerCase())
+            );
+        }
+        
+        console.log(`📊 Filtered activities: ${filtered.length}/${this.activities.length}`, {
+            typeFilter: this.activityFilter,
+            timeFilter: this.timeFilter,
+            companyFilter: this.companyFilter,
+            userFilter: this.userFilter
+        });
+        
+        return filtered;
     }
     
     filterActivities() {
         this.renderActivity();
     }
     
+    /**
+     * Phase 2: Toggle between compact and detailed view
+     * Compact view shows smaller icons, less padding, and condensed information
+     * Detailed view shows full-size elements with more spacing
+     */
+    toggleCompactView() {
+        this.isCompactView = !this.isCompactView;
+        
+        const activityFeed = document.getElementById('activity-feed');
+        const viewToggle = document.getElementById('view-toggle');
+        
+        if (activityFeed) {
+            // Toggle compact CSS class on activity feed
+            if (this.isCompactView) {
+                activityFeed.classList.add('compact');
+            } else {
+                activityFeed.classList.remove('compact');
+            }
+        }
+        
+        if (viewToggle) {
+            // Update button icon to reflect current view
+            const icon = viewToggle.querySelector('i');
+            if (icon) {
+                if (this.isCompactView) {
+                    icon.className = 'fas fa-th-large'; // Detailed view icon when in compact mode
+                    viewToggle.title = 'Switch to Detailed View';
+                } else {
+                    icon.className = 'fas fa-list'; // Compact view icon when in detailed mode
+                    viewToggle.title = 'Switch to Compact View';
+                }
+            }
+        }
+        
+        console.log(`👁️ View toggled to: ${this.isCompactView ? 'compact' : 'detailed'}`);
+    }
+    
+    /**
+     * Phase 2: Enhanced refresh with loading states
+     * Shows loading spinner on both button and activity feed
+     */
     async refreshActivity() {
         console.log('🔄 Refreshing activity feed...');
         
         const refreshBtn = document.getElementById('refresh-activity');
+        const activityFeed = document.getElementById('activity-feed');
         const originalContent = refreshBtn?.innerHTML;
         
         try {
-            // Show loading state
+            // Show loading state on button
             if (refreshBtn) {
                 refreshBtn.disabled = true;
                 refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            }
+            
+            // Show loading state on activity feed
+            if (activityFeed) {
+                activityFeed.classList.add('loading');
             }
             
             // Reload activity data
@@ -669,11 +889,27 @@ class AdminDashboard {
             
         } catch (error) {
             console.error('❌ Error refreshing activity:', error);
+            
+            // Show error message in activity feed
+            if (activityFeed) {
+                activityFeed.innerHTML = `
+                    <div class="empty-activity">
+                        <i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i>
+                        <h3>Error Loading Activities</h3>
+                        <p>Failed to load recent activities. Please try again.</p>
+                    </div>
+                `;
+            }
         } finally {
-            // Restore button
+            // Restore button state
             if (refreshBtn && originalContent) {
                 refreshBtn.disabled = false;
                 refreshBtn.innerHTML = originalContent;
+            }
+            
+            // Remove loading state from activity feed
+            if (activityFeed) {
+                activityFeed.classList.remove('loading');
             }
         }
     }
@@ -1028,6 +1264,18 @@ class AdminDashboard {
             year: 'numeric',
             month: 'long',
             day: 'numeric'
+        });
+    }
+    
+    /**
+     * Phase 2: Format time portion of a date
+     * Used in activity tooltips to show exact time
+     */
+    formatTime(dateString) {
+        const date = new Date(dateString);
+        return date.toLocaleTimeString('no-NO', {
+            hour: '2-digit',
+            minute: '2-digit'
         });
     }
     

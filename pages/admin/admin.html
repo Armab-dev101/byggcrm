@@ -219,15 +219,55 @@
                                 Recent Activity
                             </h2>
                             <div class="activity-filters">
-                                <select class="form-control" id="activity-filter">
-                                    <option value="all">All Activities</option>
-                                    <option value="clients">Client Activities</option>
-                                    <option value="quotes">Quote Activities</option>
-                                    <option value="comments">Comments</option>
-                                </select>
-                                <button class="btn btn-light" id="refresh-activity">
-                                    <i class="fas fa-sync-alt"></i>
-                                </button>
+                                <!-- Activity Type Filter -->
+                                <div class="filter-group">
+                                    <label class="filter-label">Type:</label>
+                                    <select class="form-control" id="activity-filter">
+                                        <option value="all">All Activities</option>
+                                        <option value="clients">Client Activities</option>
+                                        <option value="quotes">Quote Activities</option>
+                                        <option value="comments">Comments</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Time Period Filter -->
+                                <div class="filter-group">
+                                    <label class="filter-label">Period:</label>
+                                    <select class="form-control" id="time-filter">
+                                        <option value="all">All Time</option>
+                                        <option value="today">Today</option>
+                                        <option value="week">This Week</option>
+                                        <option value="month">This Month</option>
+                                    </select>
+                                </div>
+                                
+                                <!-- Company Filter -->
+                                <div class="filter-group">
+                                    <label class="filter-label">Company:</label>
+                                    <select class="form-control" id="company-filter">
+                                        <option value="all">All Companies</option>
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                </div>
+                                
+                                <!-- User Filter -->
+                                <div class="filter-group">
+                                    <label class="filter-label">User:</label>
+                                    <select class="form-control" id="user-filter">
+                                        <option value="all">All Users</option>
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                </div>
+                                
+                                <!-- View Toggle and Actions -->
+                                <div class="filter-actions">
+                                    <button class="btn btn-light" id="view-toggle" title="Toggle Compact/Detailed View">
+                                        <i class="fas fa-list"></i>
+                                    </button>
+                                    <button class="btn btn-light" id="refresh-activity" title="Refresh Activity">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="activity-feed" id="activity-feed">

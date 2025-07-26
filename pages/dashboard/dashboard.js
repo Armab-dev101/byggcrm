@@ -638,14 +638,6 @@ class DashboardPage {
             });
         }
         
-        // Refresh activity button
-        const refreshBtn = document.getElementById('refresh-activity-btn');
-        if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => {
-                this.fetchRecentActivity();
-            });
-        }
-        
         // Legacy filter buttons (fallback)
         document.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -675,8 +667,8 @@ class DashboardPage {
                 'quotes': 'Quote Activities', 
                 'comments': 'Comments'
             };
-            badges.push(`
-                <span class="filter-badge" data-filter="type">
+                         badges.push(`
+                <span class="status-badge" data-filter="type">
                     <i class="fas fa-tag"></i>
                     ${typeLabels[this.activityFilter]}
                     <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('type')"></i>
@@ -691,8 +683,8 @@ class DashboardPage {
                 'week': 'This Week',
                 'month': 'This Month'
             };
-            badges.push(`
-                <span class="filter-badge" data-filter="time">
+                         badges.push(`
+                <span class="status-badge" data-filter="time">
                     <i class="fas fa-clock"></i>
                     ${timeLabels[this.timeFilter]}
                     <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('time')"></i>

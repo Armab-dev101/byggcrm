@@ -1069,8 +1069,8 @@ class AdminDashboard {
                 'quotes': 'Quote Activities', 
                 'comments': 'Comments'
             };
-            badges.push(`
-                <span class="filter-badge" data-filter="type">
+                         badges.push(`
+                <span class="status-badge" data-filter="type">
                     <i class="fas fa-tag"></i>
                     ${typeLabels[this.activityFilter]}
                     <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('type')"></i>
@@ -1085,8 +1085,8 @@ class AdminDashboard {
                 'week': 'This Week',
                 'month': 'This Month'
             };
-            badges.push(`
-                <span class="filter-badge" data-filter="time">
+                         badges.push(`
+                <span class="status-badge" data-filter="time">
                     <i class="fas fa-clock"></i>
                     ${timeLabels[this.timeFilter]}
                     <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('time')"></i>
@@ -1101,8 +1101,8 @@ class AdminDashboard {
             const selectedOption = companySelect?.querySelector(`option[value="${this.companyFilter}"]`);
             const companyName = selectedOption?.textContent || this.companyFilter;
             
-            badges.push(`
-                <span class="filter-badge" data-filter="company">
+                         badges.push(`
+                <span class="status-badge" data-filter="company">
                     <i class="fas fa-building"></i>
                     ${companyName}
                     <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('company')"></i>
@@ -1117,8 +1117,8 @@ class AdminDashboard {
             const selectedOption = userSelect?.querySelector(`option[value="${this.userFilter}"]`);
             const userName = selectedOption?.textContent || this.userFilter;
             
-            badges.push(`
-                <span class="filter-badge" data-filter="user">
+                         badges.push(`
+                <span class="status-badge" data-filter="user">
                     <i class="fas fa-user"></i>
                     ${userName}
                     <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('user')"></i>

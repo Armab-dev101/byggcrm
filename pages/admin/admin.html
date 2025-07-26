@@ -224,7 +224,7 @@
                         <div class="filter-card mb-12">
                             <div class="sidebar-header">
                                 <h4 class="sidebar-title">
-                                    <i class="fas fa-filter sidebar-icon"></i>
+                                    <i class="fas fa-search sidebar-icon"></i>
                                     Filter Activity
                                 </h4>
                             </div>
@@ -271,12 +271,6 @@
                                     <button class="btn btn-light hidden" id="clear-activity-filters-btn">
                                         <i class="fas fa-times"></i> Clear
                                     </button>
-                                    <button class="btn btn-light" id="view-toggle" title="Toggle Compact/Detailed View">
-                                        <i class="fas fa-list"></i> Toggle View
-                                    </button>
-                                    <button class="btn btn-light" id="refresh-activity" title="Refresh Activity">
-                                        <i class="fas fa-sync-alt"></i> Refresh
-                                    </button>
                                 </div>
                                 
                                 <!-- Active Filters Display -->
@@ -284,6 +278,16 @@
                                     <!-- Filter badges will be inserted here -->
                                 </div>
                             </div>
+                        </div>
+                        
+                        <!-- Additional Actions Bar (below filter card) -->
+                        <div class="mb-12" style="display: flex; justify-content: flex-end; gap: 8px;">
+                            <button class="btn btn-light" id="view-toggle" title="Toggle Compact/Detailed View">
+                                <i class="fas fa-list"></i> Toggle View
+                            </button>
+                            <button class="btn btn-light" id="refresh-activity" title="Refresh Activity">
+                                <i class="fas fa-sync-alt"></i> Refresh
+                            </button>
                         </div>
                     </div>
                         <div class="activity-feed" id="activity-feed">

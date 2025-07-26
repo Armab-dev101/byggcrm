@@ -121,6 +121,8 @@ class QuoteDetailPage {
             } else {
                 // New quote - generate quote number
                 await this.generateQuoteNumber();
+                // Update editing controls for new quotes (they should be editable)
+                this.updateEditingControls();
             }
             
             this.hideLoading();

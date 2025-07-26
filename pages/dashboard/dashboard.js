@@ -16,8 +16,12 @@ class DashboardPage {
         };
         
         this.recentActivity = [];
-        this.activityFilter = 'all';
-        this.timeFilter = 'all';  // New: Time period filtering
+        this.searchFilter = '';
+        this.activityFilter = '';
+        this.timeFilter = '';
+        this.dateFromFilter = '';
+        this.dateToFilter = '';
+        this.hasActiveFilters = false;
         this.revenueChart = null;
         
         // Legend state for revenue graph
@@ -605,9 +609,20 @@ class DashboardPage {
     
     /**
      * Initialize event listeners for activity filtering
-     * Updated for new filter card design
+     * Complete filter system matching clients/quotes design
      */
     initializeEventListeners() {
+        // Search input
+        const searchInput = document.getElementById('activity-search-input');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                this.searchFilter = e.target.value.trim();
+                console.log('🔍 Dashboard: Search filter changed to:', this.searchFilter);
+                this.updateActiveFilters();
+                this.renderActivityList();
+            });
+        }
+        
         // Activity type filter dropdown
         const activityTypeFilter = document.getElementById('activity-type-filter');
         if (activityTypeFilter) {
@@ -630,8 +645,30 @@ class DashboardPage {
             });
         }
         
+        // Date from filter
+        const dateFromFilter = document.getElementById('date-from-filter');
+        if (dateFromFilter) {
+            dateFromFilter.addEventListener('change', (e) => {
+                this.dateFromFilter = e.target.value;
+                console.log('📅 Dashboard: Date from filter changed to:', this.dateFromFilter);
+                this.updateActiveFilters();
+                this.renderActivityList();
+            });
+        }
+        
+        // Date to filter
+        const dateToFilter = document.getElementById('date-to-filter');
+        if (dateToFilter) {
+            dateToFilter.addEventListener('change', (e) => {
+                this.dateToFilter = e.target.value;
+                console.log('📅 Dashboard: Date to filter changed to:', this.dateToFilter);
+                this.updateActiveFilters();
+                this.renderActivityList();
+            });
+        }
+        
         // Clear filters button
-        const clearFiltersBtn = document.getElementById('clear-activity-filters-btn');
+        const clearFiltersBtn = document.getElementById('clear-filters-btn');
         if (clearFiltersBtn) {
             clearFiltersBtn.addEventListener('click', () => {
                 this.clearAllFilters();
@@ -649,25 +686,37 @@ class DashboardPage {
         });
     }
     
-    /**
+        /**
      * Update active filters display
+     * Complete implementation matching clients/quotes design
      */
     updateActiveFilters() {
-        const activeFiltersContainer = document.getElementById('active-activity-filters');
-        const clearBtn = document.getElementById('clear-activity-filters-btn');
+        const activeFiltersContainer = document.getElementById('active-filters');
+        const clearBtn = document.getElementById('clear-filters-btn');
         
         if (!activeFiltersContainer) return;
         
         let badges = [];
         
+        // Search badge
+        if (this.searchFilter) {
+            badges.push(`
+                <span class="status-badge" data-filter="search">
+                    <i class="fas fa-search"></i>
+                    Search: "${this.searchFilter}"
+                    <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('search')"></i>
+                </span>
+            `);
+        }
+        
         // Activity type badge
-        if (this.activityFilter !== 'all') {
+        if (this.activityFilter) {
             const typeLabels = {
                 'clients': 'Client Activities',
                 'quotes': 'Quote Activities', 
                 'comments': 'Comments'
             };
-                         badges.push(`
+            badges.push(`
                 <span class="status-badge" data-filter="type">
                     <i class="fas fa-tag"></i>
                     ${typeLabels[this.activityFilter]}
@@ -677,13 +726,13 @@ class DashboardPage {
         }
         
         // Time period badge
-        if (this.timeFilter !== 'all') {
+        if (this.timeFilter) {
             const timeLabels = {
                 'today': 'Today',
                 'week': 'This Week',
                 'month': 'This Month'
             };
-                         badges.push(`
+            badges.push(`
                 <span class="status-badge" data-filter="time">
                     <i class="fas fa-clock"></i>
                     ${timeLabels[this.timeFilter]}
@@ -692,11 +741,34 @@ class DashboardPage {
             `);
         }
         
+        // Date range badge
+        if (this.dateFromFilter || this.dateToFilter) {
+            let dateText = 'Date Range';
+            if (this.dateFromFilter && this.dateToFilter) {
+                dateText = `${this.dateFromFilter} to ${this.dateToFilter}`;
+            } else if (this.dateFromFilter) {
+                dateText = `From ${this.dateFromFilter}`;
+            } else if (this.dateToFilter) {
+                dateText = `Until ${this.dateToFilter}`;
+            }
+            
+            badges.push(`
+                <span class="status-badge" data-filter="date">
+                    <i class="fas fa-calendar"></i>
+                    ${dateText}
+                    <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('date')"></i>
+                </span>
+            `);
+        }
+        
         activeFiltersContainer.innerHTML = badges.join('');
+        
+        // Update hasActiveFilters property
+        this.hasActiveFilters = badges.length > 0;
         
         // Show/hide clear button
         if (clearBtn) {
-            if (badges.length > 0) {
+            if (this.hasActiveFilters) {
                 clearBtn.classList.remove('hidden');
             } else {
                 clearBtn.classList.add('hidden');
@@ -706,16 +778,28 @@ class DashboardPage {
     
     /**
      * Clear specific filter
+     * Complete implementation for all filter types
      */
     clearFilter(filterType) {
-        if (filterType === 'type') {
-            this.activityFilter = 'all';
+        if (filterType === 'search') {
+            this.searchFilter = '';
+            const input = document.getElementById('activity-search-input');
+            if (input) input.value = '';
+        } else if (filterType === 'type') {
+            this.activityFilter = '';
             const select = document.getElementById('activity-type-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
         } else if (filterType === 'time') {
-            this.timeFilter = 'all';
+            this.timeFilter = '';
             const select = document.getElementById('time-period-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
+        } else if (filterType === 'date') {
+            this.dateFromFilter = '';
+            this.dateToFilter = '';
+            const fromInput = document.getElementById('date-from-filter');
+            const toInput = document.getElementById('date-to-filter');
+            if (fromInput) fromInput.value = '';
+            if (toInput) toInput.value = '';
         }
         
         this.updateActiveFilters();
@@ -724,16 +808,26 @@ class DashboardPage {
     
     /**
      * Clear all filters
+     * Complete implementation matching clients/quotes design
      */
     clearAllFilters() {
-        this.activityFilter = 'all';
-        this.timeFilter = 'all';
+        this.searchFilter = '';
+        this.activityFilter = '';
+        this.timeFilter = '';
+        this.dateFromFilter = '';
+        this.dateToFilter = '';
         
+        const searchInput = document.getElementById('activity-search-input');
         const typeSelect = document.getElementById('activity-type-filter');
         const timeSelect = document.getElementById('time-period-filter');
+        const fromInput = document.getElementById('date-from-filter');
+        const toInput = document.getElementById('date-to-filter');
         
-        if (typeSelect) typeSelect.value = 'all';
-        if (timeSelect) timeSelect.value = 'all';
+        if (searchInput) searchInput.value = '';
+        if (typeSelect) typeSelect.value = '';
+        if (timeSelect) timeSelect.value = '';
+        if (fromInput) fromInput.value = '';
+        if (toInput) toInput.value = '';
         
         this.updateActiveFilters();
         this.renderActivityList();
@@ -789,14 +883,27 @@ class DashboardPage {
     }
     
     /**
-     * Advanced activity filtering with multiple criteria
-     * Same logic as admin dashboard but simplified for dashboard use
+     * Complete activity filtering implementation
+     * Matching clients/quotes design with search and date filters
      */
     filterActivities() {
         let filtered = [...this.recentActivity];
         
-        // 1. Filter by activity type
-        if (this.activityFilter !== 'all') {
+        // 1. Filter by search text
+        if (this.searchFilter) {
+            filtered = filtered.filter(activity => {
+                const searchLower = this.searchFilter.toLowerCase();
+                return (
+                    activity.title?.toLowerCase().includes(searchLower) ||
+                    activity.company?.toLowerCase().includes(searchLower) ||
+                    activity.user?.toLowerCase().includes(searchLower) ||
+                    activity.type?.toLowerCase().includes(searchLower)
+                );
+            });
+        }
+        
+        // 2. Filter by activity type
+        if (this.activityFilter) {
             const filterMap = {
                 'clients': ['new-client', 'client-created'],
                 'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-signed', 'quote-rejected', 'quote-expired', 'signature-created'],
@@ -807,8 +914,8 @@ class DashboardPage {
             filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
         }
         
-        // 2. Filter by time period - new in dashboard
-        if (this.timeFilter !== 'all') {
+        // 3. Filter by time period
+        if (this.timeFilter) {
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             
@@ -830,9 +937,32 @@ class DashboardPage {
             });
         }
         
+        // 4. Filter by date range
+        if (this.dateFromFilter || this.dateToFilter) {
+            filtered = filtered.filter(activity => {
+                const activityDate = new Date(activity.time);
+                const activityDateOnly = new Date(activityDate.getFullYear(), activityDate.getMonth(), activityDate.getDate());
+                
+                if (this.dateFromFilter) {
+                    const fromDate = new Date(this.dateFromFilter);
+                    if (activityDateOnly < fromDate) return false;
+                }
+                
+                if (this.dateToFilter) {
+                    const toDate = new Date(this.dateToFilter);
+                    if (activityDateOnly > toDate) return false;
+                }
+                
+                return true;
+            });
+        }
+        
         console.log(`📊 Dashboard: Filtered activities: ${filtered.length}/${this.recentActivity.length}`, {
+            searchFilter: this.searchFilter,
             typeFilter: this.activityFilter,
-            timeFilter: this.timeFilter
+            timeFilter: this.timeFilter,
+            dateFromFilter: this.dateFromFilter,
+            dateToFilter: this.dateToFilter
         });
         
         return filtered;

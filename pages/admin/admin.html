@@ -233,48 +233,55 @@
                             <!-- Filter bar -->
                             <div class="filter-bar">
                                 <div class="filter-group">
+                                    <label class="fs-0-85">Search</label>
+                                    <input type="text" 
+                                           id="activity-search-input" 
+                                           placeholder="Search activities..." 
+                                           class="input">
+                                </div>
+                                <div class="filter-group">
                                     <label class="fs-0-85">Type</label>
                                     <select class="input" id="activity-filter">
-                                        <option value="all">All Activities</option>
+                                        <option value="">All Activities</option>
                                         <option value="clients">Client Activities</option>
                                         <option value="quotes">Quote Activities</option>
                                         <option value="comments">Comments</option>
                                     </select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="fs-0-85">Period</label>
-                                    <select class="input" id="time-filter">
-                                        <option value="all">All Time</option>
-                                        <option value="today">Today</option>
-                                        <option value="week">This Week</option>
-                                        <option value="month">This Month</option>
-                                    </select>
-                                </div>
-                                <div class="filter-group">
                                     <label class="fs-0-85">Company</label>
                                     <select class="input" id="company-filter">
-                                        <option value="all">All Companies</option>
+                                        <option value="">All Companies</option>
                                         <!-- Populated dynamically -->
                                     </select>
                                 </div>
                                 <div class="filter-group">
                                     <label class="fs-0-85">User</label>
                                     <select class="input" id="user-filter">
-                                        <option value="all">All Users</option>
+                                        <option value="">All Users</option>
                                         <!-- Populated dynamically -->
+                                    </select>
+                                </div>
+                                <div class="filter-group">
+                                    <label class="fs-0-85">Period</label>
+                                    <select class="input" id="time-filter">
+                                        <option value="">All Time</option>
+                                        <option value="today">Today</option>
+                                        <option value="week">This Week</option>
+                                        <option value="month">This Month</option>
                                     </select>
                                 </div>
                             </div>
                             
                             <div class="filter-actions">
                                 <div class="flex gap-8">
-                                    <button class="btn btn-light hidden" id="clear-activity-filters-btn">
+                                    <button class="btn btn-light hidden" id="clear-filters-btn">
                                         <i class="fas fa-times"></i> Clear
                                     </button>
                                 </div>
                                 
                                 <!-- Active Filters Display -->
-                                <div class="active-filters" id="active-activity-filters">
+                                <div class="active-filters" id="active-filters">
                                     <!-- Filter badges will be inserted here -->
                                 </div>
                             </div>

@@ -10,11 +10,13 @@ class AdminDashboard {
         this.stats = {};
         this.activities = [];
         
-        // Phase 2: Advanced Filtering Properties
-        this.activityFilter = 'all';        // Type filter: all, clients, quotes, comments
-        this.timeFilter = 'all';            // Time filter: all, today, week, month
-        this.companyFilter = 'all';         // Company filter: all or company ID
-        this.userFilter = 'all';            // User filter: all or user name
+        // Complete Filtering Properties - matching clients/quotes design
+        this.searchFilter = '';             // Search text filter
+        this.activityFilter = '';           // Type filter: empty, clients, quotes, comments
+        this.timeFilter = '';               // Time filter: empty, today, week, month
+        this.companyFilter = '';            // Company filter: empty or company ID
+        this.userFilter = '';               // User filter: empty or user name
+        this.hasActiveFilters = false;      // Track if any filters are active
         this.isCompactView = false;         // Toggle between compact/detailed view
         
         // Legacy properties for backward compatibility
@@ -99,6 +101,17 @@ class AdminDashboard {
             this.updateDashboardForCompany();
         });
         
+        // Search input
+        const searchInput = document.getElementById('activity-search-input');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                this.searchFilter = e.target.value.trim();
+                console.log('🔍 Admin: Search filter changed to:', this.searchFilter);
+                this.updateActiveFilters();
+                this.filterActivities();
+            });
+        }
+        
         // Activity filter
         const activityFilter = document.getElementById('activity-filter');
         if (activityFilter) {
@@ -145,7 +158,7 @@ class AdminDashboard {
         }
         
         // Clear filters button
-        const clearFiltersBtn = document.getElementById('clear-activity-filters-btn');
+        const clearFiltersBtn = document.getElementById('clear-filters-btn');
         if (clearFiltersBtn) {
             clearFiltersBtn.addEventListener('click', () => {
                 this.clearAllFilters();
@@ -898,8 +911,21 @@ class AdminDashboard {
     getFilteredActivities() {
         let filtered = [...this.activities];
         
-        // 1. Filter by activity type (existing functionality)
-        if (this.activityFilter !== 'all') {
+        // 1. Filter by search text
+        if (this.searchFilter) {
+            filtered = filtered.filter(activity => {
+                const searchLower = this.searchFilter.toLowerCase();
+                return (
+                    activity.title?.toLowerCase().includes(searchLower) ||
+                    activity.company?.toLowerCase().includes(searchLower) ||
+                    activity.user?.toLowerCase().includes(searchLower) ||
+                    activity.type?.toLowerCase().includes(searchLower)
+                );
+            });
+        }
+        
+        // 2. Filter by activity type
+        if (this.activityFilter) {
             const filterMap = {
                 'clients': ['new-client', 'client-created'],
                 'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-signed', 'quote-rejected', 'quote-expired', 'signature-created'],
@@ -910,8 +936,8 @@ class AdminDashboard {
             filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
         }
         
-        // 2. Filter by time period - new in Phase 2
-        if (this.timeFilter !== 'all') {
+        // 3. Filter by time period
+        if (this.timeFilter) {
             const now = new Date();
             const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             
@@ -933,19 +959,20 @@ class AdminDashboard {
             });
         }
         
-        // 3. Filter by company - new in Phase 2
-        if (this.companyFilter !== 'all') {
+        // 4. Filter by company
+        if (this.companyFilter) {
             filtered = filtered.filter(activity => activity.companyId === this.companyFilter);
         }
         
-        // 4. Filter by user - new in Phase 2  
-        if (this.userFilter !== 'all') {
+        // 5. Filter by user
+        if (this.userFilter) {
             filtered = filtered.filter(activity => 
                 activity.user.toLowerCase().includes(this.userFilter.toLowerCase())
             );
         }
         
-        console.log(`📊 Filtered activities: ${filtered.length}/${this.activities.length}`, {
+        console.log(`📊 Admin: Filtered activities: ${filtered.length}/${this.activities.length}`, {
+            searchFilter: this.searchFilter,
             typeFilter: this.activityFilter,
             timeFilter: this.timeFilter,
             companyFilter: this.companyFilter,
@@ -1053,17 +1080,29 @@ class AdminDashboard {
     
     /**
      * Update active filters display
+     * Complete implementation matching clients/quotes design
      */
     updateActiveFilters() {
-        const activeFiltersContainer = document.getElementById('active-activity-filters');
-        const clearBtn = document.getElementById('clear-activity-filters-btn');
+        const activeFiltersContainer = document.getElementById('active-filters');
+        const clearBtn = document.getElementById('clear-filters-btn');
         
         if (!activeFiltersContainer) return;
         
         let badges = [];
         
+        // Search badge
+        if (this.searchFilter) {
+            badges.push(`
+                <span class="status-badge" data-filter="search">
+                    <i class="fas fa-search"></i>
+                    Search: "${this.searchFilter}"
+                    <i class="fas fa-times" onclick="window.adminDashboard.clearFilter('search')"></i>
+                </span>
+            `);
+        }
+        
         // Activity type badge
-        if (this.activityFilter !== 'all') {
+        if (this.activityFilter) {
             const typeLabels = {
                 'clients': 'Client Activities',
                 'quotes': 'Quote Activities', 
@@ -1079,7 +1118,7 @@ class AdminDashboard {
         }
         
         // Time period badge
-        if (this.timeFilter !== 'all') {
+        if (this.timeFilter) {
             const timeLabels = {
                 'today': 'Today',
                 'week': 'This Week',
@@ -1095,7 +1134,7 @@ class AdminDashboard {
         }
         
         // Company badge
-        if (this.companyFilter !== 'all') {
+        if (this.companyFilter) {
             // Get company name from filter options
             const companySelect = document.getElementById('company-filter');
             const selectedOption = companySelect?.querySelector(`option[value="${this.companyFilter}"]`);
@@ -1111,7 +1150,7 @@ class AdminDashboard {
         }
         
         // User badge
-        if (this.userFilter !== 'all') {
+        if (this.userFilter) {
             // Get user name from filter options
             const userSelect = document.getElementById('user-filter');
             const selectedOption = userSelect?.querySelector(`option[value="${this.userFilter}"]`);
@@ -1128,9 +1167,12 @@ class AdminDashboard {
         
         activeFiltersContainer.innerHTML = badges.join('');
         
+        // Update hasActiveFilters property
+        this.hasActiveFilters = badges.length > 0;
+        
         // Show/hide clear button
         if (clearBtn) {
-            if (badges.length > 0) {
+            if (this.hasActiveFilters) {
                 clearBtn.classList.remove('hidden');
             } else {
                 clearBtn.classList.add('hidden');
@@ -1140,24 +1182,29 @@ class AdminDashboard {
     
     /**
      * Clear specific filter
+     * Complete implementation for all filter types
      */
     clearFilter(filterType) {
-        if (filterType === 'type') {
-            this.activityFilter = 'all';
+        if (filterType === 'search') {
+            this.searchFilter = '';
+            const input = document.getElementById('activity-search-input');
+            if (input) input.value = '';
+        } else if (filterType === 'type') {
+            this.activityFilter = '';
             const select = document.getElementById('activity-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
         } else if (filterType === 'time') {
-            this.timeFilter = 'all';
+            this.timeFilter = '';
             const select = document.getElementById('time-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
         } else if (filterType === 'company') {
-            this.companyFilter = 'all';
+            this.companyFilter = '';
             const select = document.getElementById('company-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
         } else if (filterType === 'user') {
-            this.userFilter = 'all';
+            this.userFilter = '';
             const select = document.getElementById('user-filter');
-            if (select) select.value = 'all';
+            if (select) select.value = '';
         }
         
         this.updateActiveFilters();
@@ -1166,22 +1213,26 @@ class AdminDashboard {
     
     /**
      * Clear all filters
+     * Complete implementation matching clients/quotes design
      */
     clearAllFilters() {
-        this.activityFilter = 'all';
-        this.timeFilter = 'all';
-        this.companyFilter = 'all';
-        this.userFilter = 'all';
+        this.searchFilter = '';
+        this.activityFilter = '';
+        this.timeFilter = '';
+        this.companyFilter = '';
+        this.userFilter = '';
         
+        const searchInput = document.getElementById('activity-search-input');
         const activitySelect = document.getElementById('activity-filter');
         const timeSelect = document.getElementById('time-filter');
         const companySelect = document.getElementById('company-filter');
         const userSelect = document.getElementById('user-filter');
         
-        if (activitySelect) activitySelect.value = 'all';
-        if (timeSelect) timeSelect.value = 'all';
-        if (companySelect) companySelect.value = 'all';
-        if (userSelect) userSelect.value = 'all';
+        if (searchInput) searchInput.value = '';
+        if (activitySelect) activitySelect.value = '';
+        if (timeSelect) timeSelect.value = '';
+        if (companySelect) companySelect.value = '';
+        if (userSelect) userSelect.value = '';
         
         this.updateActiveFilters();
         this.filterActivities();

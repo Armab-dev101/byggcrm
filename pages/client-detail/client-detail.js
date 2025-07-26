@@ -37,9 +37,8 @@ class ClientDetailPage {
     
     async init() {
         try {
-            // Get client ID from URL
-            const urlParams = new URLSearchParams(window.location.search);
-            this.clientId = urlParams.get('id');
+            // Get client ID from URL - support both path and query parameters
+            this.clientId = this.getClientIdFromURL();
             
             if (!this.clientId) {
                 this.showError('No client ID provided');
@@ -65,6 +64,36 @@ class ClientDetailPage {
             console.error('Failed to initialize client detail page:', error);
             this.showError('Failed to load client details');
         }
+    }
+    
+    // ========================================
+    // URL PARSING METHODS
+    // ========================================
+    
+    getClientIdFromURL() {
+        // First try to get from path parameters (/client-detail/123/)
+        const pathParts = window.location.pathname.split('/');
+        const clientDetailIndex = pathParts.indexOf('client-detail');
+        
+        if (clientDetailIndex !== -1 && pathParts[clientDetailIndex + 1]) {
+            const pathId = pathParts[clientDetailIndex + 1];
+            if (pathId && pathId.trim() !== '') {
+                console.log('🔗 Client ID from path:', pathId);
+                return pathId.trim();
+            }
+        }
+        
+        // Fall back to query parameters (?id=123)
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryId = urlParams.get('id');
+        
+        if (queryId) {
+            console.log('🔗 Client ID from query:', queryId);
+            return queryId;
+        }
+        
+        console.warn('⚠️ No client ID found in URL');
+        return null;
     }
     
     // ========================================

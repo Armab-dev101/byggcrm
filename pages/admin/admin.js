@@ -456,9 +456,10 @@ class AdminDashboard {
                             ? (activity.company?.name || activity.company?.company_name || 'Unknown Company')
                             : (activity.company || 'Unknown Company'),
                         
-                        // Ensure user is a string - check multiple possible user fields
+                        // Ensure user is a string - prioritize author and created_by fields
                         user: (() => {
-                            const userField = activity.user || activity.author || activity.created_by || activity.performer;
+                            // Prioritize the fields where user data actually exists
+                            const userField = activity.author || activity.created_by || activity.user || activity.performer;
                             if (typeof userField === 'object' && userField) {
                                 return userField.name || userField.email || userField.username || 'Unknown User';
                             }
@@ -483,28 +484,27 @@ class AdminDashboard {
                 
                 console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
                 
-                // Enhanced debugging for user data
-                console.log('🔍 Debugging user data in activities...');
+                // Debug user data structure - prioritizing author/created_by fields
+                console.log('🔍 Debugging user data (prioritizing author/created_by fields)...');
                 
-                // Sample all different user field variations in first 10 activities
-                response.activities.slice(0, 10).forEach((activity, index) => {
-                    console.log(`Activity ${index}:`, {
-                        type: activity.type,
-                        title: activity.title?.substring(0, 30) + '...',
-                        user: activity.user,
+                // Sample user data from first few activities
+                response.activities.slice(0, 5).forEach((activity, index) => {
+                    const userField = activity.author || activity.created_by || activity.user || activity.performer;
+                    console.log(`Activity ${index} (${activity.type}):`, {
+                        title: activity.title?.substring(0, 40) + '...',
                         author: activity.author,
                         created_by: activity.created_by,
-                        performer: activity.performer,
-                        userType: typeof activity.user,
-                        hasUserData: !!(activity.user || activity.author || activity.created_by || activity.performer)
+                        user: activity.user,
+                        prioritizedUserField: userField,
+                        finalUser: typeof userField === 'object' && userField
+                            ? (userField.name || userField.email || userField.username || 'Unknown User')
+                            : (userField || 'System')
                     });
                 });
                 
-                // Count activities with no user data
-                const activitiesWithoutUser = response.activities.filter(a => 
-                    !a.user && !a.author && !a.created_by && !a.performer
-                );
-                console.log(`⚠️  Activities without user data: ${activitiesWithoutUser.length}/${response.activities.length}`);
+                // Count activities with actual user data (author or created_by)
+                const activitiesWithUser = response.activities.filter(a => a.author || a.created_by);
+                console.log(`✅ Activities with user data: ${activitiesWithUser.length}/${response.activities.length}`);
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

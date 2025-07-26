@@ -443,10 +443,18 @@ class AdminDashboard {
             // Combine and format activities
             this.activities = [];
             
-            // Add new clients - with proper error handling
-            const clients = response.clients?.items || [];
-            console.log(`👥 Processing ${clients.length} clients`);
-            clients.forEach(client => {
+            // Check if response has pre-processed activities array (new format)
+            if (response.activities && Array.isArray(response.activities)) {
+                console.log(`✨ Processing ${response.activities.length} pre-processed activities`);
+                this.activities = response.activities;
+            } else {
+                // Original format - process individual collections
+                console.log('📦 Processing individual collections (original format)');
+                
+                // Add new clients - with proper error handling
+                const clients = response.clients?.items || [];
+                console.log(`👥 Processing ${clients.length} clients`);
+                clients.forEach(client => {
                 this.activities.push({
                     type: 'new-client',
                     title: `New client "${client.name}" added`,
@@ -577,6 +585,7 @@ class AdminDashboard {
             
             // Keep only latest 50 activities
             this.activities = this.activities.slice(0, 50);
+            }
             
             this.renderActivity();
             

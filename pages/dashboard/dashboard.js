@@ -194,15 +194,19 @@ class DashboardPage {
      */
     getActivityIcon(type) {
         const iconMap = {
-            'new-client': 'fa-user-plus',           // ✅ Keep - perfect for new client
-            'new-quote': 'fa-file-invoice-dollar',  // 💰 Better - shows it's about money
-            'quote-sent': 'fa-paper-plane',         // ✅ Keep - perfect for sending
-            'quote-viewed': 'fa-eye',               // ✅ Keep - perfect for viewing
-            'quote-accepted': 'fa-handshake',       // 🤝 Better - shows agreement/deal
-            'quote-rejected': 'fa-times-circle',    // ✅ Keep - clear rejection
-            'quote-expired': 'fa-hourglass-end',    // ⏳ Better - shows time ran out
-            'new-comment': 'fa-comment-dots',       // 💬 Better - shows conversation
-            'comment-added': 'fa-comment-dots'      // 💬 Better - shows conversation
+            'new-client': 'fa-user-plus',           // ✅ New client created
+            'client-created': 'fa-user-plus',       // ✅ Alternative for client created
+            'new-quote': 'fa-file-invoice-dollar',  // 💰 New quote created  
+            'quote-created': 'fa-file-invoice-dollar', // 💰 Alternative for quote created
+            'quote-sent': 'fa-paper-plane',         // ✅ Quote sent to client
+            'quote-viewed': 'fa-eye',               // ✅ Quote viewed by client
+            'quote-accepted': 'fa-handshake',       // 🤝 Quote accepted/agreed
+            'quote-signed': 'fa-pen-fancy',         // ✍️ Quote digitally signed! 
+            'quote-rejected': 'fa-times-circle',    // ❌ Quote rejected
+            'quote-expired': 'fa-hourglass-end',    // ⏳ Quote expired
+            'new-comment': 'fa-comment-dots',       // 💬 New comment added
+            'comment-added': 'fa-comment-dots',     // 💬 Comment added
+            'signature-created': 'fa-pen-fancy'     // ✍️ Digital signature created
         };
         
         return iconMap[type] || 'fa-activity';
@@ -470,8 +474,8 @@ class DashboardPage {
         // 1. Filter by activity type
         if (this.activityFilter !== 'all') {
             const filterMap = {
-                'clients': ['new-client'],
-                'quotes': ['new-quote', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
+                'clients': ['new-client', 'client-created'],
+                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-signed', 'quote-rejected', 'quote-expired', 'signature-created'],
                 'comments': ['new-comment', 'comment-added']
             };
             

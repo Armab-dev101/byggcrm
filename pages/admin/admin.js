@@ -433,11 +433,20 @@ class AdminDashboard {
             // Use admin-specific endpoint to get ALL activity data
             const response = await window.apiClient.get('/api/admin/activity');
             
+            // Validate API response structure
+            if (!response || typeof response !== 'object') {
+                throw new Error('Invalid API response: Expected object but got ' + typeof response);
+            }
+            
+            console.log('📊 API Response received:', response);
+            
             // Combine and format activities
             this.activities = [];
             
-            // Add new clients
-            (response.clients.items || []).forEach(client => {
+            // Add new clients - with proper error handling
+            const clients = response.clients?.items || [];
+            console.log(`👥 Processing ${clients.length} clients`);
+            clients.forEach(client => {
                 this.activities.push({
                     type: 'new-client',
                     title: `New client "${client.name}" added`,
@@ -450,8 +459,10 @@ class AdminDashboard {
                 });
             });
             
-            // Add quotes
-            (response.quotes.items || []).forEach(quote => {
+            // Add quotes - with proper error handling
+            const quotes = response.quotes?.items || [];
+            console.log(`📊 Processing ${quotes.length} quotes`);
+            quotes.forEach(quote => {
                 const activities = [];
                 
                 // Quote created
@@ -545,8 +556,10 @@ class AdminDashboard {
                 this.activities.push(...activities);
             });
             
-            // Add comments
-            (response.comments.items || []).forEach(comment => {
+            // Add comments - with proper error handling
+            const comments = response.comments?.items || [];
+            console.log(`💬 Processing ${comments.length} comments`);
+            comments.forEach(comment => {
                 this.activities.push({
                     type: 'new-comment',
                     title: `Comment added to client "${comment.expand?.client?.name}"`,
@@ -569,8 +582,34 @@ class AdminDashboard {
             
         } catch (error) {
             console.error('❌ Error loading recent activity:', error);
+            console.error('❌ Error details:', {
+                message: error.message,
+                stack: error.stack,
+                apiEndpoint: '/api/admin/activity'
+            });
+            
+            // Set empty activities array to prevent further errors
             this.activities = [];
-            this.renderActivity();
+            
+            // Show user-friendly error in activity feed
+            const container = document.getElementById('activity-feed');
+            if (container) {
+                container.innerHTML = `
+                    <div class="empty-activity">
+                        <i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i>
+                        <h3>Error Loading Activities</h3>
+                        <p>Unable to load recent activities. This might be due to:</p>
+                        <ul style="text-align: left; margin: 16px 0;">
+                            <li>Network connectivity issues</li>
+                            <li>Server temporarily unavailable</li>
+                            <li>Authentication problems</li>
+                        </ul>
+                        <button class="btn btn-primary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Reload Page
+                        </button>
+                    </div>
+                `;
+            }
         }
     }
     
@@ -1189,7 +1228,10 @@ class AdminDashboard {
                 }
             });
             
-            (response.comments.items || []).forEach(comment => {
+            // Add comments for selected company - with proper error handling
+            const companyComments = response.comments?.items || [];
+            console.log(`💬 Processing ${companyComments.length} company comments`);
+            companyComments.forEach(comment => {
                 if (comment.expand?.client?.company === this.selectedCompany) {
                     this.activities.push({
                         type: 'new-comment',
@@ -1214,8 +1256,30 @@ class AdminDashboard {
             
         } catch (error) {
             console.error('❌ Error loading company-specific activity:', error);
+            console.error('❌ Error details:', {
+                message: error.message,
+                stack: error.stack,
+                apiEndpoint: '/api/admin/activity',
+                selectedCompany: this.selectedCompany
+            });
+            
+            // Set empty activities array to prevent further errors
             this.activities = [];
-            this.renderActivity();
+            
+            // Show user-friendly error in activity feed
+            const container = document.getElementById('activity-feed');
+            if (container) {
+                container.innerHTML = `
+                    <div class="empty-activity">
+                        <i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i>
+                        <h3>Error Loading Company Activities</h3>
+                        <p>Unable to load activities for the selected company.</p>
+                        <button class="btn btn-primary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Reload Page
+                        </button>
+                    </div>
+                `;
+            }
         }
     }
     

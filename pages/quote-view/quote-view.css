@@ -381,17 +381,17 @@ html[data-theme="light"] .signature-pad-container label,
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
-    background: var(--bg-light);
+    background: var(--section-bg);
     border: 1px solid var(--border-light);
     border-radius: var(--border-radius);
     text-decoration: none;
-    color: var(--text-primary);
+    color: var(--text-primary) !important;
     transition: all 0.2s ease;
 }
 
 .attachment-quote-item:hover {
-    background: var(--bg-hover);
-    border-color: var(--border-primary);
+    background: var(--table-hover-bg);
+    border-color: var(--dark-purple);
     transform: translateY(-1px);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
@@ -414,13 +414,13 @@ html[data-theme="light"] .signature-pad-container label,
 
 .attachment-quote-name {
     font-weight: 500;
-    color: var(--text-primary);
+    color: var(--text-primary) !important;
     margin-bottom: 2px;
 }
 
 .attachment-quote-size {
     font-size: 0.875rem;
-    color: var(--text-secondary);
+    color: var(--text-gray) !important;
 }
 
 .attachment-quote-download {
@@ -429,13 +429,13 @@ html[data-theme="light"] .signature-pad-container label,
     justify-content: center;
     width: 32px;
     height: 32px;
-    color: var(--text-secondary);
+    color: var(--text-gray) !important;
     font-size: 14px;
     transition: color 0.2s ease;
 }
 
 .attachment-quote-item:hover .attachment-quote-download {
-    color: var(--primary);
+    color: var(--dark-purple) !important;
 }
 
 /* Print styles for attachments */

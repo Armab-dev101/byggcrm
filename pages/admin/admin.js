@@ -484,27 +484,54 @@ class AdminDashboard {
                 
                 console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
                 
-                // Debug user data structure - prioritizing author/created_by fields
-                console.log('🔍 Debugging user data (prioritizing author/created_by fields)...');
+                // AGGRESSIVE debugging for user data - let's see the full structure
+                console.log('🔍 AGGRESSIVE DEBUGGING: Full user data structure analysis...');
                 
-                // Sample user data from first few activities
-                response.activities.slice(0, 5).forEach((activity, index) => {
-                    const userField = activity.author || activity.created_by || activity.user || activity.performer;
-                    console.log(`Activity ${index} (${activity.type}):`, {
-                        title: activity.title?.substring(0, 40) + '...',
+                // Find first comment and quote to inspect user fields in detail
+                const firstComment = response.activities.find(a => a.type?.includes('comment'));
+                const firstQuote = response.activities.find(a => a.type?.includes('quote'));
+                
+                if (firstComment) {
+                    console.log('💬 COMMENT ACTIVITY FULL STRUCTURE:', JSON.stringify(firstComment, null, 2));
+                    console.log('💬 Comment author details:', {
+                        hasAuthor: !!firstComment.author,
+                        authorType: typeof firstComment.author,
+                        authorValue: firstComment.author,
+                        authorKeys: firstComment.author ? Object.keys(firstComment.author) : 'N/A'
+                    });
+                }
+                
+                if (firstQuote) {
+                    console.log('📊 QUOTE ACTIVITY FULL STRUCTURE:', JSON.stringify(firstQuote, null, 2));
+                    console.log('📊 Quote created_by details:', {
+                        hasCreatedBy: !!firstQuote.created_by,
+                        createdByType: typeof firstQuote.created_by,
+                        createdByValue: firstQuote.created_by,
+                        createdByKeys: firstQuote.created_by ? Object.keys(firstQuote.created_by) : 'N/A'
+                    });
+                }
+                
+                // Check all possible user field names in first 10 activities
+                console.log('🔍 All possible user fields in first 10 activities:');
+                response.activities.slice(0, 10).forEach((activity, index) => {
+                    const allUserFields = {
                         author: activity.author,
                         created_by: activity.created_by,
                         user: activity.user,
-                        prioritizedUserField: userField,
-                        finalUser: typeof userField === 'object' && userField
-                            ? (userField.name || userField.email || userField.username || 'Unknown User')
-                            : (userField || 'System')
-                    });
+                        performer: activity.performer,
+                        creator: activity.creator,
+                        owner: activity.owner
+                    };
+                    
+                    const hasAnyUserData = Object.values(allUserFields).some(field => field != null);
+                    if (hasAnyUserData) {
+                        console.log(`Activity ${index} (${activity.type}) has user data:`, allUserFields);
+                    }
                 });
                 
-                // Count activities with actual user data (author or created_by)
+                // Summary count
                 const activitiesWithUser = response.activities.filter(a => a.author || a.created_by);
-                console.log(`✅ Activities with user data: ${activitiesWithUser.length}/${response.activities.length}`);
+                console.log(`⚠️ SUMMARY: Activities with author/created_by: ${activitiesWithUser.length}/${response.activities.length}`);
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

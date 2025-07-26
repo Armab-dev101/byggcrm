@@ -126,6 +126,9 @@ class QuoteDetailPage {
             } else {
                 // New quote - generate quote number
                 await this.generateQuoteNumber();
+                
+                // Load default content for new quotes
+                await this.loadDefaultContentForNewQuote();
             }
             
             // Initialize status refresh listeners for existing quotes
@@ -1867,26 +1870,36 @@ class QuoteDetailPage {
     // Default content loading
     async loadDefaultDescription() {
         try {
-            // This would typically load from settings or templates
-            const defaultDescription = `
-                <h3>Project Overview</h3>
-                <p>We are pleased to provide this quote for your project. This comprehensive proposal outlines the scope of work, materials, and timeline for completion.</p>
-                
-                <h3>Scope of Work</h3>
-                <ul>
-                    <li>Initial consultation and site assessment</li>
-                    <li>Material procurement and delivery</li>
-                    <li>Professional installation services</li>
-                    <li>Quality assurance and final inspection</li>
-                    <li>Cleanup and project completion</li>
-                </ul>
-                
-                <h3>Timeline</h3>
-                <p>The estimated completion time for this project is [X] working days from the start date, weather and site conditions permitting.</p>
-            `;
+            // Load default description from company settings
+            const user = await window.apiClient.get('/api/auth/me');
+            const company = await window.apiClient.getRecord('companies', user.company);
+            
+            let defaultDescription = company.default_quote_description;
+            
+            // Fallback to hardcoded default if no company default is set
+            if (!defaultDescription) {
+                defaultDescription = `
+                    <h3>Project Overview</h3>
+                    <p>We are pleased to provide this quote for your project. This comprehensive proposal outlines the scope of work, materials, and timeline for completion.</p>
+                    
+                    <h3>Scope of Work</h3>
+                    <ul>
+                        <li>Initial consultation and site assessment</li>
+                        <li>Material procurement and delivery</li>
+                        <li>Professional installation services</li>
+                        <li>Quality assurance and final inspection</li>
+                        <li>Cleanup and project completion</li>
+                    </ul>
+                    
+                    <h3>Timeline</h3>
+                    <p>The estimated completion time for this project is [X] working days from the start date, weather and site conditions permitting.</p>
+                `;
+            }
             
             this.projectDescriptionEditor.innerHTML = defaultDescription;
             this.projectDescription = defaultDescription;
+            
+            console.log('✅ Default description loaded from company settings');
             
         } catch (error) {
             console.error('Error loading default description:', error);
@@ -1895,35 +1908,71 @@ class QuoteDetailPage {
     
     async loadDefaultTerms() {
         try {
-            // This would typically load from settings or templates
-            const defaultTerms = `
-                <h3>Payment Terms</h3>
-                <ul>
-                    <li>50% deposit required upon acceptance of quote</li>
-                    <li>Remaining 50% due upon project completion</li>
-                    <li>Payment terms: Net 30 days</li>
-                </ul>
-                
-                <h3>General Terms</h3>
-                <ul>
-                    <li>This quote is valid for 30 days from the date issued</li>
-                    <li>All work will be completed in accordance with local building codes</li>
-                    <li>Any changes to the scope of work may result in additional charges</li>
-                    <li>Client is responsible for obtaining necessary permits</li>
-                </ul>
-                
-                <h3>Warranty</h3>
-                <p>We provide a 12-month warranty on all workmanship from the date of completion.</p>
-            `;
+            // Load default terms from company settings
+            const user = await window.apiClient.get('/api/auth/me');
+            const company = await window.apiClient.getRecord('companies', user.company);
+            
+            let defaultTerms = company.default_quote_terms;
+            
+            // Fallback to hardcoded default if no company default is set
+            if (!defaultTerms) {
+                defaultTerms = `
+                    <h3>Payment Terms</h3>
+                    <ul>
+                        <li>50% deposit required upon acceptance of quote</li>
+                        <li>Remaining 50% due upon project completion</li>
+                        <li>Payment terms: Net 30 days</li>
+                    </ul>
+                    
+                    <h3>General Terms</h3>
+                    <ul>
+                        <li>This quote is valid for 30 days from the date issued</li>
+                        <li>All work will be completed in accordance with local building codes</li>
+                        <li>Any changes to the scope of work may result in additional charges</li>
+                        <li>Client is responsible for obtaining necessary permits</li>
+                    </ul>
+                    
+                    <h3>Warranty</h3>
+                    <p>We provide a 12-month warranty on all workmanship from the date of completion.</p>
+                `;
+            }
             
             this.termsConditionsEditor.innerHTML = defaultTerms;
             this.termsConditions = defaultTerms;
             
-        } catch (error) {
+            console.log('✅ Default terms loaded from company settings');
+            
+                } catch (error) {
             console.error('Error loading default terms:', error);
         }
     }
-    
+
+    // Load default content for new quotes
+    async loadDefaultContentForNewQuote() {
+        try {
+            // Load default content from company settings
+            const user = await window.apiClient.get('/api/auth/me');
+            const company = await window.apiClient.getRecord('companies', user.company);
+            
+            // Load default description if it exists
+            if (company.default_quote_description) {
+                this.projectDescriptionEditor.innerHTML = company.default_quote_description;
+                this.projectDescription = company.default_quote_description;
+                console.log('✅ Auto-loaded default description for new quote');
+            }
+            
+            // Load default terms if they exist
+            if (company.default_quote_terms) {
+                this.termsConditionsEditor.innerHTML = company.default_quote_terms;
+                this.termsConditions = company.default_quote_terms;
+                console.log('✅ Auto-loaded default terms for new quote');
+            }
+            
+        } catch (error) {
+            console.error('Error auto-loading default content for new quote:', error);
+        }
+    }
+
     // Quote operations
     async saveQuote(sendToClient = false, silent = false) {
         try {

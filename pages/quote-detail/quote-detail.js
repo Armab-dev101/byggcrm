@@ -1932,7 +1932,21 @@ class QuoteDetailPage {
             }
             
             const quoteData = this.gatherQuoteData();
-            quoteData.status = sendToClient ? 'sent' : 'draft';
+            
+            // Only update status if quote is editable (not locked)
+            // Preserve existing status for accepted/rejected quotes
+            const currentStatus = this.quote?.status || 'draft';
+            const isLocked = currentStatus === 'accepted' || currentStatus === 'rejected';
+            
+            if (isLocked) {
+                // Don't change status for locked quotes - preserve existing status
+                quoteData.status = currentStatus;
+                console.log('🔒 Preserving locked quote status:', currentStatus);
+            } else {
+                // Only change status for draft/sent/viewed quotes
+                quoteData.status = sendToClient ? 'sent' : 'draft';
+                console.log('📝 Setting quote status to:', quoteData.status);
+            }
             
             let savedQuote;
             if (this.quoteId) {
@@ -3008,9 +3022,13 @@ class QuoteDetailPage {
                 return;
             }
             
-            // Save the quote first
-            console.log('🔧 Saving quote before preview...');
-            await this.saveQuote(false, true); // Save as draft, silent mode
+            // Save the quote first (only if editable)
+            if (this.isQuoteEditable()) {
+                console.log('🔧 Saving quote before preview...');
+                await this.saveQuote(false, true); // Save as draft, silent mode
+            } else {
+                console.log('🔒 Skipping save before preview - quote is locked');
+            }
             
             // Navigate to standalone preview page
             const quoteId = this.isEditing ? this.quoteId : this.quote?.id;

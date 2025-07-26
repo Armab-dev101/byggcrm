@@ -1926,6 +1926,12 @@ app.post('/api/public/signatures', async (req, res) => {
             return res.status(500).json({ error: 'Service temporarily unavailable' });
         }
         
+        console.log('🔐 Admin token available for signature/quote operations:', {
+            has_token: !!adminToken,
+            token_length: adminToken ? adminToken.length : 0,
+            pb_url: PB_URL
+        });
+        
         // Check if quote exists first
         try {
             const quoteResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}`, {}, adminToken);
@@ -1964,26 +1970,84 @@ app.post('/api/public/signatures', async (req, res) => {
             signer_name
         };
         
+        console.log('📝 Creating signature record:', {
+            quote_id: quote_id,
+            signer_email: signer_email,
+            signer_name: signer_name,
+            has_signature_data: !!signature_data
+        });
+        
         const signatureResponse = await makePocketBaseRequest('/api/collections/signatures/records', {
             method: 'POST',
             body: JSON.stringify(signatureRecord)
         }, adminToken);
         
         const signature = await signatureResponse.json();
-        console.log('✅ Signature created successfully:', signature.id);
+        console.log('✅ Signature created successfully:', {
+            signature_id: signature.id,
+            quote_id: signature.quote_id || quote_id,
+            signer_name: signature.signer_name
+        });
         
         // Update quote status to accepted
         try {
-            const quoteUpdateResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}`, {
+            console.log('🔄 Updating quote status to accepted for quote ID:', quote_id);
+            
+            // Use direct fetch instead of makePocketBaseRequest for better error handling
+            const quoteUpdateResponse = await fetch(`${PB_URL}/api/collections/quotes/records/${quote_id}`, {
                 method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${adminToken}`
+                },
                 body: JSON.stringify({
                     status: 'accepted'
                 })
-            }, adminToken);
+            });
             
-            console.log('✅ Quote status updated to accepted');
+            if (quoteUpdateResponse.ok) {
+                const updatedQuote = await quoteUpdateResponse.json();
+                console.log('✅ Quote status updated to accepted successfully:', {
+                    id: updatedQuote.id,
+                    status: updatedQuote.status,
+                    quote_number: updatedQuote.quote_number || 'N/A'
+                });
+            } else {
+                const errorText = await quoteUpdateResponse.text().catch(() => 'Unknown error');
+                console.error('❌ Failed to update quote status - HTTP Error:', {
+                    status: quoteUpdateResponse.status,
+                    statusText: quoteUpdateResponse.statusText,
+                    error: errorText,
+                    quote_id: quote_id,
+                    pb_url: PB_URL,
+                    has_admin_token: !!adminToken
+                });
+                
+                // Try alternative method using the existing collections endpoint
+                console.log('🔄 Attempting alternative quote status update method...');
+                try {
+                    const alternativeResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: 'accepted' })
+                    }, adminToken);
+                    
+                    const alternativeQuote = await alternativeResponse.json();
+                    console.log('✅ Alternative quote status update successful:', {
+                        id: alternativeQuote.id,
+                        status: alternativeQuote.status
+                    });
+                } catch (alternativeError) {
+                    console.error('❌ Alternative quote status update also failed:', alternativeError.message);
+                }
+            }
         } catch (quoteUpdateError) {
-            console.warn('⚠️ Failed to update quote status but signature was saved:', quoteUpdateError.message);
+            console.error('❌ Exception while updating quote status:', {
+                error: quoteUpdateError.message,
+                stack: quoteUpdateError.stack,
+                quote_id: quote_id,
+                pb_url: PB_URL,
+                has_admin_token: !!adminToken
+            });
         }
         
         res.json({ 

@@ -90,18 +90,21 @@ class DashboardPage {
                 sort: '-created'
             });
             
-            // Fetch quotes data (excluding archived)
+            // Fetch quotes data (will filter archived in JavaScript)
             const quotes = await window.apiClient.getRecords('quotes', {
-                filter: 'archived != true',
                 perPage: 500,
                 sort: '-created',
                 expand: 'client'
             });
             
             const clientItems = clients.items || [];
-            const quoteItems = quotes.items || [];
+            const allQuotes = quotes.items || [];
             
-            console.log(`📊 Pipeline data loaded: ${clientItems.length} clients, ${quoteItems.length} quotes (archived excluded)`);
+            // Filter out archived quotes explicitly in JavaScript (handle both boolean and string values)
+            const quoteItems = allQuotes.filter(q => q.archived !== true && q.archived !== 'true');
+            
+            console.log(`📊 Pipeline data loaded: ${clientItems.length} clients, ${allQuotes.length} total quotes, ${quoteItems.length} active quotes`);
+            console.log(`📊 Archived quotes filtered out: ${allQuotes.length - quoteItems.length}`);
             
             // Calculate pipeline statistics
             this.calculatePipelineMetrics(clientItems, quoteItems, from, to);
@@ -122,9 +125,9 @@ class DashboardPage {
         
         const periodQuotes = quotes.filter(q => {
             const createdDate = new Date(q.created);
-            return createdDate >= fromDate && 
-                   createdDate <= toDate && 
-                   q.archived !== true;
+            const isInDateRange = createdDate >= fromDate && createdDate <= toDate;
+            const isNotArchived = q.archived !== true && q.archived !== 'true'; // Handle both boolean and string
+            return isInDateRange && isNotArchived;
         });
         
         // LEADS calculations
@@ -147,6 +150,19 @@ class DashboardPage {
         const quotesConversion = inspectionsCount > 0 ? Math.round((quotesCount / inspectionsCount) * 100) : 0;
         const pendingQuotes = periodQuotes.filter(q => q.status === 'sent').length;
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
+        
+        console.log(`📋 QUOTES calculation:`, {
+            periodQuotes: periodQuotes.length,
+            quotesWithArchivedTrue: periodQuotes.filter(q => q.archived === true).length,
+            quotesWithArchivedFalse: periodQuotes.filter(q => q.archived === false).length,
+            quotesWithoutArchived: periodQuotes.filter(q => q.archived === undefined || q.archived === null).length,
+            statusBreakdown: {
+                draft: periodQuotes.filter(q => q.status === 'draft').length,
+                sent: periodQuotes.filter(q => q.status === 'sent').length,
+                accepted: periodQuotes.filter(q => q.status === 'accepted').length,
+                rejected: periodQuotes.filter(q => q.status === 'rejected').length
+            }
+        });
         
         // SIGNED calculations
         const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;

@@ -80,9 +80,10 @@ class QuoteDetailPage {
             console.log('🔧 Current URL:', window.location.href);
             console.log('🔧 Pathname:', window.location.pathname);
             
-            // Get quote ID from URL - check both clean URLs and query parameters
+            // Get quote ID and client ID from URL - check both clean URLs and query parameters
             const urlParams = new URLSearchParams(window.location.search);
             const idFromQuery = urlParams.get('id');
+            const clientFromQuery = urlParams.get('client');
             
             if (idFromQuery) {
                 // URL uses query parameter: ?id=xxx
@@ -98,7 +99,11 @@ class QuoteDetailPage {
                 }
             }
             
+            // Store client ID for preloading
+            this.preloadClientId = clientFromQuery;
+            
             console.log('Quote ID extracted from URL:', this.quoteId);
+            console.log('Client ID for preloading:', this.preloadClientId);
             
             // Set default dates
             await this.setDefaultDates();
@@ -732,6 +737,16 @@ class QuoteDetailPage {
             option.textContent = client.name;
             select.appendChild(option);
         });
+        
+        // Preload client if specified in URL
+        if (this.preloadClientId) {
+            console.log('Preloading client:', this.preloadClientId);
+            select.value = this.preloadClientId;
+            
+            // Trigger change event to update client info display
+            const changeEvent = new Event('change');
+            select.dispatchEvent(changeEvent);
+        }
     }
     
     populateQuoteForm(quote) {

@@ -72,7 +72,6 @@
 }
 
 .pipeline-icon {
-    font-size: 1.5rem;
     width: 32px;
     height: 32px;
     display: flex;
@@ -80,6 +79,11 @@
     justify-content: center;
     background: var(--dark-purple);
     border-radius: 6px;
+}
+
+.pipeline-icon i {
+    font-size: 1.2rem;
+    color: white;
 }
 
 .pipeline-title {
@@ -99,8 +103,9 @@
 .metric-line {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: space-between;
     min-height: 20px;
+    gap: 8px;
 }
 
 .metric-line.primary .metric-value {
@@ -127,18 +132,10 @@
     color: var(--text-white);
 }
 
-.metric-icon {
-    font-size: 0.9rem;
-    width: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .metric-label {
     font-size: 0.8rem;
     color: var(--text-gray);
-    margin-left: auto;
+    flex-shrink: 0;
 }
 
 /* Trend indicators */

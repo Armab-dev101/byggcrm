@@ -1938,6 +1938,13 @@ class QuoteDetailPage {
             const currentStatus = this.quote?.status || 'draft';
             const isLocked = currentStatus === 'accepted' || currentStatus === 'rejected';
             
+            console.log('🔍 Status check in saveQuote:', {
+                currentStatus: currentStatus,
+                isLocked: isLocked,
+                sendToClient: sendToClient,
+                quoteId: this.quoteId
+            });
+            
             if (isLocked) {
                 // Don't change status for locked quotes - preserve existing status
                 quoteData.status = currentStatus;
@@ -2292,6 +2299,11 @@ class QuoteDetailPage {
     // Quote status and editing restriction methods
     isQuoteEditable() {
         const status = this.quote?.status || 'draft';
+        console.log('🔍 isQuoteEditable check:', { 
+            status: status, 
+            isDraft: status === 'draft',
+            quote: !!this.quote
+        });
         // Only draft quotes are fully editable
         return status === 'draft';
     }
@@ -2457,17 +2469,15 @@ class QuoteDetailPage {
     
     updateActionButtons(canEdit, canSetToDraft, isLocked) {
         const editModeActions = document.getElementById('edit-mode-actions');
-        const bottomActions = document.querySelector('.bottom-actions');
         
         if (!editModeActions) return;
         
-        // Clear existing buttons in both locations
+        // Only update the top action buttons - leave bottom actions unchanged
         editModeActions.innerHTML = '';
-        if (bottomActions) bottomActions.innerHTML = '';
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes
-            const buttonsHTML = `
+            editModeActions.innerHTML = `
                 <button class="btn btn-success" id="preview-btn">
                     <i class="fas fa-eye"></i> Preview & Send
                 </button>
@@ -2475,22 +2485,9 @@ class QuoteDetailPage {
                     <i class="fas fa-archive"></i> Archive Quote
                 </button>
             `;
-            editModeActions.innerHTML = buttonsHTML;
-            
-            // Add same buttons to bottom actions
-            if (bottomActions) {
-                bottomActions.innerHTML = `
-                    <button class="btn btn-success" id="preview-btn-2">
-                        <i class="fas fa-eye"></i> Preview & Send
-                    </button>
-                    <button class="btn btn-danger" id="delete-quote-btn-footer">
-                        <i class="fas fa-archive"></i> Archive Quote
-                    </button>
-                `;
-            }
         } else if (canSetToDraft) {
             // Show "Set to Draft" button for sent/viewed quotes
-            const buttonsHTML = `
+            editModeActions.innerHTML = `
                 <button class="btn btn-warning" id="set-to-draft-btn">
                     <i class="fas fa-edit"></i> Set to Draft
                 </button>
@@ -2498,24 +2495,11 @@ class QuoteDetailPage {
                     <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
                 </button>
             `;
-            editModeActions.innerHTML = buttonsHTML;
-            
-            // Add same buttons to bottom actions
-            if (bottomActions) {
-                bottomActions.innerHTML = `
-                    <button class="btn btn-warning" id="set-to-draft-btn-2">
-                        <i class="fas fa-edit"></i> Set to Draft
-                    </button>
-                    <button class="btn btn-light" id="view-only-btn-2" disabled>
-                        <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
-                    </button>
-                `;
-            }
         } else if (isLocked) {
             // Show locked status for accepted/rejected quotes
             const status = this.quote?.status || 'draft';
             const statusInfo = this.getStatusDisplayInfo(status);
-            const buttonsHTML = `
+            editModeActions.innerHTML = `
                 <button class="btn btn-light" disabled>
                     <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                 </button>
@@ -2523,23 +2507,43 @@ class QuoteDetailPage {
                     <i class="fas fa-eye"></i> View Details
                 </button>
             `;
-            editModeActions.innerHTML = buttonsHTML;
-            
-            // Add same buttons to bottom actions
-            if (bottomActions) {
-                bottomActions.innerHTML = `
-                    <button class="btn btn-light" disabled>
-                        <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
-                    </button>
-                    <button class="btn btn-light" id="view-details-btn-2">
-                        <i class="fas fa-eye"></i> View Details
-                    </button>
-                `;
-            }
         }
+        
+        // Update bottom action buttons visibility/state based on lock status
+        this.updateBottomActionButtons(canEdit, isLocked);
         
         // Re-attach event listeners to new buttons
         this.attachActionButtonListeners();
+    }
+    
+    updateBottomActionButtons(canEdit, isLocked) {
+        // Get original bottom action buttons
+        const previewBtn2 = document.getElementById('preview-btn-2');
+        const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
+        
+        if (previewBtn2) {
+            if (canEdit) {
+                previewBtn2.disabled = false;
+                previewBtn2.style.opacity = '';
+                previewBtn2.style.pointerEvents = '';
+            } else {
+                previewBtn2.disabled = true;
+                previewBtn2.style.opacity = '0.6';
+                previewBtn2.style.pointerEvents = 'none';
+            }
+        }
+        
+        if (deleteBtnFooter) {
+            if (canEdit) {
+                deleteBtnFooter.disabled = false;
+                deleteBtnFooter.style.opacity = '';
+                deleteBtnFooter.style.pointerEvents = '';
+            } else {
+                deleteBtnFooter.disabled = true;
+                deleteBtnFooter.style.opacity = '0.6';
+                deleteBtnFooter.style.pointerEvents = 'none';
+            }
+        }
     }
     
     attachActionButtonListeners() {
@@ -3023,11 +3027,20 @@ class QuoteDetailPage {
             }
             
             // Save the quote first (only if editable)
-            if (this.isQuoteEditable()) {
+            const canEdit = this.isQuoteEditable();
+            const currentStatus = this.quote?.status || 'draft';
+            
+            console.log('🔍 Preview save check:', {
+                canEdit: canEdit,
+                currentStatus: currentStatus,
+                quoteExists: !!this.quote
+            });
+            
+            if (canEdit) {
                 console.log('🔧 Saving quote before preview...');
                 await this.saveQuote(false, true); // Save as draft, silent mode
             } else {
-                console.log('🔒 Skipping save before preview - quote is locked');
+                console.log('🔒 Skipping save before preview - quote is locked:', currentStatus);
             }
             
             // Navigate to standalone preview page

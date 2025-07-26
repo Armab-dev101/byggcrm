@@ -167,10 +167,11 @@ class DashboardPage {
         const inspectionsPending = periodClients.filter(c => c.status === 'inspection_requested').length;
         const avgInspectionDays = this.calculateAvgInspectionDays(periodClients);
         
-        // QUOTES calculations
-        const quotesCount = periodQuotes.length;
-        const quotesConversion = inspectionsCount > 0 ? Math.round((quotesCount / inspectionsCount) * 100) : 0;
-        const pendingQuotes = periodQuotes.filter(q => q.status === 'sent').length;
+        // QUOTES calculations - count only sent quotes, not all quotes
+        const allQuotesCount = periodQuotes.length; // For inspections → quotes conversion
+        const sentQuotesCount = periodQuotes.filter(q => q.status === 'sent').length;
+        const inspectionsToQuotesConversion = inspectionsCount > 0 ? Math.round((allQuotesCount / inspectionsCount) * 100) : 0;
+        const pendingQuotes = sentQuotesCount; // Same as sentQuotesCount since "pending" means "sent"  
         const pendingQuotesValue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'sent'));
         
         console.log(`📋 QUOTES in period (should be all non-archived):`, periodQuotes.map(q => ({
@@ -183,7 +184,9 @@ class DashboardPage {
         })));
         
         console.log(`📋 QUOTES calculation:`, {
-            periodQuotes: periodQuotes.length,
+            totalQuotesInPeriod: periodQuotes.length,
+            sentQuotesCount: sentQuotesCount,
+            signedCount: signedCount,
             quotesWithArchivedTrue: periodQuotes.filter(q => q.archived === true).length,
             quotesWithArchivedFalse: periodQuotes.filter(q => q.archived === false).length,
             quotesWithoutArchived: periodQuotes.filter(q => q.archived === undefined || q.archived === null).length,
@@ -192,12 +195,16 @@ class DashboardPage {
                 sent: periodQuotes.filter(q => q.status === 'sent').length,
                 accepted: periodQuotes.filter(q => q.status === 'accepted').length,
                 rejected: periodQuotes.filter(q => q.status === 'rejected').length
+            },
+            conversions: {
+                inspectionsToAllQuotes: inspectionsToQuotesConversion + '%',
+                sentQuotesToSigned: quotesToSignedConversion + '%'
             }
         });
         
         // SIGNED calculations
         const signedCount = periodQuotes.filter(q => q.status === 'accepted').length;
-        const signedConversion = quotesCount > 0 ? Math.round((signedCount / quotesCount) * 100) : 0;
+        const quotesToSignedConversion = sentQuotesCount > 0 ? Math.round((signedCount / sentQuotesCount) * 100) : 0;
         const overallConversion = leadsCount > 0 ? Math.round((signedCount / leadsCount) * 100) : 0;
         const signedRevenue = this.calculateTotalValue(periodQuotes.filter(q => q.status === 'accepted'));
         const avgDealSize = signedCount > 0 ? Math.round(signedRevenue / signedCount) : 0;
@@ -212,13 +219,13 @@ class DashboardPage {
             },
             inspections: { 
                 count: inspectionsCount, 
-                conversion: quotesConversion, 
+                conversion: inspectionsToQuotesConversion, 
                 avgDays: avgInspectionDays, 
                 pending: inspectionsPending 
             },
             quotes: { 
-                count: quotesCount, 
-                conversion: signedConversion, 
+                count: sentQuotesCount, // Only sent quotes, not all quotes
+                conversion: quotesToSignedConversion, 
                 totalValue: pendingQuotesValue, 
                 pending: pendingQuotes 
             },

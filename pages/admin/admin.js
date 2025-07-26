@@ -382,33 +382,140 @@ class AdminDashboard {
         try {
             console.log('📱 Loading recent activity...');
             
-            // Build query parameters for filtering
-            const params = new URLSearchParams();
+            // Use admin-specific endpoint to get ALL activity data
+            const response = await window.apiClient.get('/api/admin/activity');
             
-            // Apply company filter if selected
-            if (this.selectedCompany && this.selectedCompany !== 'all') {
-                params.append('company_id', this.selectedCompany);
-            }
+            // Combine and format activities
+            this.activities = [];
             
-            // Apply activity type filter
-            if (this.activityFilter && this.activityFilter !== 'all') {
-                params.append('type', this.activityFilter);
-            }
+            // Add new clients
+            (response.clients.items || []).forEach(client => {
+                this.activities.push({
+                    type: 'new-client',
+                    title: `New client "${client.name}" added`,
+                    company: client.expand?.company?.name || 'Unknown Company',
+                    companyId: client.company,
+                    user: 'System', // Could be enhanced to track who added
+                    time: client.created,
+                    targetId: client.id,
+                    targetType: 'client'
+                });
+            });
             
-            // Set limit
-            params.append('limit', '50');
+            // Add quotes
+            (response.quotes.items || []).forEach(quote => {
+                const activities = [];
+                
+                // Quote created
+                activities.push({
+                    type: 'new-quote',
+                    title: `Quote ${quote.quote_number} created for "${quote.expand?.client?.name}"`,
+                    company: quote.expand?.company?.name || 'Unknown Company',
+                    companyId: quote.company,
+                    user: quote.expand?.created_by?.name || 'Unknown User',
+                    time: quote.created,
+                    value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                    targetId: quote.id,
+                    targetType: 'quote'
+                });
+                
+                // Quote sent (if sent)
+                if (quote.email_sent && quote.email_sent_at) {
+                    activities.push({
+                        type: 'quote-sent',
+                        title: `Quote ${quote.quote_number} sent to client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.created_by?.name || 'Unknown User',
+                        time: quote.email_sent_at,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote viewed (if viewed)
+                if (quote.email_opened && quote.email_opened_at) {
+                    activities.push({
+                        type: 'quote-viewed',
+                        title: `Quote ${quote.quote_number} viewed by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.email_opened_at,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote accepted (if accepted)
+                if (quote.status === 'accepted') {
+                    activities.push({
+                        type: 'quote-accepted',
+                        title: `Quote ${quote.quote_number} accepted by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.viewed_at || quote.updated, // Use viewed_at if available
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote rejected (if rejected)
+                if (quote.status === 'rejected') {
+                    activities.push({
+                        type: 'quote-rejected',
+                        title: `Quote ${quote.quote_number} rejected by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.updated,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote expired (if past expiry date)
+                if (quote.expiry_date && new Date(quote.expiry_date) < new Date() && quote.status === 'sent') {
+                    activities.push({
+                        type: 'quote-expired',
+                        title: `Quote ${quote.quote_number} expired`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: 'System',
+                        time: quote.expiry_date,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                this.activities.push(...activities);
+            });
             
-            const queryString = params.toString() ? '?' + params.toString() : '';
-            console.log('📊 Loading activities with filters:', queryString);
+            // Add comments
+            (response.comments.items || []).forEach(comment => {
+                this.activities.push({
+                    type: 'new-comment',
+                    title: `Comment added to client "${comment.expand?.client?.name}"`,
+                    company: comment.expand?.client?.expand?.company?.name || 'Unknown Company',
+                    companyId: comment.expand?.client?.company,
+                    user: comment.expand?.author?.name || 'Unknown User',
+                    time: comment.created,
+                    targetId: comment.client,
+                    targetType: 'client'
+                });
+            });
             
-            // Use enhanced admin activity endpoint
-            const response = await window.apiClient.get(`/api/admin/activity${queryString}`);
+            // Sort activities by time (newest first)
+            this.activities.sort((a, b) => new Date(b.time) - new Date(a.time));
             
-            // The new API returns activities directly in the enhanced format
-            this.activities = response.activities || [];
-            
-            console.log(`✅ Loaded ${this.activities.length} activities`);
-            console.log('📊 Activity types found:', [...new Set(this.activities.map(a => a.type))]);
+            // Keep only latest 50 activities
+            this.activities = this.activities.slice(0, 50);
             
             this.renderActivity();
             
@@ -487,7 +594,7 @@ class AdminDashboard {
     }
     
     renderActivity() {
-        console.log('📱 Rendering enhanced activity feed...');
+        console.log('📱 Rendering activity feed...');
         
         const container = document.getElementById('activity-feed');
         if (!container) return;
@@ -500,54 +607,24 @@ class AdminDashboard {
                     <i class="fas fa-clock"></i>
                     <h3>No Recent Activity</h3>
                     <p>No activities found matching the selected filter.</p>
-                    ${this.activityFilter !== 'all' || this.selectedCompany !== 'all' ? `
-                        <button class="btn btn-light mt-16" onclick="window.adminDashboard.clearActivityFilters()">
-                            <i class="fas fa-times"></i> Clear Filters
-                        </button>
-                    ` : ''}
                 </div>
             `;
             return;
         }
         
         container.innerHTML = filteredActivities.map(activity => `
-            <div class="activity-item ${activity.priority}" onclick="AdminDashboard.viewActivity('${activity.target.type}', '${activity.target.id}')">
-                <div class="activity-icon ${activity.category} ${activity.status}">
+            <div class="activity-item" onclick="AdminDashboard.viewActivity('${activity.targetType}', '${activity.targetId}')">
+                <div class="activity-icon ${activity.type}">
                     <i class="fas ${this.getActivityIcon(activity.type)}"></i>
                 </div>
                 <div class="activity-content">
-                    <div class="activity-header">
-                        <div class="activity-title">${this.escapeHtml(activity.title)}</div>
-                        <div class="activity-status-badge ${activity.status}">
-                            ${this.getStatusLabel(activity.status)}
-                        </div>
-                    </div>
-                    <div class="activity-description">${this.escapeHtml(activity.description)}</div>
+                    <div class="activity-title">${this.escapeHtml(activity.title)}</div>
                     <div class="activity-details">
-                        <span class="activity-company">
-                            <i class="fas fa-building"></i>
-                            ${this.escapeHtml(activity.company.name)}
-                        </span>
-                        <span class="activity-actor">
-                            <i class="fas ${this.getActorIcon(activity.actor.type)}"></i>
-                            ${this.escapeHtml(activity.actor.name)}
-                        </span>
-                        ${activity.value ? `
-                            <span class="activity-value">
-                                <i class="fas fa-coins"></i>
-                                ${this.formatCurrency(activity.value.amount, activity.value.currency)}
-                            </span>
-                        ` : ''}
+                        <span class="activity-company">${this.escapeHtml(activity.company)}</span>
+                        <span class="activity-user">by ${this.escapeHtml(activity.user)}</span>
+                        ${activity.value ? `<span class="activity-value">${this.escapeHtml(activity.value)}</span>` : ''}
                     </div>
-                    <div class="activity-time">
-                        <i class="fas fa-clock"></i>
-                        ${this.formatTimeAgo(activity.timestamp)}
-                    </div>
-                </div>
-                <div class="activity-actions">
-                    <button class="btn-icon" title="View details">
-                        <i class="fas fa-external-link-alt"></i>
-                    </button>
+                    <div class="activity-time">${this.formatTimeAgo(activity.time)}</div>
                 </div>
             </div>
         `).join('');
@@ -559,32 +636,9 @@ class AdminDashboard {
         }
         
         const filterMap = {
-            'clients': [
-                'client-created', 
-                'client-status-changed', 
-                'client-archived',
-                'new-client' // Legacy support
-            ],
-            'quotes': [
-                'quote-created', 
-                'quote-sent', 
-                'quote-viewed',
-                'quote-accepted', 
-                'quote-rejected', 
-                'quote-expired',
-                'quote-signed',
-                'new-quote' // Legacy support
-            ],
-            'comments': [
-                'comment-added',
-                'new-comment' // Legacy support
-            ],
-            'system': [
-                'company-created',
-                'user-registered',
-                'product-created',
-                'product-updated'
-            ]
+            'clients': ['new-client'],
+            'quotes': ['new-quote', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
+            'comments': ['new-comment']
         };
         
         const allowedTypes = filterMap[this.activityFilter] || [];
@@ -626,91 +680,17 @@ class AdminDashboard {
     
     getActivityIcon(type) {
         const iconMap = {
-            // Client activities
-            'client-created': 'fa-user-plus',
-            'client-status-changed': 'fa-user-edit',
-            'client-archived': 'fa-user-times',
-            
-            // Quote activities  
-            'quote-created': 'fa-file-invoice',
+            'new-client': 'fa-user-plus',
+            'new-quote': 'fa-file-invoice',
             'quote-sent': 'fa-paper-plane',
             'quote-viewed': 'fa-eye',
             'quote-accepted': 'fa-check-circle',
             'quote-rejected': 'fa-times-circle',
             'quote-expired': 'fa-clock',
-            'quote-signed': 'fa-signature',
-            
-            // Comment activities
-            'comment-added': 'fa-comment',
-            
-            // System activities
-            'company-created': 'fa-building',
-            'user-registered': 'fa-user-shield',
-            'product-created': 'fa-box',
-            'product-updated': 'fa-edit',
-            
-            // Legacy support
-            'new-client': 'fa-user-plus',
-            'new-quote': 'fa-file-invoice',
             'new-comment': 'fa-comment'
         };
         
         return iconMap[type] || 'fa-circle';
-    }
-    
-    getStatusLabel(status) {
-        const statusMap = {
-            'positive': 'Positive',
-            'neutral': 'Neutral', 
-            'negative': 'Negative'
-        };
-        
-        return statusMap[status] || status;
-    }
-    
-    getActorIcon(actorType) {
-        const actorIconMap = {
-            'user': 'fa-user',
-            'client': 'fa-user-tie',
-            'system': 'fa-cog'
-        };
-        
-        return actorIconMap[actorType] || 'fa-user';
-    }
-    
-    formatCurrency(amount, currency = 'NOK') {
-        if (!amount) return '';
-        
-        const formattedAmount = new Intl.NumberFormat('no-NO', {
-            style: 'currency',
-            currency: currency,
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(amount);
-        
-        return formattedAmount;
-    }
-    
-    clearActivityFilters() {
-        console.log('🧹 Clearing activity filters...');
-        
-        // Reset filters
-        this.activityFilter = 'all';
-        this.selectedCompany = 'all';
-        
-        // Update UI
-        const activityFilterSelect = document.getElementById('activity-filter');
-        if (activityFilterSelect) {
-            activityFilterSelect.value = 'all';
-        }
-        
-        const companySelector = document.getElementById('company-selector');
-        if (companySelector) {
-            companySelector.value = 'all';
-        }
-        
-        // Reload activities
-        this.loadRecentActivity();
     }
     
     showAdminContent() {

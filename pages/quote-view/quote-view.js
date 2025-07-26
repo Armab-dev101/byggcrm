@@ -493,6 +493,9 @@ class QuoteViewPage {
         // Line items
         this.populateLineItems();
         
+        // Attachments
+        this.populateAttachments();
+        
       }
     
     populateLineItems() {
@@ -600,6 +603,108 @@ class QuoteViewPage {
         if (totalElement) {
             totalElement.textContent = this.formatCurrency(total);
         }
+    }
+
+    populateAttachments() {
+        const attachmentsElement = document.getElementById('quote-attachments-list');
+        const attachmentsSection = document.getElementById('quote-attachments-section');
+        
+        console.log('🔧 QuoteView: Populating attachments...', {
+            hasElement: !!attachmentsElement,
+            hasSection: !!attachmentsSection,
+            attachments: this.quote.attachments || 'None',
+            attachmentsCount: this.quote.attachments?.length || 0
+        });
+        
+        if (attachmentsElement) {
+            const attachments = this.quote.attachments || [];
+            
+            if (attachments.length > 0) {
+                console.log('🔧 QuoteView: Rendering', attachments.length, 'attachments');
+                
+                // Clear container
+                attachmentsElement.innerHTML = '';
+                
+                // Create attachment items
+                attachments.forEach(filename => {
+                    const fileUrl = window.apiClient.getFileUrl('quotes', this.quote.id, filename);
+                    const fileSize = this.getFileSizeDisplay(''); // We don't have size info from PocketBase
+                    const fileIcon = this.getFileIcon(filename);
+                    
+                    const attachmentItem = document.createElement('a');
+                    attachmentItem.className = 'attachment-quote-item';
+                    attachmentItem.href = fileUrl;
+                    attachmentItem.target = '_blank';
+                    attachmentItem.rel = 'noopener noreferrer';
+                    
+                    attachmentItem.innerHTML = `
+                        <div class="attachment-quote-icon">
+                            <i class="${fileIcon}"></i>
+                        </div>
+                        <div class="attachment-quote-details">
+                            <div class="attachment-quote-name">${filename}</div>
+                            <div class="attachment-quote-size">${fileSize}</div>
+                        </div>
+                        <div class="attachment-quote-download">
+                            <i class="fas fa-download"></i>
+                        </div>
+                    `;
+                    
+                    attachmentsElement.appendChild(attachmentItem);
+                });
+                
+                // Show attachments section
+                if (attachmentsSection) attachmentsSection.style.display = 'block';
+                
+            } else {
+                console.log('🔧 QuoteView: Hiding attachments section (no attachments)');
+                // Hide section if no attachments
+                if (attachmentsSection) attachmentsSection.style.display = 'none';
+            }
+        } else {
+            console.warn('🔧 QuoteView: Attachments element not found!');
+        }
+    }
+    
+    getFileIcon(filename) {
+        if (!filename) return 'fas fa-file';
+        
+        const extension = filename.toLowerCase().split('.').pop();
+        
+        switch (extension) {
+            case 'pdf':
+                return 'fas fa-file-pdf';
+            case 'doc':
+            case 'docx':
+                return 'fas fa-file-word';
+            case 'xls':
+            case 'xlsx':
+                return 'fas fa-file-excel';
+            case 'ppt':
+            case 'pptx':
+                return 'fas fa-file-powerpoint';
+            case 'jpg':
+            case 'jpeg':
+            case 'png':
+            case 'gif':
+            case 'bmp':
+            case 'svg':
+                return 'fas fa-file-image';
+            case 'zip':
+            case 'rar':
+            case '7z':
+                return 'fas fa-file-archive';
+            case 'txt':
+                return 'fas fa-file-alt';
+            default:
+                return 'fas fa-file';
+        }
+    }
+    
+    getFileSizeDisplay(size) {
+        // Since PocketBase doesn't provide file size in the filename list,
+        // we'll just show "Download" as placeholder
+        return 'Click to download';
     }
 
     async handleSignQuote() {

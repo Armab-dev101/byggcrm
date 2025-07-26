@@ -88,4 +88,89 @@
     background: rgba(239, 68, 68, 0.1);
     color: #ef4444;
     border-left-color: #ef4444;
-} 
+}
+
+/* ========================================
+   ATTACHMENTS PREVIEW
+   ======================================== */
+
+.attachments-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.attachment-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+}
+
+.attachment-preview-item:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.attachment-preview-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--primary);
+    color: white;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.attachment-preview-details {
+    flex: 1;
+}
+
+.attachment-preview-name {
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.attachment-preview-size {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.attachment-preview-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    transition: color 0.2s ease;
+}
+
+.attachment-preview-item:hover .attachment-preview-download {
+    color: var(--primary);
+}
+
+/* Print styles for attachments */
+@media print {
+    .attachment-preview-item {
+        border: 1px solid #ddd;
+        background: #f9f9f9;
+        page-break-inside: avoid;
+    }
+    
+    .attachment-preview-download {
+        display: none;
+    }
+}

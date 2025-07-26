@@ -1798,7 +1798,8 @@ class QuoteDetailPage {
                 file: file,
                 name: file.name,
                 size: file.size,
-                type: file.type
+                type: file.type,
+                isExisting: false
             };
             
             console.log('🔧 Adding attachment:', attachment);
@@ -1807,6 +1808,9 @@ class QuoteDetailPage {
         
         console.log('🔧 Updated attachments array:', this.attachments);
         this.renderAttachments();
+        
+        // Trigger auto-save to upload new attachments
+        this.triggerAutoSave();
         
         // Clear file input
         const fileInput = document.getElementById('file-input');

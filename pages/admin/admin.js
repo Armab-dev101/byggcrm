@@ -1019,19 +1019,24 @@ class AdminDashboard {
         }
     }
     
+    /**
+     * Get activity icon based on activity type
+     * Enhanced icons with better visual representation
+     */
     getActivityIcon(type) {
         const iconMap = {
-            'new-client': 'fa-user-plus',
-            'new-quote': 'fa-file-invoice',
-            'quote-sent': 'fa-paper-plane',
-            'quote-viewed': 'fa-eye',
-            'quote-accepted': 'fa-check-circle',
-            'quote-rejected': 'fa-times-circle',
-            'quote-expired': 'fa-clock',
-            'new-comment': 'fa-comment'
+            'new-client': 'fa-user-plus',           // ✅ Keep - perfect for new client
+            'new-quote': 'fa-file-invoice-dollar',  // 💰 Better - shows it's about money
+            'quote-sent': 'fa-paper-plane',         // ✅ Keep - perfect for sending
+            'quote-viewed': 'fa-eye',               // ✅ Keep - perfect for viewing
+            'quote-accepted': 'fa-handshake',       // 🤝 Better - shows agreement/deal
+            'quote-rejected': 'fa-times-circle',    // ✅ Keep - clear rejection
+            'quote-expired': 'fa-hourglass-end',    // ⏳ Better - shows time ran out
+            'new-comment': 'fa-comment-dots',       // 💬 Better - shows conversation
+            'comment-added': 'fa-comment-dots'      // 💬 Better - shows conversation
         };
         
-        return iconMap[type] || 'fa-circle';
+        return iconMap[type] || 'fa-activity';
     }
     
     showAdminContent() {

@@ -150,9 +150,175 @@ class QuotePreviewPage {
         
         // Update company branding
         this.updateCompanyBranding();
+        
+        // Update action buttons based on quote status
+        this.updateActionButtons();
     }
     
-    initEventListeners() {
+    // Quote status and editing restriction methods
+    isQuoteEditable() {
+        const status = this.quote?.status || 'draft';
+        // Only draft quotes are fully editable/sendable
+        return status === 'draft';
+    }
+    
+    canSendQuote() {
+        const status = this.quote?.status || 'draft';
+        // Can only send draft quotes
+        return status === 'draft';
+    }
+    
+    isQuoteLocked() {
+        const status = this.quote?.status || 'draft';
+        // Quote is locked if accepted or rejected (permanently locked)
+        return status === 'accepted' || status === 'rejected';
+    }
+    
+    getStatusDisplayInfo(status) {
+        const statusMap = {
+            'draft': { label: 'Draft', class: 'status-draft', icon: 'fas fa-edit' },
+            'sent': { label: 'Sent', class: 'status-sent', icon: 'fas fa-paper-plane' },
+            'viewed': { label: 'Viewed', class: 'status-viewed', icon: 'fas fa-eye' },
+            'accepted': { label: 'Accepted', class: 'status-accepted', icon: 'fas fa-check-circle' },
+            'rejected': { label: 'Rejected', class: 'status-rejected', icon: 'fas fa-times-circle' }
+        };
+        return statusMap[status] || statusMap['draft'];
+    }
+    
+    updateActionButtons() {
+        const status = this.quote?.status || 'draft';
+        const canSend = this.canSendQuote();
+        const isLocked = this.isQuoteLocked();
+        
+        // Update top header actions
+        const headerActions = document.querySelector('.header-actions');
+        if (headerActions) {
+            headerActions.innerHTML = '';
+            
+            // Back button is always available
+            headerActions.innerHTML += `
+                <button class="btn btn-light" onclick="window.history.back()">
+                    <i class="fas fa-arrow-left"></i> Back to Edit
+                </button>
+            `;
+            
+            if (canSend) {
+                headerActions.innerHTML += `
+                    <button class="btn btn-success" id="send-quote-btn">
+                        <i class="fas fa-paper-plane"></i> Send Quote
+                    </button>
+                `;
+            } else if (isLocked) {
+                const statusInfo = this.getStatusDisplayInfo(status);
+                headerActions.innerHTML += `
+                    <button class="btn btn-light" disabled>
+                        <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
+                    </button>
+                `;
+            } else {
+                headerActions.innerHTML += `
+                    <button class="btn btn-light" disabled>
+                        <i class="fas fa-check-circle"></i> Already Sent
+                    </button>
+                `;
+            }
+            
+            // Print button is always available
+            headerActions.innerHTML += `
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+            `;
+        }
+        
+        // Update bottom customer actions
+        const customerActions = document.querySelector('.customer-actions');
+        if (customerActions) {
+            customerActions.innerHTML = '';
+            
+            // Back button
+            customerActions.innerHTML += `
+                <button type="button" onclick="window.history.back()" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> Back to Edit
+                </button>
+            `;
+            
+            if (canSend) {
+                customerActions.innerHTML += `
+                    <button type="button" class="btn btn-success" id="send-quote-btn-bottom">
+                        <i class="fas fa-paper-plane"></i> Send Quote
+                    </button>
+                `;
+            } else if (isLocked) {
+                const statusInfo = this.getStatusDisplayInfo(status);
+                customerActions.innerHTML += `
+                    <button type="button" class="btn btn-light" disabled>
+                        <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
+                    </button>
+                `;
+            } else {
+                customerActions.innerHTML += `
+                    <button type="button" class="btn btn-light" disabled>
+                        <i class="fas fa-check-circle"></i> Already Sent
+                    </button>
+                `;
+            }
+            
+            // Print button
+            customerActions.innerHTML += `
+                <button type="button" onclick="window.print()" class="btn btn-primary">
+                    <i class="fas fa-print"></i> Print Quote
+                </button>
+            `;
+        }
+        
+        // Show status warning if needed
+        this.updateStatusWarning();
+        
+        // Re-attach event listeners for send buttons
+        this.attachSendButtonListeners();
+    }
+    
+    updateStatusWarning() {
+        // Remove any existing warning
+        const existingWarning = document.getElementById('quote-status-warning');
+        if (existingWarning) {
+            existingWarning.remove();
+        }
+        
+        const status = this.quote?.status || 'draft';
+        if (status !== 'draft') {
+            let warningMessage = '';
+            let warningClass = 'warning-info';
+            
+            if (status === 'sent') {
+                warningMessage = '<i class="fas fa-info-circle"></i> This quote has been sent to the client and cannot be sent again.';
+            } else if (status === 'viewed') {
+                warningMessage = '<i class="fas fa-info-circle"></i> This quote has been viewed by the client and cannot be sent again.';
+            } else if (status === 'accepted') {
+                warningMessage = '<i class="fas fa-lock"></i> This quote has been accepted by the client and is permanently locked.';
+                warningClass = 'warning-success';
+            } else if (status === 'rejected') {
+                warningMessage = '<i class="fas fa-times-circle"></i> This quote has been rejected and is permanently locked.';
+                warningClass = 'warning-error';
+            }
+            
+            if (warningMessage) {
+                const warningDiv = document.createElement('div');
+                warningDiv.id = 'quote-status-warning';
+                warningDiv.className = `quote-warning ${warningClass} mb-24`;
+                warningDiv.innerHTML = warningMessage;
+                
+                // Insert after the preview header
+                const previewHeader = document.querySelector('.preview-header');
+                if (previewHeader) {
+                    previewHeader.insertAdjacentElement('afterend', warningDiv);
+                }
+            }
+        }
+    }
+    
+    attachSendButtonListeners() {
         // Send Quote button (top)
         const sendQuoteBtn = document.getElementById('send-quote-btn');
         if (sendQuoteBtn) {
@@ -166,6 +332,11 @@ class QuotePreviewPage {
         }
     }
     
+    initEventListeners() {
+        // Event listeners are now handled dynamically in attachSendButtonListeners()
+        // This ensures they respect quote status restrictions
+    }
+    
     async sendQuote() {
         const sendQuoteBtn = document.getElementById('send-quote-btn');
         const sendQuoteBtnBottom = document.getElementById('send-quote-btn-bottom');
@@ -174,6 +345,25 @@ class QuotePreviewPage {
         const originalContentBottom = sendQuoteBtnBottom ? sendQuoteBtnBottom.innerHTML : '';
         
         try {
+            // Check if quote can be sent based on status
+            if (!this.canSendQuote()) {
+                const status = this.quote?.status || 'draft';
+                let message = 'This quote cannot be sent because it has already been ';
+                
+                if (status === 'sent') {
+                    message += 'sent to the client.';
+                } else if (status === 'viewed') {
+                    message += 'viewed by the client.';
+                } else if (status === 'accepted') {
+                    message += 'accepted by the client and is now locked.';
+                } else if (status === 'rejected') {
+                    message += 'rejected and is now locked.';
+                }
+                
+                alert(message);
+                return;
+            }
+            
             // Validate quote has client email
             if (!this.quote.expand?.client?.email) {
                 alert('Cannot send quote: Client email address is missing.');

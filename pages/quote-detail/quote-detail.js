@@ -121,8 +121,6 @@ class QuoteDetailPage {
             } else {
                 // New quote - generate quote number
                 await this.generateQuoteNumber();
-                // Update editing controls for new quotes (they should be editable)
-                this.updateEditingControls();
             }
             
             this.hideLoading();
@@ -181,7 +179,7 @@ class QuoteDetailPage {
     }
     
     initEventListeners() {
-        // Note: Delete quote buttons now handled dynamically in attachActionButtonListeners()
+        // Action buttons are now handled dynamically in attachActionButtonListeners()
         
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
@@ -2378,13 +2376,13 @@ class QuoteDetailPage {
         
         if (!editModeActions) return;
         
-        // Clear existing buttons
+        // Clear existing buttons in both locations
         editModeActions.innerHTML = '';
         if (bottomActions) bottomActions.innerHTML = '';
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes
-            editModeActions.innerHTML = `
+            const buttonsHTML = `
                 <button class="btn btn-success" id="preview-btn">
                     <i class="fas fa-eye"></i> Preview & Send
                 </button>
@@ -2392,8 +2390,9 @@ class QuoteDetailPage {
                     <i class="fas fa-archive"></i> Archive Quote
                 </button>
             `;
+            editModeActions.innerHTML = buttonsHTML;
             
-            // Update bottom actions for draft quotes
+            // Add same buttons to bottom actions
             if (bottomActions) {
                 bottomActions.innerHTML = `
                     <button class="btn btn-success" id="preview-btn-2">
@@ -2406,7 +2405,7 @@ class QuoteDetailPage {
             }
         } else if (canSetToDraft) {
             // Show "Set to Draft" button for sent/viewed quotes
-            editModeActions.innerHTML = `
+            const buttonsHTML = `
                 <button class="btn btn-warning" id="set-to-draft-btn">
                     <i class="fas fa-edit"></i> Set to Draft
                 </button>
@@ -2414,14 +2413,15 @@ class QuoteDetailPage {
                     <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
                 </button>
             `;
+            editModeActions.innerHTML = buttonsHTML;
             
-            // Update bottom actions for sent/viewed quotes
+            // Add same buttons to bottom actions
             if (bottomActions) {
                 bottomActions.innerHTML = `
                     <button class="btn btn-warning" id="set-to-draft-btn-2">
                         <i class="fas fa-edit"></i> Set to Draft
                     </button>
-                    <button class="btn btn-light" disabled>
+                    <button class="btn btn-light" id="view-only-btn-2" disabled>
                         <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
                     </button>
                 `;
@@ -2430,7 +2430,7 @@ class QuoteDetailPage {
             // Show locked status for accepted/rejected quotes
             const status = this.quote?.status || 'draft';
             const statusInfo = this.getStatusDisplayInfo(status);
-            editModeActions.innerHTML = `
+            const buttonsHTML = `
                 <button class="btn btn-light" disabled>
                     <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                 </button>
@@ -2438,8 +2438,9 @@ class QuoteDetailPage {
                     <i class="fas fa-eye"></i> View Details
                 </button>
             `;
+            editModeActions.innerHTML = buttonsHTML;
             
-            // Update bottom actions for locked quotes
+            // Add same buttons to bottom actions
             if (bottomActions) {
                 bottomActions.innerHTML = `
                     <button class="btn btn-light" disabled>
@@ -2457,46 +2458,42 @@ class QuoteDetailPage {
     }
     
     attachActionButtonListeners() {
-        // Preview & Send buttons (header and footer)
+        // Preview & Send buttons (both top and bottom)
         const previewBtn = document.getElementById('preview-btn');
+        const previewBtn2 = document.getElementById('preview-btn-2');
         if (previewBtn) {
             previewBtn.addEventListener('click', () => this.togglePreviewMode());
         }
-        
-        const previewBtn2 = document.getElementById('preview-btn-2');
         if (previewBtn2) {
             previewBtn2.addEventListener('click', () => this.togglePreviewMode());
         }
         
-        // Delete/Archive buttons (header and footer)
+        // Delete/Archive buttons (both top and bottom)
         const deleteBtn = document.getElementById('delete-quote-btn');
+        const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
         if (deleteBtn) {
             deleteBtn.addEventListener('click', () => this.deleteQuote());
         }
-        
-        const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
         if (deleteBtnFooter) {
             deleteBtnFooter.addEventListener('click', () => this.deleteQuote());
         }
         
-        // Set to Draft buttons (header and footer)
+        // Set to Draft buttons (both top and bottom)
         const setToDraftBtn = document.getElementById('set-to-draft-btn');
+        const setToDraftBtn2 = document.getElementById('set-to-draft-btn-2');
         if (setToDraftBtn) {
             setToDraftBtn.addEventListener('click', () => this.setToDraft());
         }
-        
-        const setToDraftBtn2 = document.getElementById('set-to-draft-btn-2');
         if (setToDraftBtn2) {
             setToDraftBtn2.addEventListener('click', () => this.setToDraft());
         }
         
-        // View Details buttons (header and footer for locked quotes)
+        // View Details buttons (for locked quotes, both top and bottom)
         const viewDetailsBtn = document.getElementById('view-details-btn');
+        const viewDetailsBtn2 = document.getElementById('view-details-btn-2');
         if (viewDetailsBtn) {
             viewDetailsBtn.addEventListener('click', () => this.togglePreviewMode());
         }
-        
-        const viewDetailsBtn2 = document.getElementById('view-details-btn-2');
         if (viewDetailsBtn2) {
             viewDetailsBtn2.addEventListener('click', () => this.togglePreviewMode());
         }
@@ -2852,7 +2849,7 @@ class QuoteDetailPage {
     initPreviewFunctionality() {
         console.log('🔧 Initializing preview functionality');
         
-        // Note: Preview buttons now handled dynamically in attachActionButtonListeners()
+        // Preview mode toggle buttons are now handled dynamically in attachActionButtonListeners()
         
         // Back to edit button
         const backToEditBtn = document.getElementById('back-to-edit-btn');

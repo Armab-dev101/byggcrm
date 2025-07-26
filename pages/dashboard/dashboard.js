@@ -119,59 +119,163 @@ class DashboardPage {
             
             console.log('📊 Dashboard: API Response received:', response);
             
-            // Transform activities if we get the new format
-            if (response.activities && Array.isArray(response.activities)) {
-                console.log(`✨ Dashboard: Processing ${response.activities.length} pre-processed activities`);
+            // Process raw collections into activities (same logic as admin)
+            this.recentActivity = [];
+            
+            // Add client activities
+            const clients = response.clients?.items || [];
+            console.log(`👥 Dashboard: Processing ${clients.length} clients`);
+            clients.forEach(client => {
+                this.recentActivity.push({
+                    type: 'new-client',
+                    title: `New client "${client.name}" added`,
+                    company: client.expand?.company?.name || 'Unknown Company',
+                    companyId: client.company,
+                    user: 'System',
+                    time: client.created,
+                    targetId: client.id,
+                    targetType: 'client'
+                });
+            });
+            
+            // Add quote activities  
+            const quotes = response.quotes?.items || [];
+            console.log(`💰 Dashboard: Processing ${quotes.length} quotes`);
+            quotes.forEach(quote => {
+                const activities = [];
                 
-                // Transform activities to dashboard format with same logic as admin
-                this.recentActivity = response.activities.map(activity => {
-                    return {
-                        ...activity,
-                        // Extract company name (API structure uses company.name)
-                        company: activity.company?.name || activity.company?.company_name || activity.company || 'Unknown Company',
-                        
-                        // Extract user from actor field (actual API structure)
-                        user: (() => {
-                            // API uses 'actor' field for user data
-                            if (activity.actor && typeof activity.actor === 'object') {
-                                return activity.actor.name || activity.actor.email || activity.actor.username || 'Unknown User';
-                            }
-                            // Fallback to other possible user fields
-                            const userField = activity.author || activity.created_by || activity.user || activity.performer;
-                            if (typeof userField === 'object' && userField) {
-                                return userField.name || userField.email || userField.username || 'Unknown User';
-                            }
-                            return userField || 'System';
-                        })(),
-                        
-                        // Ensure value is a string (often contains quote amounts)
-                        value: typeof activity.value === 'object'
-                            ? (activity.value?.amount ? `${activity.value.amount} ${activity.value.currency || 'NOK'}` : null)
-                            : activity.value,
-                            
-                        // Extract timestamp (API uses 'timestamp' field)
-                        time: activity.timestamp || activity.time || activity.created || new Date().toISOString(),
-                        
-                        // Ensure all required fields exist
-                        type: activity.type || 'unknown',
-                        title: activity.title || 'Activity',
-                        targetId: activity.targetId || activity.target?.id || activity.target_id || 'unknown',
-                        targetType: activity.targetType || activity.target?.type || activity.target_type || 'unknown',
-                        companyId: activity.companyId || activity.company?.id || 'unknown'
-                    };
+                // Quote created
+                activities.push({
+                    type: 'new-quote',
+                    title: `Quote ${quote.quote_number} created for "${quote.expand?.client?.name}"`,
+                    company: quote.expand?.company?.name || 'Unknown Company',
+                    companyId: quote.company,
+                    user: quote.expand?.created_by?.name || 'Unknown User',
+                    time: quote.created,
+                    value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                    targetId: quote.id,
+                    targetType: 'quote'
                 });
                 
-                // Sort by time (newest first) and limit to 20 for dashboard
-                this.recentActivity.sort((a, b) => new Date(b.time) - new Date(a.time));
-                this.recentActivity = this.recentActivity.slice(0, 20);
+                // Quote sent (if sent)
+                if (quote.email_sent && quote.email_sent_at) {
+                    activities.push({
+                        type: 'quote-sent',
+                        title: `Quote ${quote.quote_number} sent to client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.created_by?.name || 'Unknown User',
+                        time: quote.email_sent_at,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
                 
-                console.log(`📊 Dashboard: Processed ${this.recentActivity.length} activities`);
+                // Quote viewed (if viewed)
+                if (quote.email_opened && quote.email_opened_at) {
+                    activities.push({
+                        type: 'quote-viewed',
+                        title: `Quote ${quote.quote_number} viewed by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.email_opened_at,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
                 
-            } else {
-                // Fallback to old format processing if needed
-                console.log('📦 Dashboard: Using fallback format processing');
-                this.recentActivity = [];
-            }
+                // Quote accepted (if accepted)
+                if (quote.status === 'accepted') {
+                    activities.push({
+                        type: 'quote-accepted',
+                        title: `Quote ${quote.quote_number} accepted by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.viewed_at || quote.updated,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote rejected (if rejected)
+                if (quote.status === 'rejected') {
+                    activities.push({
+                        type: 'quote-rejected',
+                        title: `Quote ${quote.quote_number} rejected by client`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: quote.expand?.client?.name || 'Client',
+                        time: quote.updated,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                // Quote expired (if past expiry date)
+                if (quote.expiry_date && new Date(quote.expiry_date) < new Date() && quote.status === 'sent') {
+                    activities.push({
+                        type: 'quote-expired',
+                        title: `Quote ${quote.quote_number} expired`,
+                        company: quote.expand?.company?.name || 'Unknown Company',
+                        companyId: quote.company,
+                        user: 'System',
+                        time: quote.expiry_date,
+                        value: quote.total_inc_vat ? `${quote.total_inc_vat} ${quote.currency || 'NOK'}` : null,
+                        targetId: quote.id,
+                        targetType: 'quote'
+                    });
+                }
+                
+                this.recentActivity.push(...activities);
+            });
+            
+            // Add comment activities
+            const comments = response.comments?.items || [];
+            console.log(`💬 Dashboard: Processing ${comments.length} comments`);
+            comments.forEach(comment => {
+                this.recentActivity.push({
+                    type: 'comment-added',
+                    title: `Comment added to client "${comment.expand?.client?.name}"`,
+                    company: comment.expand?.client?.expand?.company?.name || 'Unknown Company',
+                    companyId: comment.expand?.client?.company,
+                    user: comment.expand?.author?.name || 'Unknown User',
+                    time: comment.created,
+                    targetId: comment.client,
+                    targetType: 'client'
+                });
+            });
+            
+            // Add signature activities  
+            const signatures = response.signatures?.items || [];
+            console.log(`✍️ Dashboard: Processing ${signatures.length} signatures`);
+            signatures.forEach(signature => {
+                // Find the related quote to get company info
+                const relatedQuote = quotes.find(quote => quote.id === signature.quote_id);
+                
+                this.recentActivity.push({
+                    type: 'quote-signed',
+                    title: `Quote ${relatedQuote?.quote_number || signature.quote_id} digitally signed!`,
+                    company: relatedQuote?.expand?.company?.name || 'Unknown Company',
+                    companyId: relatedQuote?.company || 'unknown',
+                    user: signature.signer_name || 'Client',
+                    time: signature.signed_at || signature.created,
+                    value: relatedQuote?.total_inc_vat ? `${relatedQuote.total_inc_vat} ${relatedQuote.currency || 'NOK'}` : null,
+                    targetId: signature.quote_id,
+                    targetType: 'quote'
+                });
+            });
+            
+            // Sort by time (newest first) and limit to 20 for dashboard
+            this.recentActivity.sort((a, b) => new Date(b.time) - new Date(a.time));
+            this.recentActivity = this.recentActivity.slice(0, 20);
+            
+            console.log(`📊 Dashboard: Processed ${this.recentActivity.length} total activities`);
             
         } catch (error) {
             console.error('❌ Dashboard: Failed to fetch recent activity:', error);

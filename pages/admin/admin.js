@@ -446,7 +446,33 @@ class AdminDashboard {
             // Check if response has pre-processed activities array (new format)
             if (response.activities && Array.isArray(response.activities)) {
                 console.log(`✨ Processing ${response.activities.length} pre-processed activities`);
-                this.activities = response.activities;
+                
+                // Transform pre-processed activities to expected format
+                this.activities = response.activities.map(activity => {
+                    return {
+                        ...activity,
+                        // Ensure company is a string
+                        company: typeof activity.company === 'object' 
+                            ? (activity.company?.name || activity.company?.company_name || 'Unknown Company')
+                            : (activity.company || 'Unknown Company'),
+                        
+                        // Ensure user is a string  
+                        user: typeof activity.user === 'object'
+                            ? (activity.user?.name || activity.user?.email || 'Unknown User')
+                            : (activity.user || 'Unknown User'),
+                            
+                        // Ensure time is valid
+                        time: activity.time || activity.created || activity.timestamp || new Date().toISOString(),
+                        
+                        // Ensure all required fields exist
+                        type: activity.type || 'unknown',
+                        title: activity.title || 'Activity',
+                        targetId: activity.targetId || activity.target_id || 'unknown',
+                        targetType: activity.targetType || activity.target_type || 'unknown'
+                    };
+                });
+                
+                console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

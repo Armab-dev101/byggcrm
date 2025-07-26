@@ -456,10 +456,19 @@ class AdminDashboard {
                             ? (activity.company?.name || activity.company?.company_name || 'Unknown Company')
                             : (activity.company || 'Unknown Company'),
                         
-                        // Ensure user is a string  
-                        user: typeof activity.user === 'object'
-                            ? (activity.user?.name || activity.user?.email || 'Unknown User')
-                            : (activity.user || 'Unknown User'),
+                        // Ensure user is a string - check multiple possible user fields
+                        user: (() => {
+                            const userField = activity.user || activity.author || activity.created_by || activity.performer;
+                            if (typeof userField === 'object' && userField) {
+                                return userField.name || userField.email || userField.username || 'Unknown User';
+                            }
+                            return userField || 'System';
+                        })(),
+                            
+                        // Ensure value is a string (often contains quote amounts)
+                        value: typeof activity.value === 'object'
+                            ? (activity.value?.amount ? `${activity.value.amount} ${activity.value.currency || 'NOK'}` : null)
+                            : activity.value,
                             
                         // Ensure time is valid
                         time: activity.time || activity.created || activity.timestamp || new Date().toISOString(),
@@ -473,6 +482,17 @@ class AdminDashboard {
                 });
                 
                 console.log('🔄 Transformed activities sample:', this.activities.slice(0, 2));
+                
+                // Log user data structure for debugging
+                const userSample = response.activities.find(a => a.user);
+                if (userSample) {
+                    console.log('👤 User data structure sample:', {
+                        original: userSample.user,
+                        transformed: typeof userSample.user === 'object' 
+                            ? (userSample.user?.name || userSample.user?.email || userSample.user?.username || 'Unknown User')
+                            : userSample.user
+                    });
+                }
             } else {
                 // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');

@@ -1912,18 +1912,18 @@ class QuoteDetailPage {
     // Quote operations
     async saveQuote(sendToClient = false, silent = false) {
         try {
-            // Check if editing is allowed
-            if (!this.isQuoteEditable() && !silent) {
-                const status = this.quote?.status || 'draft';
+            // Check if editing is allowed (only draft quotes can be modified)
+            const currentStatus = this.quote?.status || 'draft';
+            if (currentStatus !== 'draft' && !silent) {
                 let message = 'This quote cannot be edited because it has been ';
                 
-                if (status === 'sent') {
+                if (currentStatus === 'sent') {
                     message += 'sent to the client. Use "Set to Draft" to make changes.';
-                } else if (status === 'viewed') {
+                } else if (currentStatus === 'viewed') {
                     message += 'viewed by the client. Use "Set to Draft" to make changes.';
-                } else if (status === 'accepted') {
+                } else if (currentStatus === 'accepted') {
                     message += 'accepted by the client and is now locked.';
-                } else if (status === 'rejected') {
+                } else if (currentStatus === 'rejected') {
                     message += 'rejected and is now locked.';
                 }
                 
@@ -1933,26 +1933,25 @@ class QuoteDetailPage {
             
             const quoteData = this.gatherQuoteData();
             
-            // Only update status if quote is editable (not locked)
-            // Preserve existing status for accepted/rejected quotes
-            const currentStatus = this.quote?.status || 'draft';
-            const isLocked = currentStatus === 'accepted' || currentStatus === 'rejected';
+            // Only update status if quote is editable (draft only)
+            // Preserve existing status for all non-draft quotes
+            const isDraft = currentStatus === 'draft';
             
             console.log('🔍 Status check in saveQuote:', {
                 currentStatus: currentStatus,
-                isLocked: isLocked,
+                isDraft: isDraft,
                 sendToClient: sendToClient,
                 quoteId: this.quoteId
             });
             
-            if (isLocked) {
-                // Don't change status for locked quotes - preserve existing status
-                quoteData.status = currentStatus;
-                console.log('🔒 Preserving locked quote status:', currentStatus);
-            } else {
-                // Only change status for draft/sent/viewed quotes
+            if (isDraft) {
+                // Only change status for draft quotes
                 quoteData.status = sendToClient ? 'sent' : 'draft';
-                console.log('📝 Setting quote status to:', quoteData.status);
+                console.log('📝 Setting draft quote status to:', quoteData.status);
+            } else {
+                // Preserve existing status for all non-draft quotes (sent, viewed, accepted, rejected)
+                quoteData.status = currentStatus;
+                console.log('🔒 Preserving existing quote status:', currentStatus);
             }
             
             let savedQuote;
@@ -3017,7 +3016,7 @@ class QuoteDetailPage {
 
     }
     
-    async togglePreviewMode() {
+            async togglePreviewMode() {
         try {
             // Validate required fields before showing preview
             const validationErrors = this.validatePreviewData();
@@ -3026,21 +3025,22 @@ class QuoteDetailPage {
                 return;
             }
             
-            // Save the quote first (only if editable)
-            const canEdit = this.isQuoteEditable();
+            // Check if quote can be saved (only draft quotes should be auto-saved before preview)
             const currentStatus = this.quote?.status || 'draft';
+            const canEdit = (currentStatus === 'draft'); // Only draft quotes can be auto-saved
             
             console.log('🔍 Preview save check:', {
                 canEdit: canEdit,
                 currentStatus: currentStatus,
-                quoteExists: !!this.quote
+                quoteExists: !!this.quote,
+                isDraft: currentStatus === 'draft'
             });
             
             if (canEdit) {
-                console.log('🔧 Saving quote before preview...');
+                console.log('🔧 Saving draft quote before preview...');
                 await this.saveQuote(false, true); // Save as draft, silent mode
             } else {
-                console.log('🔒 Skipping save before preview - quote is locked:', currentStatus);
+                console.log('🔒 Skipping save before preview - quote status:', currentStatus);
             }
             
             // Navigate to standalone preview page

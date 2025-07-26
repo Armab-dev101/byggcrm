@@ -102,15 +102,30 @@ class DashboardPage {
     }
     
     /**
-     * Fetch recent activity using admin activity endpoint
-     * Same data source as admin dashboard for consistency
+     * Fetch recent activity with proper access control
+     * Admin users get full access, owner users get company-filtered data
      */
     async fetchRecentActivity() {
         try {
             console.log('📱 Dashboard: Loading recent activity...');
             
-            // Use admin activity endpoint for rich, pre-processed activity data
-            const response = await window.apiClient.get('/api/admin/activity');
+            // Check user role for proper access control
+            const user = await window.apiClient.get('/api/auth/me');
+            const adminRoles = ['superadmin', 'admin', 'csm'];
+            const isAdmin = adminRoles.includes(user.user_type);
+            
+            console.log('👤 Dashboard: User role:', user.user_type, 'Is admin:', isAdmin);
+            
+            let response;
+            if (isAdmin) {
+                // Admin users can use admin endpoint
+                console.log('🔐 Dashboard: Using admin endpoint for admin user');
+                response = await window.apiClient.get('/api/admin/activity');
+            } else {
+                // Owner users get company-filtered data using regular endpoints
+                console.log('🏢 Dashboard: Using company-filtered endpoints for owner user');
+                response = await this.fetchOwnerActivity(user);
+            }
             
             // Validate API response structure
             if (!response || typeof response !== 'object') {
@@ -286,9 +301,116 @@ class DashboardPage {
             // Could show error state here if needed
             console.error('❌ Dashboard: Error details:', {
                 message: error.message,
-                stack: error.stack,
-                apiEndpoint: '/api/admin/activity'
+                stack: error.stack
             });
+        }
+    }
+    
+    /**
+     * Fetch activity data for owner users (company-filtered)
+     * Only shows data from companies the user belongs to
+     */
+    async fetchOwnerActivity(user) {
+        try {
+            // Get user's company IDs
+            const userCompanies = user.company || [];
+            if (userCompanies.length === 0) {
+                console.warn('⚠️ Dashboard: Owner user has no companies assigned');
+                return { clients: { items: [] }, quotes: { items: [] }, comments: { items: [] }, signatures: { items: [] } };
+            }
+            
+            console.log('🏢 Dashboard: Fetching data for companies:', userCompanies);
+            
+            // Build company filter for PocketBase
+            const companyFilter = userCompanies.map(companyId => `company="${companyId}"`).join('||');
+            
+            // Fetch data from user's companies only
+            const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
+                window.apiClient.getRecords('clients', {
+                    filter: companyFilter,
+                    sort: '-created',
+                    perPage: 10,
+                    expand: 'company'
+                }),
+                window.apiClient.getRecords('quotes', {
+                    filter: companyFilter,
+                    sort: '-created', 
+                    perPage: 15,
+                    expand: 'client,company,created_by'
+                }),
+                // Comments need special filter since they're linked via client
+                this.fetchOwnerComments(userCompanies),
+                this.fetchOwnerSignatures(userCompanies)
+            ]);
+            
+            return {
+                clients: { items: clientsResp.items || [] },
+                quotes: { items: quotesResp.items || [] },
+                comments: { items: commentsResp || [] },
+                signatures: { items: signaturesResp || [] }
+            };
+            
+        } catch (error) {
+            console.error('❌ Dashboard: Error fetching owner activity:', error);
+            return { clients: { items: [] }, quotes: { items: [] }, comments: { items: [] }, signatures: { items: [] } };
+        }
+    }
+    
+    /**
+     * Fetch comments for owner user's companies
+     * Comments are linked via client -> company, so we need special handling
+     */
+    async fetchOwnerComments(userCompanies) {
+        try {
+            const companyFilter = userCompanies.map(companyId => `client.company="${companyId}"`).join('||');
+            
+            const comments = await window.apiClient.getRecords('client_comments', {
+                filter: companyFilter,
+                sort: '-created',
+                perPage: 10,
+                expand: 'client,author,client.company'
+            });
+            
+            return comments.items || [];
+        } catch (error) {
+            console.warn('⚠️ Dashboard: Error fetching owner comments:', error);
+            return [];
+        }
+    }
+    
+    /**
+     * Fetch signatures for owner user's companies  
+     * Signatures are linked via quote -> company, so we need to fetch quotes first
+     */
+    async fetchOwnerSignatures(userCompanies) {
+        try {
+            // First get quotes from user's companies
+            const companyFilter = userCompanies.map(companyId => `company="${companyId}"`).join('||');
+            const quotes = await window.apiClient.getRecords('quotes', {
+                filter: companyFilter,
+                sort: '-created',
+                perPage: 50, // More quotes to find signatures
+                fields: 'id' // Only need IDs
+            });
+            
+            if (!quotes.items || quotes.items.length === 0) {
+                return [];
+            }
+            
+            // Then get signatures for those quotes
+            const quoteIds = quotes.items.map(quote => quote.id);
+            const quoteFilter = quoteIds.map(quoteId => `quote_id="${quoteId}"`).join('||');
+            
+            const signatures = await window.apiClient.getRecords('signatures', {
+                filter: quoteFilter,
+                sort: '-created',
+                perPage: 10
+            });
+            
+            return signatures.items || [];
+        } catch (error) {
+            console.warn('⚠️ Dashboard: Error fetching owner signatures:', error);
+            return [];
         }
     }
     

@@ -123,6 +123,11 @@ class QuoteDetailPage {
                 await this.generateQuoteNumber();
             }
             
+            // Initialize status refresh listeners for existing quotes
+            if (this.quoteId) {
+                this.initStatusRefreshListeners();
+            }
+            
             this.hideLoading();
             
         } catch (error) {
@@ -2335,7 +2340,8 @@ class QuoteDetailPage {
             this.currencySelect,
             this.customerSelect,
             this.projectDescriptionEditor,
-            this.termsConditionsEditor
+            this.termsConditionsEditor,
+            document.getElementById('expiryTime')
         ];
         
         formInputs.forEach(input => {
@@ -2351,13 +2357,59 @@ class QuoteDetailPage {
             }
         });
         
-        // Line item controls
+        // Specific action buttons that should be disabled
+        const actionButtons = [
+            'add-custom-line-btn',
+            'add-from-products-btn', 
+            'load-default-description-btn',
+            'load-default-terms-btn',
+            'new-client-btn',
+            'edit-client-btn',
+            'add-first-item-btn'
+        ];
+        
+        actionButtons.forEach(buttonId => {
+            const button = document.getElementById(buttonId);
+            if (button) {
+                button.disabled = !enabled;
+                if (!enabled) {
+                    button.style.opacity = '0.6';
+                    button.style.pointerEvents = 'none';
+                } else {
+                    button.style.opacity = '';
+                    button.style.pointerEvents = '';
+                }
+            }
+        });
+        
+        // Generic line item controls (existing approach for dynamically created elements)
         const lineItemControls = document.querySelectorAll(
-            '.add-line-item-btn, .btn-action, .line-items-grid, .product-selector'
+            '.btn-action, .line-items-grid, .product-selector'
         );
         lineItemControls.forEach(control => {
             if (control) {
-                control.style.display = enabled ? '' : 'none';
+                if (!enabled) {
+                    control.style.opacity = '0.6';
+                    control.style.pointerEvents = 'none';
+                } else {
+                    control.style.opacity = '';
+                    control.style.pointerEvents = '';
+                }
+            }
+        });
+        
+        // Rich editor toolbars
+        const editorToolbars = document.querySelectorAll('.rich-editor-toolbar .toolbar-btn');
+        editorToolbars.forEach(btn => {
+            if (btn) {
+                btn.disabled = !enabled;
+                if (!enabled) {
+                    btn.style.opacity = '0.6';
+                    btn.style.pointerEvents = 'none';
+                } else {
+                    btn.style.opacity = '';
+                    btn.style.pointerEvents = '';
+                }
             }
         });
         
@@ -2365,9 +2417,28 @@ class QuoteDetailPage {
         const fileControls = document.querySelectorAll('.file-upload-area, .btn-delete-attachment');
         fileControls.forEach(control => {
             if (control) {
-                control.style.display = enabled ? '' : 'none';
+                if (!enabled) {
+                    control.style.opacity = '0.6';
+                    control.style.pointerEvents = 'none';
+                } else {
+                    control.style.opacity = '';
+                    control.style.pointerEvents = '';
+                }
             }
         });
+        
+        // Product selector search
+        const productSearch = document.getElementById('product-search');
+        if (productSearch) {
+            productSearch.disabled = !enabled;
+            if (!enabled) {
+                productSearch.style.opacity = '0.6';
+                productSearch.style.pointerEvents = 'none';
+            } else {
+                productSearch.style.opacity = '';
+                productSearch.style.pointerEvents = '';
+            }
+        }
     }
     
     updateActionButtons(canEdit, canSetToDraft, isLocked) {
@@ -2536,6 +2607,68 @@ class QuoteDetailPage {
                 }
             }
         }
+    }
+    
+    initStatusRefreshListeners() {
+        // Listen for page visibility changes (when user returns from another tab/page)
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && this.quoteId) {
+                console.log('🔄 Page became visible, checking quote status...');
+                this.refreshQuoteStatus();
+            }
+        });
+        
+        // Listen for window focus (when user returns to this window)
+        window.addEventListener('focus', () => {
+            if (this.quoteId) {
+                console.log('🔄 Window gained focus, checking quote status...');
+                // Small delay to ensure any concurrent operations are complete
+                setTimeout(() => this.refreshQuoteStatus(), 500);
+            }
+        });
+    }
+    
+    async refreshQuoteStatus() {
+        try {
+            console.log('🔄 Refreshing quote status...');
+            
+            // Get current status
+            const currentStatus = this.quote?.status || 'draft';
+            
+            // Fetch fresh quote data (minimal - just need status)
+            const freshQuote = await window.apiClient.getRecord('quotes', this.quoteId);
+            const newStatus = freshQuote?.status || 'draft';
+            
+            console.log('🔄 Status check:', { currentStatus, newStatus });
+            
+            // If status has changed, update everything
+            if (currentStatus !== newStatus) {
+                console.log('✅ Status changed from', currentStatus, 'to', newStatus, '- updating UI');
+                
+                // Update quote object
+                this.quote = { ...this.quote, ...freshQuote };
+                
+                // Update status display
+                this.updateQuoteStatusDisplay();
+                
+                // Update all editing controls
+                this.updateEditingControls();
+                
+                // Show a subtle notification
+                this.showStatusChangeNotification(currentStatus, newStatus);
+            } else {
+                console.log('ℹ️ Status unchanged, no update needed');
+            }
+            
+        } catch (error) {
+            console.error('❌ Error refreshing quote status:', error);
+            // Don't show error to user for background refresh
+        }
+    }
+    
+    showStatusChangeNotification(oldStatus, newStatus) {
+        const message = `Quote status updated from ${oldStatus} to ${newStatus}`;
+        Utils.showToast(message, 'info', 3000);
     }
     
     showLoading() {

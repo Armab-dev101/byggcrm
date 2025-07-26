@@ -1502,11 +1502,25 @@ app.get('/api/collections/:collection', async (req, res) => {
         const queryParams = new URLSearchParams(req.query).toString();
         const endpoint = `/api/collections/${collection}/records${queryParams ? '?' + queryParams : ''}`;
         
-        // Try to use user token first, fall back to admin token
-        const userToken = await getUserTokenFromRequest(req);
-        console.log('🔄 Fetching collection with', userToken ? 'user token' : 'admin token');
+        // Special handling for client_comments with expand=author
+        // Owner users need admin token to see admin/CSM author data
+        let useAdminToken = false;
+        if (collection === 'client_comments' && req.query.expand && req.query.expand.includes('author')) {
+            useAdminToken = true;
+            console.log('🔄 Using admin token for client_comments with author expand');
+        }
         
-        const response = await makePocketBaseRequest(endpoint, {}, userToken);
+        let token;
+        if (useAdminToken) {
+            token = await getAdminToken();
+        } else {
+            // Try to use user token first, fall back to admin token
+            token = await getUserTokenFromRequest(req);
+        }
+        
+        console.log('🔄 Fetching collection with', useAdminToken ? 'admin token (author expand)' : (token ? 'user token' : 'admin token'));
+        
+        const response = await makePocketBaseRequest(endpoint, {}, token);
         const data = await response.json();
         
         res.json(data);

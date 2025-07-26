@@ -119,20 +119,6 @@ class ClientDetailPage {
             });
             this.comments = response.items || [];
             
-            // Debug logging to help identify author display issues
-            console.log('📝 Fetched comments for client:', this.clientId);
-            console.log('📝 Comments count:', this.comments.length);
-            this.comments.forEach((comment, index) => {
-                console.log(`📝 Comment ${index + 1}:`, {
-                    id: comment.id,
-                    author_id: comment.author,
-                    has_expand: !!comment.expand,
-                    has_author_expand: !!comment.expand?.author,
-                    author_data: comment.expand?.author,
-                    created: comment.created
-                });
-            });
-            
         } catch (error) {
             console.error('Failed to fetch comments:', error);
             this.comments = [];
@@ -319,16 +305,6 @@ class ClientDetailPage {
         const commentsHtml = this.comments.map(comment => {
             const author = comment.expand?.author || { name: 'User', email: 'unknown' };
             const canEdit = comment.author === window.authManager.getUser()?.id;
-            
-            // Debug logging for author display
-            console.log('🎨 Rendering comment:', {
-                comment_id: comment.id,
-                has_expand: !!comment.expand,
-                has_author_expand: !!comment.expand?.author,
-                author_raw: comment.expand?.author,
-                author_processed: author,
-                author_display: author.name || author.email || 'User'
-            });
             
             return `
                 <div class="comment-item" data-comment-id="${comment.id}">

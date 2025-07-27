@@ -50,7 +50,6 @@ class QuotesPage {
             console.log('Loaded quotes (excluding archived):', this.quotes);
             console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
             
         } catch (error) {
@@ -214,45 +213,7 @@ class QuotesPage {
         this.applyFilters();
     }
     
-    // ========================================
-    // STATISTICS
-    // ========================================
-    
-    updateStatistics() {
-        const summary = this.calculateSummary();
-        
-        // Update summary cards
-        document.getElementById('draft-count').textContent = summary.draftCount;
-        document.getElementById('draft-sum').textContent = Utils.formatCurrency(summary.draftSum);
-        
-        document.getElementById('sent-count').textContent = summary.sentCount;
-        document.getElementById('sent-sum').textContent = Utils.formatCurrency(summary.sentSum);
-        
-        document.getElementById('viewed-count').textContent = summary.viewedCount;
-        document.getElementById('viewed-sum').textContent = Utils.formatCurrency(summary.viewedSum);
-        
-        document.getElementById('accepted-count').textContent = summary.acceptedCount;
-        document.getElementById('accepted-sum').textContent = Utils.formatCurrency(summary.acceptedSum);
-    }
-    
-    calculateSummary() {
-        const filtered = this.filteredQuotes;
-        
-        return {
-            draftCount: filtered.filter(q => q.status === 'draft').length,
-            draftSum: filtered.filter(q => q.status === 'draft')
-                .reduce((sum, q) => sum + (parseFloat(q.total_inc_vat) || 0), 0),
-            sentCount: filtered.filter(q => q.status === 'sent').length,
-            sentSum: filtered.filter(q => q.status === 'sent')
-                .reduce((sum, q) => sum + (parseFloat(q.total_inc_vat) || 0), 0),
-            viewedCount: filtered.filter(q => q.viewed_at).length,
-            viewedSum: filtered.filter(q => q.viewed_at)
-                .reduce((sum, q) => sum + (parseFloat(q.total_inc_vat) || 0), 0),
-            acceptedCount: filtered.filter(q => q.status === 'accepted').length,
-            acceptedSum: filtered.filter(q => q.status === 'accepted')
-                .reduce((sum, q) => sum + (parseFloat(q.total_inc_vat) || 0), 0)
-        };
-    }
+
     
     // ========================================
     // RENDERING
@@ -444,7 +405,6 @@ class QuotesPage {
         const debouncedSearch = Utils.debounce((value) => {
             this.search = value;
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         }, 300);
         
@@ -456,7 +416,6 @@ class QuotesPage {
         document.getElementById('status-filter').addEventListener('change', (e) => {
             this.statusFilter = e.target.value;
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
@@ -464,7 +423,6 @@ class QuotesPage {
         document.getElementById('viewed-filter').addEventListener('change', (e) => {
             this.viewedFilter = e.target.value;
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
@@ -472,14 +430,12 @@ class QuotesPage {
         document.getElementById('date-from-filter').addEventListener('change', (e) => {
             this.dateFromFilter = e.target.value;
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
         document.getElementById('date-to-filter').addEventListener('change', (e) => {
             this.dateToFilter = e.target.value;
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
@@ -505,7 +461,6 @@ class QuotesPage {
             this.statusFilter = '';
             document.getElementById('status-filter').value = '';
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
@@ -513,7 +468,6 @@ class QuotesPage {
             this.viewedFilter = '';
             document.getElementById('viewed-filter').value = '';
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         
@@ -523,7 +477,6 @@ class QuotesPage {
             document.getElementById('date-from-filter').value = '';
             document.getElementById('date-to-filter').value = '';
             this.applyFilters();
-            this.updateStatistics();
             this.renderQuotes();
         });
         

@@ -1048,6 +1048,9 @@ class ClientsPage {
                 lead_source: this.mapLeadSource(row['lead_source']),
                 archived: false,
                 
+                // Parse created date from CSV
+                csvCreated: this.parseDate(row['Dato for lead'] || row['created'] || row['created_at']),
+                
                 // Hjelpefelt for import (lagres ikke i PocketBase)  
                 mondayId: row['Item ID (auto generated)'] || row['Item ID'] || row['monday_id'] || '',
                 originalStatus: row['status'] || row['Status'] || '',
@@ -1065,14 +1068,30 @@ class ClientsPage {
 
             // Link comments - bruk client_name for matching
             if (this.importState.commentsData.length > 0) {
-                client.comments = this.importState.commentsData.filter(comment => {
+                const matchingComments = this.importState.commentsData.filter(comment => {
                     const commentClientName = comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
-                    return commentClientName.toLowerCase().trim() === client.name.toLowerCase().trim();
-                }).map(comment => ({
+                    const match = commentClientName.toLowerCase().trim() === client.name.toLowerCase().trim();
+                    
+                    if (match) {
+                        console.log(`🔗 Matched comment for ${client.name}:`, {
+                            commentClientName,
+                            clientName: client.name,
+                            commentData: comment
+                        });
+                    }
+                    
+                    return match;
+                });
+
+                client.comments = matchingComments.map(comment => ({
                     author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
                     content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                     createdAt: this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()
                 }));
+
+                if (client.comments.length > 0) {
+                    console.log(`💬 Linked ${client.comments.length} comments to ${client.name}`);
+                }
             }
 
             return client;
@@ -1127,9 +1146,33 @@ class ClientsPage {
 
     parseDate(dateStr) {
         if (!dateStr) return null;
+        
         try {
-            return new Date(dateStr).toISOString();
+            // Handle different date formats
+            let date;
+            
+            // Check if it's in format like "10/April/2025  06:49:51 PM"
+            if (dateStr.includes('/') && dateStr.includes(' ')) {
+                date = new Date(dateStr);
+            } 
+            // Check if it's in YYYY-MM-DD format 
+            else if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                date = new Date(dateStr + 'T00:00:00.000Z');
+            }
+            // Try general parsing
+            else {
+                date = new Date(dateStr);
+            }
+            
+            // Validate the date
+            if (isNaN(date.getTime())) {
+                console.warn('📅 Invalid date format:', dateStr);
+                return null;
+            }
+            
+            return date.toISOString();
         } catch (error) {
+            console.warn('📅 Date parsing error:', dateStr, error);
             return null;
         }
     }
@@ -1164,6 +1207,7 @@ class ClientsPage {
                 <th>Phone</th>
                 <th>Status</th>
                 <th>Lead Source</th>
+                <th>Created Date</th>
                 <th>Comments</th>
             </tr>
         `;
@@ -1175,6 +1219,7 @@ class ClientsPage {
                 <td>${client.phone || '-'}</td>
                 <td>${client.status}</td>
                 <td>${client.lead_source}</td>
+                <td>${client.csvCreated ? new Date(client.csvCreated).toLocaleDateString('no-NO') : 'Auto'}</td>
                 <td>${client.comments.length}</td>
             </tr>
         `).join('');
@@ -1289,24 +1334,32 @@ class ClientsPage {
                     progressText.textContent = `Importing client ${i + 1}/${this.importState.linkedData.length}...`;
                     progressFill.style.width = `${20 + (60 * i / this.importState.linkedData.length)}%`;
 
-                    // Create client using the dedicated client creation endpoint
-                    // Kun sender PocketBase gyldige felter
+                    // Create client using generic endpoint that supports all PocketBase fields
                     const clientData = {
                         name: client.name,
                         email: client.email,
                         phone: client.phone || '',
                         address: client.address || '',
+                        status: client.status || 'new_lead',
                         lead_source: client.lead_source || 'other',
-                        company_id: company.id
+                        company: company.id,
+                        archived: false
                     };
+
+                    // Add created date if available from CSV
+                    if (client.csvCreated) {
+                        clientData.created = client.csvCreated;
+                    }
 
                     console.log(`👤 Creating client ${i + 1}:`, {
                         original: client,
-                        toSend: clientData
+                        toSend: clientData,
+                        originalStatus: client.originalStatus,
+                        mappedStatus: client.status
                     });
 
-                    // Use the dedicated client creation endpoint that handles validation properly
-                    const response = await fetch('/api/clients/create', {
+                    // Use generic collections endpoint that supports status and created date
+                    const response = await fetch('/api/collections/clients', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1319,20 +1372,29 @@ class ClientsPage {
                         throw new Error(`Failed to create client: ${response.statusText} - ${errorData}`);
                     }
 
-                    const result = await response.json();
-                    const createdClient = result.client;
+                    const createdClient = await response.json();
                     importedClients++;
                     this.addLogEntry(`✓ Imported client: ${client.name}`, 'success');
 
                     // Import comments for this client
                     for (const comment of client.comments) {
                         try {
-                            // PocketBase krev user relation for author - bruk current user
+                            // Format comment with original author info since PocketBase requires current user as author
+                            let formattedComment = comment.content;
+                            if (comment.author && comment.createdAt) {
+                                const dateStr = new Date(comment.createdAt).toLocaleDateString('no-NO');
+                                formattedComment = `[Imported from ${comment.author} on ${dateStr}]\n\n${comment.content}`;
+                            } else if (comment.author) {
+                                formattedComment = `[Imported from ${comment.author}]\n\n${comment.content}`;
+                            }
+
                             const commentData = {
                                 client: createdClient.id,
-                                comment: comment.author ? `[${comment.author}]: ${comment.content}` : comment.content,
-                                author: window.auth.getUser().id  // Current logged in user
+                                comment: formattedComment,
+                                author: window.auth.getUser().id  // Current logged in user (required by PocketBase)
                             };
+
+                            console.log(`💬 Creating comment for ${client.name}:`, commentData);
 
                             await window.apiClient.createRecord('client_comments', commentData);
                             importedComments++;

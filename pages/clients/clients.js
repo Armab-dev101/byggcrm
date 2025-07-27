@@ -1124,7 +1124,7 @@ class ClientsPage {
                 console.log(`🔍 Looking for comments for client: "${client.name}"`);
                 
                 const matchingComments = this.importState.commentsData.filter(comment => {
-                    const commentClientName = comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
+                    const commentClientName = comment['client'] || comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
                     const match = this.isNameMatch(client.name, commentClientName);
                     
                     console.log(`   🔎 Comparing: "${commentClientName}" vs "${client.name}" -> ${match}`);
@@ -1142,8 +1142,8 @@ class ClientsPage {
                 });
 
                 client.comments = matchingComments.map(comment => ({
-                    author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
-                    content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                    author: comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
+                    content: comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                     createdAt: this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()
                 }));
 
@@ -1172,14 +1172,14 @@ class ClientsPage {
 
             // Find unlinked comments
             this.importState.commentsData.forEach((comment, index) => {
-                const commentId = `${comment['author_name'] || comment['user'] || comment['User'] || 'Unknown'}_${(comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '').substring(0, 50)}_${this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()}`;
+                const commentId = `${comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown'}_${(comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '').substring(0, 50)}_${this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()}`;
                 
                 if (!linkedCommentIds.has(commentId)) {
                     this.importState.unlinkedComments.push({
                         index: index + 1,
-                        clientName: comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
-                        author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
-                        content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                        clientName: comment['client'] || comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
+                        author: comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
+                        content: comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                         createdAt: comment['created_at'] || comment['created at'] || comment['Created at'] || '',
                         raw: comment
                     });

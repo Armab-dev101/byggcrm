@@ -991,33 +991,44 @@ class ClientsPage {
         // Reset validation errors
         this.importState.validationErrors = [];
 
-        // Status mapping
+        // Status mapping - PocketBase gyldige verdier
         const statusMapping = {
             'Ny Interessent': 'new_lead',
-            'Ikke svar': 'no_reply',
+            'new_lead': 'new_lead',
+            'Ikke svar': 'no_reply', 
+            'no_reply': 'no_reply',
             'Bedt om bilder/dokumentasjon/tilstand': 'inspection_requested',
             'Sender info på mail': 'new_lead',
             'Sendt sms til kunde': 'new_lead',
             'Befaring Forespurt': 'inspection_requested',
             'Befaring forespurt': 'inspection_requested',
+            'inspection_requested': 'inspection_requested',
             'Befaring booket': 'inspection_booked',
             'Befaring Booket': 'inspection_booked',
+            'inspection_booked': 'inspection_booked',
             'Tilbud sendt': 'quote_sent',
+            'quote_sent': 'quote_sent',
             'Tilbud akseptert': 'quote_accepted',
+            'quote_accepted': 'quote_accepted',
             'Jobb fullført': 'job_completed',
-            'Ikke interessert': 'not_interested'
+            'job_completed': 'job_completed',
+            'Ikke interessert': 'not_interested',
+            'not_interested': 'not_interested'
         };
 
-        // Process clients data
+        // Process clients data - kun PocketBase gyldige felter
         this.importState.linkedData = this.importState.clientsData.map((row, index) => {
             const client = {
+                // PocketBase felter
                 name: row['name'] || row['Name'] || '',
                 email: row['email'] || row['epost'] || row['Epost'] || '',
                 phone: row['phone'] || row['telefon'] || row['Telefon'] || '',
                 address: row['address'] || row['adresse'] || row['Adresse'] || '',
                 status: statusMapping[row['status'] || row['Status']] || 'new_lead',
                 lead_source: row['lead_source'] || 'other',
-                created: this.parseDate(row['created'] || row['dato for lead'] || row['Dato for lead']) || new Date().toISOString(),
+                archived: false,
+                
+                // Hjelpefelt for import (lagres ikke i PocketBase)
                 mondayId: row['monday_id'] || row['Item ID'] || row['Item ID (mondays ID)'] || '',
                 originalStatus: row['status'] || row['Status'] || '',
                 comments: []
@@ -1032,12 +1043,13 @@ class ClientsPage {
                 });
             }
 
-            // Link comments
-            if (client.mondayId && this.importState.commentsData.length > 0) {
-                client.comments = this.importState.commentsData.filter(comment => 
-                    (comment['monday_id'] || comment['Item ID'] || comment['Item ID (mondays ID)']) === client.mondayId
-                ).map(comment => ({
-                    user: comment['user'] || comment['User'] || '',
+            // Link comments - bruk client_name for matching
+            if (this.importState.commentsData.length > 0) {
+                client.comments = this.importState.commentsData.filter(comment => {
+                    const commentClientName = comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
+                    return commentClientName.toLowerCase().trim() === client.name.toLowerCase().trim();
+                }).map(comment => ({
+                    author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
                     content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                     createdAt: this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()
                 }));
@@ -1062,10 +1074,16 @@ class ClientsPage {
             errors.push('Invalid phone format');
         }
 
-        // Validate lead_source
+        // Validate lead_source - PocketBase gyldige verdier
         const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
         if (client.lead_source && !validLeadSources.includes(client.lead_source)) {
             errors.push(`Invalid lead_source. Must be one of: ${validLeadSources.join(', ')}`);
+        }
+
+        // Validate status - PocketBase gyldige verdier  
+        const validStatuses = ['new_lead', 'inspection_requested', 'inspection_booked', 'quote_sent', 'quote_accepted', 'job_completed', 'no_reply', 'not_interested'];
+        if (client.status && !validStatuses.includes(client.status)) {
+            errors.push(`Invalid status. Must be one of: ${validStatuses.join(', ')}`);
         }
 
         return errors;
@@ -1100,6 +1118,7 @@ class ClientsPage {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Phone</th>
+                <th>Status</th>
                 <th>Lead Source</th>
                 <th>Comments</th>
             </tr>
@@ -1109,7 +1128,8 @@ class ClientsPage {
             <tr>
                 <td>${client.name}</td>
                 <td>${client.email}</td>
-                <td>${client.phone}</td>
+                <td>${client.phone || '-'}</td>
+                <td>${client.status}</td>
                 <td>${client.lead_source}</td>
                 <td>${client.comments.length}</td>
             </tr>
@@ -1134,7 +1154,7 @@ class ClientsPage {
         header.innerHTML = `
             <tr>
                 <th>Client</th>
-                <th>User</th>
+                <th>Author</th>
                 <th>Comment</th>
                 <th>Date</th>
             </tr>
@@ -1143,7 +1163,7 @@ class ClientsPage {
         body.innerHTML = allComments.slice(0, 10).map(comment => `
             <tr>
                 <td>${comment.clientName}</td>
-                <td>${comment.user}</td>
+                <td>${comment.author}</td>
                 <td>${comment.content.substring(0, 50)}${comment.content.length > 50 ? '...' : ''}</td>
                 <td>${new Date(comment.createdAt).toLocaleDateString()}</td>
             </tr>
@@ -1226,12 +1246,13 @@ class ClientsPage {
                     progressFill.style.width = `${20 + (60 * i / this.importState.linkedData.length)}%`;
 
                     // Create client using the dedicated client creation endpoint
+                    // Kun sender PocketBase gyldige felter
                     const clientData = {
                         name: client.name,
                         email: client.email,
-                        phone: client.phone,
-                        address: client.address,
-                        lead_source: client.lead_source,
+                        phone: client.phone || '',
+                        address: client.address || '',
+                        lead_source: client.lead_source || 'other',
                         company_id: company.id
                     };
 
@@ -1257,10 +1278,11 @@ class ClientsPage {
                     // Import comments for this client
                     for (const comment of client.comments) {
                         try {
+                            // PocketBase krev user relation for author - bruk current user
                             const commentData = {
                                 client: createdClient.id,
-                                comment: comment.user ? `[${comment.user}]: ${comment.content}` : comment.content,
-                                created: comment.createdAt
+                                comment: comment.author ? `[${comment.author}]: ${comment.content}` : comment.content,
+                                author: window.auth.getUser().id  // Current logged in user
                             };
 
                             await window.apiClient.createRecord('client_comments', commentData);

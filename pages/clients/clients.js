@@ -1011,14 +1011,14 @@ class ClientsPage {
         // Process clients data
         this.importState.linkedData = this.importState.clientsData.map((row, index) => {
             const client = {
-                name: row['Name'] || row['name'] || '',
-                phone: row['telefon'] || row['Telefon'] || row['phone'] || '',
-                email: row['epost'] || row['Epost'] || row['email'] || '',
-                address: row['adresse'] || row['Adresse'] || row['address'] || '',
+                name: row['name'] || row['Name'] || '',
+                email: row['email'] || row['epost'] || row['Epost'] || '',
+                phone: row['phone'] || row['telefon'] || row['Telefon'] || '',
+                address: row['address'] || row['adresse'] || row['Adresse'] || '',
                 status: statusMapping[row['status'] || row['Status']] || 'new_lead',
-                lead_source: 'other',
-                created: this.parseDate(row['dato for lead'] || row['Dato for lead']) || new Date().toISOString(),
-                mondayId: row['Item ID'] || row['Item ID (mondays ID)'] || '',
+                lead_source: row['lead_source'] || 'other',
+                created: this.parseDate(row['created'] || row['dato for lead'] || row['Dato for lead']) || new Date().toISOString(),
+                mondayId: row['monday_id'] || row['Item ID'] || row['Item ID (mondays ID)'] || '',
                 originalStatus: row['status'] || row['Status'] || '',
                 comments: []
             };
@@ -1035,11 +1035,11 @@ class ClientsPage {
             // Link comments
             if (client.mondayId && this.importState.commentsData.length > 0) {
                 client.comments = this.importState.commentsData.filter(comment => 
-                    (comment['Item ID'] || comment['Item ID (mondays ID)']) === client.mondayId
+                    (comment['monday_id'] || comment['Item ID'] || comment['Item ID (mondays ID)']) === client.mondayId
                 ).map(comment => ({
                     user: comment['user'] || comment['User'] || '',
-                    content: comment['update content'] || comment['Update content'] || comment['comments'] || '',
-                    createdAt: this.parseDate(comment['created at'] || comment['Created at']) || new Date().toISOString()
+                    content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                    createdAt: this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()
                 }));
             }
 
@@ -1054,12 +1054,18 @@ class ClientsPage {
             errors.push('Name is required and must be at least 2 characters');
         }
 
-        if (client.email && !this.isValidEmail(client.email)) {
-            errors.push('Invalid email format');
+        if (!client.email || !this.isValidEmail(client.email)) {
+            errors.push('Valid email is required');
         }
 
         if (client.phone && !this.isValidPhone(client.phone)) {
             errors.push('Invalid phone format');
+        }
+
+        // Validate lead_source
+        const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+        if (client.lead_source && !validLeadSources.includes(client.lead_source)) {
+            errors.push(`Invalid lead_source. Must be one of: ${validLeadSources.join(', ')}`);
         }
 
         return errors;
@@ -1094,7 +1100,7 @@ class ClientsPage {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Phone</th>
-                <th>Status</th>
+                <th>Lead Source</th>
                 <th>Comments</th>
             </tr>
         `;
@@ -1104,7 +1110,7 @@ class ClientsPage {
                 <td>${client.name}</td>
                 <td>${client.email}</td>
                 <td>${client.phone}</td>
-                <td>${client.status}</td>
+                <td>${client.lead_source}</td>
                 <td>${client.comments.length}</td>
             </tr>
         `).join('');
@@ -1219,19 +1225,32 @@ class ClientsPage {
                     progressText.textContent = `Importing client ${i + 1}/${this.importState.linkedData.length}...`;
                     progressFill.style.width = `${20 + (60 * i / this.importState.linkedData.length)}%`;
 
-                    // Create client
+                    // Create client using the dedicated client creation endpoint
                     const clientData = {
                         name: client.name,
-                        phone: client.phone,
                         email: client.email,
+                        phone: client.phone,
                         address: client.address,
-                        status: client.status,
                         lead_source: client.lead_source,
-                        company: company.id,
-                        created: client.created
+                        company_id: company.id
                     };
 
-                    const createdClient = await window.apiClient.createRecord('clients', clientData);
+                    // Use the dedicated client creation endpoint that handles validation properly
+                    const response = await fetch('/api/clients/create', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(clientData)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.text();
+                        throw new Error(`Failed to create client: ${response.statusText} - ${errorData}`);
+                    }
+
+                    const result = await response.json();
+                    const createdClient = result.client;
                     importedClients++;
                     this.addLogEntry(`✓ Imported client: ${client.name}`, 'success');
 

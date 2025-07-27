@@ -834,6 +834,13 @@ class ClientsPage {
             const content = await this.readFileContent(file);
             const data = this.parseCSV(content);
 
+            console.log(`📄 Parsed ${type} CSV:`, {
+                filename: file.name,
+                rows: data.length,
+                headers: data.length > 0 ? Object.keys(data[0]) : [],
+                firstRow: data[0] || {}
+            });
+
             if (type === 'clients') {
                 this.importState.clientsFile = file;
                 this.importState.clientsData = data;
@@ -875,11 +882,20 @@ class ClientsPage {
 
         for (let i = 1; i < lines.length; i++) {
             const columns = this.parseCSVLine(lines[i]);
-            if (columns.length >= headers.length - 1) {
-                const row = {};
-                headers.forEach((header, index) => {
-                    row[header.trim()] = columns[index]?.trim() || '';
-                });
+            
+            // Skip empty rows
+            if (columns.every(col => !col.trim())) {
+                continue;
+            }
+            
+            // Create row even if some columns are missing
+            const row = {};
+            headers.forEach((header, index) => {
+                row[header.trim()] = columns[index]?.trim() || '';
+            });
+            
+            // Only add row if it has at least name or email
+            if (row['name'] || row['Name'] || row['email'] || row['epost']) {
                 data.push(row);
             }
         }
@@ -892,12 +908,15 @@ class ClientsPage {
         let current = '';
         let inQuotes = false;
 
+        // Detect separator - try semicolon first (European standard), then comma
+        const separator = line.includes(';') ? ';' : ',';
+
         for (let i = 0; i < line.length; i++) {
             const char = line[i];
 
             if (char === '"') {
                 inQuotes = !inQuotes;
-            } else if (char === ',' && !inQuotes) {
+            } else if (char === separator && !inQuotes) {
                 result.push(current.trim().replace(/^"/, '').replace(/"$/, ''));
                 current = '';
             } else {
@@ -1013,23 +1032,24 @@ class ClientsPage {
             'Jobb fullført': 'job_completed',
             'job_completed': 'job_completed',
             'Ikke interessert': 'not_interested',
+            'Ikke interessant': 'not_interested',  // Variant i CSV
             'not_interested': 'not_interested'
         };
 
         // Process clients data - kun PocketBase gyldige felter
         this.importState.linkedData = this.importState.clientsData.map((row, index) => {
             const client = {
-                // PocketBase felter
-                name: row['name'] || row['Name'] || '',
-                email: row['email'] || row['epost'] || row['Epost'] || '',
-                phone: row['phone'] || row['telefon'] || row['Telefon'] || '',
-                address: row['address'] || row['adresse'] || row['Adresse'] || '',
+                // PocketBase felter - mapping til faktiske CSV kolonner
+                name: (row['name'] || row['Name'] || '').trim(),
+                email: (row['email'] || row['epost'] || row['Epost'] || '').trim(),
+                phone: (row['phone'] || row['telefon'] || row['Telefon'] || '').trim(),
+                address: (row['address'] || row['adresse'] || row['Adresse'] || '').trim(),
                 status: statusMapping[row['status'] || row['Status']] || 'new_lead',
-                lead_source: row['lead_source'] || 'other',
+                lead_source: this.mapLeadSource(row['lead_source']),
                 archived: false,
                 
-                // Hjelpefelt for import (lagres ikke i PocketBase)
-                mondayId: row['monday_id'] || row['Item ID'] || row['Item ID (mondays ID)'] || '',
+                // Hjelpefelt for import (lagres ikke i PocketBase)  
+                mondayId: row['Item ID (auto generated)'] || row['Item ID'] || row['monday_id'] || '',
                 originalStatus: row['status'] || row['Status'] || '',
                 comments: []
             };
@@ -1062,15 +1082,20 @@ class ClientsPage {
     validateClient(client, rowNumber) {
         const errors = [];
 
-        if (!client.name || client.name.length < 2) {
+        // Validate name
+        if (!client.name || client.name.trim().length < 2) {
             errors.push('Name is required and must be at least 2 characters');
         }
 
-        if (!client.email || !this.isValidEmail(client.email)) {
-            errors.push('Valid email is required');
+        // Validate email 
+        if (!client.email || client.email.trim().length === 0) {
+            errors.push('Email is required');
+        } else if (!this.isValidEmail(client.email.trim())) {
+            errors.push('Invalid email format');
         }
 
-        if (client.phone && !this.isValidPhone(client.phone)) {
+        // Validate phone (optional but must be valid if provided)
+        if (client.phone && client.phone.trim().length > 0 && !this.isValidPhone(client.phone.trim())) {
             errors.push('Invalid phone format');
         }
 
@@ -1107,6 +1132,25 @@ class ClientsPage {
         } catch (error) {
             return null;
         }
+    }
+
+    mapLeadSource(source) {
+        if (!source) return 'other';
+        
+        const sourceMapping = {
+            'facbook': 'facebook',  // Fix common typo in CSV
+            'facebook': 'facebook',
+            'google': 'google_ads',
+            'google_ads': 'google_ads', 
+            'website': 'website',
+            'referral': 'referral',
+            'word_of_mouth': 'word_of_mouth',
+            'cold_call': 'cold_call',
+            'other': 'other'
+        };
+        
+        const lowerSource = source.toLowerCase().trim();
+        return sourceMapping[lowerSource] || 'other';
     }
 
     renderClientsPreview() {
@@ -1255,6 +1299,11 @@ class ClientsPage {
                         lead_source: client.lead_source || 'other',
                         company_id: company.id
                     };
+
+                    console.log(`👤 Creating client ${i + 1}:`, {
+                        original: client,
+                        toSend: clientData
+                    });
 
                     // Use the dedicated client creation endpoint that handles validation properly
                     const response = await fetch('/api/clients/create', {

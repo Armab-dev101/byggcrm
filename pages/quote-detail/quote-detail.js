@@ -2451,23 +2451,56 @@ class QuoteDetailPage {
         event.preventDefault();
         
         try {
+            // Get current user's company
+            const user = window.authManager.getUser();
+            const companyId = user?.company?.[0];
+            
+            if (!companyId) {
+                this.showError('User company not found');
+                return;
+            }
+            
             const clientData = {
-                name: document.getElementById('new-client-name').value,
-                status: document.getElementById('new-client-status').value,
-                phone: document.getElementById('new-client-phone').value,
-                email: document.getElementById('new-client-email').value,
-                lead_source: document.getElementById('new-client-lead-source').value,
-                address: document.getElementById('new-client-address').value
+                name: document.getElementById('new-client-name').value.trim(),
+                status: document.getElementById('new-client-status').value || 'new_lead',
+                phone: document.getElementById('new-client-phone').value.trim(),
+                email: document.getElementById('new-client-email').value.trim(),
+                lead_source: document.getElementById('new-client-lead-source').value || 'other',
+                address: document.getElementById('new-client-address').value.trim(),
+                company: companyId
             };
             
-            const newClient = await window.apiClient.createRecord('clients', clientData);
+            // Validate required fields
+            if (!clientData.name || !clientData.email) {
+                this.showError('Name and email are required');
+                return;
+            }
+            
+            // Debug logging
+            console.log('Creating client with data:', clientData);
+            
+            // Use specific client creation endpoint for better lead_source handling
+            const newClient = await fetch('/api/clients/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(clientData)
+            });
+            
+            if (!newClient.ok) {
+                const errorText = await newClient.text();
+                throw new Error(`Failed to create client: ${newClient.status} - ${errorText}`);
+            }
+            
+            const newClientData = await newClient.json();
             
             // Add to clients list
-            this.clients.push(newClient);
+            this.clients.push(newClientData);
             this.populateClientSelect();
             
             // Select the new client
-            this.selectClientById(newClient.id);
+            this.selectClientById(newClientData.id);
             
             // Hide modal
             this.hideCreateClientModal();

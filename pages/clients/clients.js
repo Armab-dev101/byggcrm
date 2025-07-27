@@ -1165,40 +1165,48 @@ class ClientsPage {
             return client;
         });
 
-        // Track unlinked comments
+        // Track unlinked comments using a much simpler approach
         this.importState.unlinkedComments = [];
         if (this.importState.commentsData.length > 0) {
-            // Get all linked comment IDs
-            const linkedCommentIds = new Set();
+            // Track which CSV comment indices have been used
+            const usedCommentIndices = new Set();
+            
+            // Mark all comments that were successfully linked
             this.importState.linkedData.forEach(client => {
-                client.comments.forEach(comment => {
-                    // Create a unique ID based on comment content and author
-                    const commentId = `${comment.author}_${comment.content.substring(0, 50)}_${comment.createdAt}`;
-                    linkedCommentIds.add(commentId);
-                });
+                if (client.comments && client.comments.length > 0) {
+                    client.comments.forEach(linkedComment => {
+                        // Find the original CSV comment that matches this linked comment
+                        this.importState.commentsData.forEach((csvComment, csvIndex) => {
+                            const csvAuthor = csvComment['author'] || csvComment['author_name'] || csvComment['user'] || csvComment['User'] || 'Unknown';
+                            const csvContent = csvComment['comment'] || csvComment['comment_text'] || csvComment['update content'] || csvComment['Update content'] || csvComment['comments'] || '';
+                            
+                            // Check if this CSV comment matches the linked comment
+                            if (linkedComment.author === csvAuthor && linkedComment.content === csvContent) {
+                                usedCommentIndices.add(csvIndex);
+                            }
+                        });
+                    });
+                }
             });
 
-            // Find unlinked comments
+            // Find unlinked comments (those not in usedCommentIndices)
             this.importState.commentsData.forEach((comment, index) => {
-                // Create ID using same format as linked comments
-                const author = comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown';
-                const content = comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '';
-                const createdAt = this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString();
-                const commentId = `${author}_${content.substring(0, 50)}_${createdAt}`;
-                
-                if (!linkedCommentIds.has(commentId)) {
+                if (!usedCommentIndices.has(index)) {
                     this.importState.unlinkedComments.push({
                         index: index + 1,
                         clientName: comment['client'] || comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
-                        author: author,
-                        content: content,
+                        author: comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
+                        content: comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                         createdAt: comment['created_at'] || comment['created at'] || comment['Created at'] || '',
                         raw: comment
                     });
                 }
             });
+            
+            console.log(`🔍 Tracking debug: Found ${usedCommentIndices.size} used comment indices out of ${this.importState.commentsData.length} total`);
+        }
 
-                    const totalLinkedComments = this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0);
+        const totalLinkedComments = this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0);
         const totalComments = this.importState.commentsData.length;
         const unlinkedComments = this.importState.unlinkedComments.length;
         
@@ -1209,9 +1217,10 @@ class ClientsPage {
         console.log(`   ❌ Unlinked comments: ${unlinkedComments}`);
         console.log(`   🧮 Math check: ${totalLinkedComments} + ${unlinkedComments} = ${totalLinkedComments + unlinkedComments} (should equal ${totalComments})`);
         
-        if (totalLinkedComments + unlinkedComments !== totalComments) {
+        if (totalLinkedComments + unlinkedComments === totalComments) {
+            console.log(`✅ Perfect! All comments accounted for.`);
+        } else {
             console.warn(`⚠️ Comment count mismatch! Some comments may be duplicated or missing.`);
-        }
         }
     }
 

@@ -901,12 +901,16 @@ class ClientsPage {
             });
             
             // Only add row if it has meaningful data
-            if (row['name'] || row['Name'] || row['email'] || row['epost'] || row['client_name']) {
+            const hasClientData = row['name'] || row['Name'] || row['email'] || row['epost'] || row['client_name'];
+            const hasCommentData = row['client'] || row['author'] || row['comment'];
+            
+            if (hasClientData || hasCommentData) {
                 data.push(row);
             }
         }
 
         console.log(`📊 Parsed CSV: ${data.length} rows, Headers:`, headers);
+        console.log(`📊 First few rows:`, data.slice(0, 3));
         return data;
     }
 

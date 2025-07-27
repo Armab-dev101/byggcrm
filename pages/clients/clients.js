@@ -1544,6 +1544,13 @@ class ClientsPage {
                     // Import comments for this client
                     for (const comment of client.comments) {
                         try {
+                            const currentUser = window.auth.getUser();
+                            console.log(`💬 Current user for comment creation:`, currentUser);
+                            
+                            if (!currentUser || !currentUser.id) {
+                                throw new Error('No authenticated user found for comment creation');
+                            }
+                            
                             // Format comment with original author info since PocketBase requires current user as author
                             let formattedComment = comment.content;
                             if (comment.author && comment.createdAt) {
@@ -1556,15 +1563,18 @@ class ClientsPage {
                             const commentData = {
                                 client: createdClient.id,
                                 comment: formattedComment,
-                                author: window.auth.getUser().id  // Current logged in user (required by PocketBase)
+                                author: currentUser.id  // Current logged in user (required by PocketBase)
                             };
 
                             console.log(`💬 Creating comment for ${client.name}:`, commentData);
+                            console.log(`💬 Comment validation - client: ${commentData.client}, author: ${commentData.author}, comment length: ${commentData.comment.length}`);
 
-                            await window.apiClient.createRecord('client_comments', commentData);
+                            const createdComment = await window.apiClient.createRecord('client_comments', commentData);
+                            console.log(`💬 ✅ Comment created successfully:`, createdComment);
                             importedComments++;
                         } catch (commentError) {
-                            this.addLogEntry(`⚠ Failed to import comment for ${client.name}`, 'error');
+                            console.error(`💬 ❌ Comment creation failed for ${client.name}:`, commentError);
+                            this.addLogEntry(`⚠ Failed to import comment for ${client.name}: ${commentError.message}`, 'error');
                             errors++;
                         }
                     }

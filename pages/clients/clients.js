@@ -739,6 +739,7 @@ class ClientsPage {
             commentsData: [],
             linkedData: [],
             validationErrors: [],
+            unlinkedComments: [],
             importResults: {
                 clientsSuccess: 0,
                 commentsSuccess: 0,
@@ -767,6 +768,7 @@ class ClientsPage {
             commentsData: [],
             linkedData: [],
             validationErrors: [],
+            unlinkedComments: [],
             importResults: {
                 clientsSuccess: 0,
                 commentsSuccess: 0,
@@ -1045,11 +1047,13 @@ class ClientsPage {
         document.getElementById('preview-clients-count').textContent = this.importState.clientsData.length;
         document.getElementById('preview-comments-count').textContent = this.importState.commentsData.length;
         document.getElementById('preview-errors-count').textContent = this.importState.validationErrors.length;
+        document.getElementById('preview-unlinked-count').textContent = this.importState.unlinkedComments.length;
 
         // Show clients preview
         this.renderClientsPreview();
         this.renderCommentsPreview();
         this.renderErrorsPreview();
+        this.renderUnlinkedCommentsPreview();
 
         // Set default tab
         this.switchTab('clients');
@@ -1121,9 +1125,7 @@ class ClientsPage {
                 
                 const matchingComments = this.importState.commentsData.filter(comment => {
                     const commentClientName = comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
-                    const clientNameNormalized = client.name.toLowerCase().trim();
-                    const commentNameNormalized = commentClientName.toLowerCase().trim();
-                    const match = commentNameNormalized === clientNameNormalized;
+                    const match = this.isNameMatch(client.name, commentClientName);
                     
                     console.log(`   🔎 Comparing: "${commentClientName}" vs "${client.name}" -> ${match}`);
                     
@@ -1154,6 +1156,41 @@ class ClientsPage {
 
             return client;
         });
+
+        // Track unlinked comments
+        this.importState.unlinkedComments = [];
+        if (this.importState.commentsData.length > 0) {
+            // Get all linked comment IDs
+            const linkedCommentIds = new Set();
+            this.importState.linkedData.forEach(client => {
+                client.comments.forEach(comment => {
+                    // Create a unique ID based on comment content and author
+                    const commentId = `${comment.author}_${comment.content.substring(0, 50)}_${comment.createdAt}`;
+                    linkedCommentIds.add(commentId);
+                });
+            });
+
+            // Find unlinked comments
+            this.importState.commentsData.forEach((comment, index) => {
+                const commentId = `${comment['author_name'] || comment['user'] || comment['User'] || 'Unknown'}_${(comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '').substring(0, 50)}_${this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()}`;
+                
+                if (!linkedCommentIds.has(commentId)) {
+                    this.importState.unlinkedComments.push({
+                        index: index + 1,
+                        clientName: comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
+                        author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
+                        content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                        createdAt: comment['created_at'] || comment['created at'] || comment['Created at'] || '',
+                        raw: comment
+                    });
+                }
+            });
+
+            console.log(`📊 Comment linking summary:`);
+            console.log(`   💬 Total comments: ${this.importState.commentsData.length}`);
+            console.log(`   🔗 Linked comments: ${this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0)}`);
+            console.log(`   ❌ Unlinked comments: ${this.importState.unlinkedComments.length}`);
+        }
     }
 
     validateClient(client, rowNumber) {
@@ -1194,6 +1231,39 @@ class ClientsPage {
     isValidEmail(email) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         return emailRegex.test(email);
+    }
+
+    isNameMatch(clientName, commentClientName) {
+        if (!clientName || !commentClientName) return false;
+        
+        // Normalize names - remove extra spaces, convert to lowercase
+        const normalize = (name) => name.toLowerCase().trim().replace(/\s+/g, ' ');
+        
+        const client = normalize(clientName);
+        const comment = normalize(commentClientName);
+        
+        // 1. Exact match
+        if (client === comment) return true;
+        
+        // 2. Check if names contain each other (for cases like "John Doe" vs "John")
+        if (client.includes(comment) || comment.includes(client)) return true;
+        
+        // 3. Check word-by-word match for multi-word names
+        const clientWords = client.split(' ').filter(w => w.length > 1);
+        const commentWords = comment.split(' ').filter(w => w.length > 1);
+        
+        if (clientWords.length > 0 && commentWords.length > 0) {
+            // Check if at least 2 words match, or if both have only 1 word
+            const matchingWords = clientWords.filter(word => 
+                commentWords.some(cWord => word === cWord || word.includes(cWord) || cWord.includes(word))
+            );
+            
+            if (matchingWords.length >= Math.min(2, clientWords.length, commentWords.length)) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 
     isValidPhone(phone) {
@@ -1342,6 +1412,43 @@ class ClientsPage {
                     `).join('')}
                 </div>
             `;
+        }
+    }
+
+    renderUnlinkedCommentsPreview() {
+        const header = document.getElementById('unlinked-preview-header');
+        const body = document.getElementById('unlinked-preview-body');
+
+        // Set up table header
+        header.innerHTML = `
+            <tr>
+                <th>Row #</th>
+                <th>Intended Client</th>
+                <th>Author</th>
+                <th>Comment</th>
+                <th>Created At</th>
+            </tr>
+        `;
+
+        if (this.importState.unlinkedComments.length === 0) {
+            body.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 32px;">
+                        <i class="fas fa-check-circle" style="font-size: 2rem; color: #22c55e; margin-bottom: 16px; display: block;"></i>
+                        All comments successfully linked to clients!
+                    </td>
+                </tr>
+            `;
+        } else {
+            body.innerHTML = this.importState.unlinkedComments.map(comment => `
+                <tr>
+                    <td class="fs-0-9">${comment.index}</td>
+                    <td class="fs-0-9 fw-medium">${comment.clientName || '<span style="color: var(--text-gray);">No client name</span>'}</td>
+                    <td class="fs-0-9">${comment.author}</td>
+                    <td class="fs-0-9" style="max-width: 300px; overflow: hidden; text-overflow: ellipsis;" title="${comment.content}">${comment.content.length > 100 ? comment.content.substring(0, 100) + '...' : comment.content}</td>
+                    <td class="fs-0-9 text-gray">${comment.createdAt || '-'}</td>
+                </tr>
+            `).join('');
         }
     }
 

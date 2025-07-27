@@ -2467,7 +2467,7 @@ class QuoteDetailPage {
                 email: document.getElementById('new-client-email').value.trim(),
                 lead_source: document.getElementById('new-client-lead-source').value || 'other',
                 address: document.getElementById('new-client-address').value.trim(),
-                company: companyId
+                company_id: companyId
             };
             
             // Validate required fields

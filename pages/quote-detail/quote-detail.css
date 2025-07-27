@@ -668,13 +668,14 @@
     animation: slideDown 0.2s ease-out;
 }
 
-/* Inline Edit Grid - Uses same grid as table */
+/* Inline Edit Grid - Equal width columns for full width usage */
 .inline-edit-grid {
     display: grid;
-    grid-template-columns: var(--line-items-grid);
+    grid-template-columns: repeat(6, 1fr);
     gap: 12px;
     margin-bottom: 12px;
     align-items: end;
+    width: 100%;
 }
 
 /* Name and Description row - spans full width */
@@ -1011,8 +1012,9 @@
     }
     
     .inline-edit-grid {
-        grid-template-columns: 0.8fr 1fr 1.2fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 6px;
+        width: 100%;
     }
     
     .edit-field-name-desc {
@@ -1064,8 +1066,9 @@
     }
     
     .inline-edit-grid {
-        grid-template-columns: 0.8fr 1fr 1.2fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 8px;
+        width: 100%;
     }
 }
 
@@ -1096,8 +1099,9 @@
     }
     
     .inline-edit-grid {
-        grid-template-columns: 0.7fr 1.3fr;
+        grid-template-columns: repeat(2, 1fr);
         gap: 8px;
+        width: 100%;
     }
     
     .inline-edit-actions {
@@ -1881,7 +1885,6 @@
     border-radius: 8px;
     margin: 8px 0;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    width: 100%;
 }
 
 .inline-editor-content {
@@ -1890,10 +1893,9 @@
 
 .inline-editor-grid {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 2fr 1fr 1fr 1fr 1fr;
     gap: 12px;
     margin-bottom: 16px;
-    width: 100%;
 }
 
 .inline-field {
@@ -1947,25 +1949,6 @@
     padding: 6px 12px;
     font-size: 0.8rem;
     border-radius: 4px;
-}
-
-/* Responsive inline editor */
-@media (max-width: 1200px) {
-    .inline-editor-grid {
-        grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 1fr 1fr;
-        gap: 8px;
-    }
-}
-
-@media (max-width: 768px) {
-    .inline-editor-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-    }
-    
-    .inline-editor-content {
-        padding: 12px;
-    }
 }
 
 /* ========================================

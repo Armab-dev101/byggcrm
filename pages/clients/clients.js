@@ -20,8 +20,8 @@ class ClientsPage {
         this.dateToFilter = '';
         this.isAdding = false;
         this.statusPickerClientId = null;
-        this.sortField = 'created';
-        this.sortDirection = 'desc';
+        this.sortField = 'status';
+        this.sortDirection = 'asc';
         
         // New client form data
         this.newClient = {
@@ -225,6 +225,30 @@ class ClientsPage {
         filtered.sort((a, b) => {
             let aVal = a[this.sortField];
             let bVal = b[this.sortField];
+            
+            // Handle status fields with custom order
+            if (this.sortField === 'status') {
+                const statusOrder = [
+                    'new_lead',
+                    'inspection_requested',
+                    'inspection_booked', 
+                    'quote_sent',
+                    'quote_accepted',
+                    'job_completed',
+                    'no_reply',
+                    'not_interested'
+                ];
+                
+                const aIndex = statusOrder.indexOf(aVal);
+                const bIndex = statusOrder.indexOf(bVal);
+                
+                // If status not found in order, put it at the end
+                const aOrder = aIndex === -1 ? statusOrder.length : aIndex;
+                const bOrder = bIndex === -1 ? statusOrder.length : bIndex;
+                
+                let result = aOrder - bOrder;
+                return this.sortDirection === 'desc' ? -result : result;
+            }
             
             // Handle date fields
             if (this.sortField === 'created') {

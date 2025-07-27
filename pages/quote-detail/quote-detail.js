@@ -825,13 +825,20 @@ class QuoteDetailPage {
     
     selectClientById(clientId) {
         const client = this.clients.find(c => c.id === clientId);
-        if (!client) return;
+        if (!client) {
+            console.warn('Client not found in list:', clientId, 'Available clients:', this.clients.map(c => c.id));
+            return;
+        }
+        
+        console.log('Selecting client:', client.name, 'ID:', clientId);
         
         // Update hidden input
         this.customerSelect.value = clientId;
         
         // Update search input display
-        this.customerSearchInput.value = client.name;
+        if (this.customerSearchInput) {
+            this.customerSearchInput.value = client.name;
+        }
         
         // Hide dropdown
         this.hideClientDropdown();
@@ -2494,13 +2501,17 @@ class QuoteDetailPage {
             }
             
             const newClientData = await newClient.json();
+            console.log('New client created:', newClientData);
             
             // Add to clients list
             this.clients.push(newClientData);
+            console.log('Client added to list. Total clients:', this.clients.length);
             this.populateClientSelect();
             
-            // Select the new client
-            this.selectClientById(newClientData.id);
+            // Select the new client (with small delay to ensure dropdown is updated)
+            setTimeout(() => {
+                this.selectClientById(newClientData.id);
+            }, 100);
             
             // Hide modal
             this.hideCreateClientModal();

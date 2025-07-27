@@ -198,18 +198,8 @@
 
                     <!-- Products Table -->
                     <div class="card">
-                        <!-- Empty State -->
-                        <div id="empty-state" class="empty-state" style="display: none;">
-                            <i class="fas fa-box"></i>
-                            <h3 class="fs-1-15 mb-8">No products found</h3>
-                            <p class="fs-0-9 text-gray mb-24" id="empty-message">Get started by adding your first product.</p>
-                            <button class="btn btn-dark" id="add-first-product-btn">
-                                <i class="fas fa-plus"></i> Add First Product
-                            </button>
-                        </div>
-                        
                         <!-- Products List -->
-                        <div class="products-table-container" id="products-table-container" style="display: none;">
+                        <div class="products-table-container" id="products-table-container">
                             <!-- Table Header -->
                             <div class="products-table-header products-grid">
                                 <div class="products-col-name" data-sort="name">
@@ -228,6 +218,16 @@
                                     Price (inc. VAT) 
                                     <i class="fas fa-sort sort-icon" id="sort-price"></i>
                                 </div>
+                            </div>
+                            
+                            <!-- Empty State -->
+                            <div id="empty-state" class="empty-state" style="display: none;">
+                                <i class="fas fa-box"></i>
+                                <h3 class="fs-1-15 mb-8">No products found</h3>
+                                <p class="fs-0-9 text-gray mb-24" id="empty-message">Get started by adding your first product.</p>
+                                <button class="btn btn-dark" id="add-first-product-btn">
+                                    <i class="fas fa-plus"></i> Add First Product
+                                </button>
                             </div>
                             
                             <!-- Table Body -->

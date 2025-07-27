@@ -838,7 +838,8 @@ class ClientsPage {
                 filename: file.name,
                 rows: data.length,
                 headers: data.length > 0 ? Object.keys(data[0]) : [],
-                firstRow: data[0] || {}
+                firstRow: data[0] || {},
+                sample: type === 'comments' ? data.slice(0, 3) : data.slice(0, 2)
             });
 
             if (type === 'clients') {
@@ -872,60 +873,101 @@ class ClientsPage {
     }
 
     parseCSV(content) {
-        const lines = content.split('\n').filter(line => line.trim());
+        // Handle multi-line CSV with quoted content
+        const separator = content.includes(';') ? ';' : ',';
+        const lines = this.parseCSVContent(content, separator);
+        
         if (lines.length < 2) {
             throw new Error('CSV must have at least header and one data row');
         }
 
-        const headers = this.parseCSVLine(lines[0]);
+        const headers = lines[0];
         const data = [];
 
         for (let i = 1; i < lines.length; i++) {
-            const columns = this.parseCSVLine(lines[i]);
+            const columns = lines[i];
             
             // Skip empty rows
-            if (columns.every(col => !col.trim())) {
+            if (!columns || columns.every(col => !col.trim())) {
                 continue;
             }
             
-            // Create row even if some columns are missing
+            // Create row
             const row = {};
             headers.forEach((header, index) => {
                 row[header.trim()] = columns[index]?.trim() || '';
             });
             
-            // Only add row if it has at least name or email
-            if (row['name'] || row['Name'] || row['email'] || row['epost']) {
+            // Only add row if it has meaningful data
+            if (row['name'] || row['Name'] || row['email'] || row['epost'] || row['client_name']) {
                 data.push(row);
             }
         }
 
+        console.log(`📊 Parsed CSV: ${data.length} rows, Headers:`, headers);
         return data;
     }
 
-    parseCSVLine(line) {
-        const result = [];
-        let current = '';
+    parseCSVContent(content, separator) {
+        const lines = [];
+        const rows = content.split('\n');
+        let currentRow = [];
+        let currentCell = '';
         let inQuotes = false;
-
-        // Detect separator - try semicolon first (European standard), then comma
-        const separator = line.includes(';') ? ';' : ',';
-
-        for (let i = 0; i < line.length; i++) {
-            const char = line[i];
-
-            if (char === '"') {
-                inQuotes = !inQuotes;
-            } else if (char === separator && !inQuotes) {
-                result.push(current.trim().replace(/^"/, '').replace(/"$/, ''));
-                current = '';
+        
+        for (let i = 0; i < rows.length; i++) {
+            const line = rows[i];
+            
+            for (let j = 0; j < line.length; j++) {
+                const char = line[j];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === separator && !inQuotes) {
+                    currentRow.push(this.cleanCSVCell(currentCell));
+                    currentCell = '';
+                } else {
+                    currentCell += char;
+                }
+            }
+            
+            // If we're not in quotes, end the row
+            if (!inQuotes) {
+                currentRow.push(this.cleanCSVCell(currentCell));
+                if (currentRow.some(cell => cell.trim())) {
+                    lines.push(currentRow);
+                }
+                currentRow = [];
+                currentCell = '';
             } else {
-                current += char;
+                // Continue on next line (multi-line cell)
+                currentCell += '\n';
             }
         }
+        
+        // Add final row if exists
+        if (currentRow.length > 0 && currentRow.some(cell => cell.trim())) {
+            lines.push(currentRow);
+        }
+        
+        return lines;
+    }
 
-        result.push(current.trim().replace(/^"/, '').replace(/"$/, ''));
-        return result;
+    cleanCSVCell(cell) {
+        if (!cell) return '';
+        
+        // Remove leading/trailing whitespace
+        let cleaned = cell.trim();
+        
+        // Remove surrounding quotes if they exist
+        if (cleaned.startsWith('"') && cleaned.endsWith('"')) {
+            cleaned = cleaned.slice(1, -1);
+        }
+        
+        // Handle escaped quotes inside content
+        cleaned = cleaned.replace(/""/g, '"');
+        
+        return cleaned;
     }
 
     showFileInfo(infoId, file, rowCount, status, error = null) {
@@ -989,8 +1031,15 @@ class ClientsPage {
     }
 
     showPreview() {
+        console.log('📊 Starting preview generation...');
+        console.log('   📄 Raw clients data:', this.importState.clientsData.length, 'rows');
+        console.log('   💬 Raw comments data:', this.importState.commentsData.length, 'rows');
+        
         // Process and link data
         this.processImportData();
+
+        console.log('   🔗 Processed data:', this.importState.linkedData.length, 'clients');
+        console.log('   💬 Total comments linked:', this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0));
 
         // Update stats
         document.getElementById('preview-clients-count').textContent = this.importState.clientsData.length;
@@ -1068,15 +1117,22 @@ class ClientsPage {
 
             // Link comments - bruk client_name for matching
             if (this.importState.commentsData.length > 0) {
+                console.log(`🔍 Looking for comments for client: "${client.name}"`);
+                
                 const matchingComments = this.importState.commentsData.filter(comment => {
                     const commentClientName = comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
-                    const match = commentClientName.toLowerCase().trim() === client.name.toLowerCase().trim();
+                    const clientNameNormalized = client.name.toLowerCase().trim();
+                    const commentNameNormalized = commentClientName.toLowerCase().trim();
+                    const match = commentNameNormalized === clientNameNormalized;
+                    
+                    console.log(`   🔎 Comparing: "${commentClientName}" vs "${client.name}" -> ${match}`);
                     
                     if (match) {
-                        console.log(`🔗 Matched comment for ${client.name}:`, {
+                        console.log(`🔗 ✅ Matched comment for ${client.name}:`, {
                             commentClientName,
                             clientName: client.name,
-                            commentData: comment
+                            author: comment['author_name'],
+                            content: comment['comment_text']?.substring(0, 100) + '...'
                         });
                     }
                     
@@ -1090,7 +1146,9 @@ class ClientsPage {
                 }));
 
                 if (client.comments.length > 0) {
-                    console.log(`💬 Linked ${client.comments.length} comments to ${client.name}`);
+                    console.log(`💬 ✅ Successfully linked ${client.comments.length} comments to ${client.name}`);
+                } else {
+                    console.log(`💬 ❌ No comments found for ${client.name}`);
                 }
             }
 

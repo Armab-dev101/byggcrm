@@ -3048,21 +3048,34 @@ class QuoteDetailPage {
                         <input type="number" class="inline-input" id="inline-quantity-${index}" value="${item.quantity || 1}" min="1" step="1">
                     </div>
                     <div class="inline-field">
-                        <label>Unit</label>
+                        <label>Unit Type</label>
                         <select class="inline-select" id="inline-unit-${index}">
-                            <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>stk</option>
-                            <option value="timer" ${item.unit === 'timer' ? 'selected' : ''}>timer</option>
+                            <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Hours</option>
+                            <option value="stk" ${item.unit === 'stk' ? 'selected' : ''}>pcs</option>
                             <option value="m2" ${item.unit === 'm2' ? 'selected' : ''}>m²</option>
                             <option value="kg" ${item.unit === 'kg' ? 'selected' : ''}>kg</option>
                         </select>
                     </div>
                     <div class="inline-field">
-                        <label>Unit Price</label>
+                        <label>Cost</label>
                         <input type="number" class="inline-input" id="inline-price-${index}" value="${item.unitPrice || 0}" min="0" step="0.01">
                     </div>
                     <div class="inline-field">
-                        <label>Discount (%)</label>
+                        <label>Markup</label>
+                        <input type="number" class="inline-input" id="inline-markup-${index}" value="${item.markup || 0}" min="0" step="0.01">
+                    </div>
+                    <div class="inline-field">
+                        <label>Discount</label>
                         <input type="number" class="inline-input" id="inline-discount-${index}" value="${item.discount || 0}" min="0" max="100" step="0.01">
+                    </div>
+                    <div class="inline-field">
+                        <label>VAT</label>
+                        <select class="inline-select" id="inline-vat-${index}">
+                            <option value="25" ${(item.vatRate || 25) === 25 ? 'selected' : ''}>25%</option>
+                            <option value="15" ${(item.vatRate || 25) === 15 ? 'selected' : ''}>15%</option>
+                            <option value="12" ${(item.vatRate || 25) === 12 ? 'selected' : ''}>12%</option>
+                            <option value="0" ${(item.vatRate || 25) === 0 ? 'selected' : ''}>0%</option>
+                        </select>
                     </div>
                 </div>
                 <div class="inline-editor-actions">
@@ -3106,7 +3119,9 @@ class QuoteDetailPage {
             this.lineItems[index].quantity = parseFloat(document.getElementById(`inline-quantity-${index}`)?.value) || 1;
             this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`)?.value || '';
             this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`)?.value) || 0;
+            this.lineItems[index].markup = parseFloat(document.getElementById(`inline-markup-${index}`)?.value) || 0;
             this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`)?.value) || 0;
+            this.lineItems[index].vatRate = parseFloat(document.getElementById(`inline-vat-${index}`)?.value) || 25;
             
             // Update summary
             this.updateSummary();
@@ -3127,7 +3142,9 @@ class QuoteDetailPage {
             this.lineItems[index].quantity = parseFloat(document.getElementById(`inline-quantity-${index}`).value) || 1;
             this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`).value;
             this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`).value) || 0;
+            this.lineItems[index].markup = parseFloat(document.getElementById(`inline-markup-${index}`).value) || 0;
             this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`).value) || 0;
+            this.lineItems[index].vatRate = parseFloat(document.getElementById(`inline-vat-${index}`).value) || 25;
             
             // Close editor
             this.closeInlineEditor();

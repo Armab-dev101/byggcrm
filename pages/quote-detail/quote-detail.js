@@ -54,6 +54,10 @@ class QuoteDetailPage {
         this.expiryDateInput = document.getElementById('expiryDate');
         this.currencySelect = document.getElementById('quoteCurrency');
         this.customerSelect = document.getElementById('customer');
+        this.customerSearchInput = document.getElementById('customer-search');
+        this.customerDropdown = document.getElementById('customer-dropdown');
+        this.customerOptions = document.getElementById('customer-options');
+        this.dropdownIcon = document.querySelector('.search-dropdown-icon');
         this.projectDescriptionEditor = document.getElementById('projectDescription');
         this.termsConditionsEditor = document.getElementById('termsConditions');
         
@@ -193,6 +197,7 @@ class QuoteDetailPage {
         
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
+        this.setupSearchableClientDropdown();
         document.getElementById('new-client-btn')?.addEventListener('click', () => this.showCreateClientModal());
         
         // Line items
@@ -723,29 +728,178 @@ class QuoteDetailPage {
         }
     }
     
-    populateClientSelect() {
-        const select = this.customerSelect;
-        if (!select) return;
+    setupSearchableClientDropdown() {
+        if (!this.customerSearchInput || !this.customerDropdown) return;
         
-        // Clear existing options except the first one
-        select.innerHTML = '<option value="">Select a client...</option>';
-        
-        // Add client options
-        this.clients.forEach(client => {
-            const option = document.createElement('option');
-            option.value = client.id;
-            option.textContent = client.name;
-            select.appendChild(option);
+        // Search input event listeners
+        this.customerSearchInput.addEventListener('input', (e) => {
+            this.filterClientOptions(e.target.value);
         });
+        
+        this.customerSearchInput.addEventListener('focus', () => {
+            this.showClientDropdown();
+        });
+        
+        this.customerSearchInput.addEventListener('keydown', (e) => {
+            this.handleDropdownKeydown(e);
+        });
+        
+        // Click outside to close dropdown
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.searchable-select-wrapper')) {
+                this.hideClientDropdown();
+            }
+        });
+        
+        // Dropdown icon click
+        if (this.dropdownIcon) {
+            this.dropdownIcon.addEventListener('click', () => {
+                if (this.customerDropdown.style.display === 'none') {
+                    this.showClientDropdown();
+                    this.customerSearchInput.focus();
+                } else {
+                    this.hideClientDropdown();
+                }
+            });
+        }
+    }
+    
+    populateClientSelect() {
+        if (!this.customerOptions) return;
+        
+        // Initialize the searchable dropdown with all clients
+        this.renderClientOptions(this.clients);
         
         // Preload client if specified in URL
         if (this.preloadClientId) {
             console.log('Preloading client:', this.preloadClientId);
-            select.value = this.preloadClientId;
+            this.selectClientById(this.preloadClientId);
+        }
+    }
+    
+    renderClientOptions(clients) {
+        if (!this.customerOptions) return;
+        
+        if (clients.length === 0) {
+            this.customerOptions.innerHTML = '<div class="client-no-results">No clients found</div>';
+            return;
+        }
+        
+        this.customerOptions.innerHTML = clients.map(client => `
+            <div class="client-option" data-client-id="${client.id}">
+                <div class="client-option-name">${Utils.escapeHtml(client.name || '')}</div>
+                <div class="client-option-details">
+                    ${client.email || ''} ${client.phone ? '• ' + client.phone : ''}
+                </div>
+            </div>
+        `).join('');
+        
+        // Add click listeners to options
+        this.customerOptions.querySelectorAll('.client-option').forEach(option => {
+            option.addEventListener('click', () => {
+                const clientId = option.dataset.clientId;
+                this.selectClientById(clientId);
+            });
+        });
+    }
+    
+    filterClientOptions(searchTerm) {
+        if (!searchTerm.trim()) {
+            this.renderClientOptions(this.clients);
+            this.showClientDropdown();
+            return;
+        }
+        
+        const filtered = this.clients.filter(client => {
+            const name = (client.name || '').toLowerCase();
+            const email = (client.email || '').toLowerCase();
+            const phone = (client.phone || '').toLowerCase();
+            const search = searchTerm.toLowerCase();
             
-            // Trigger change event to update client info display
-            const changeEvent = new Event('change');
-            select.dispatchEvent(changeEvent);
+            return name.includes(search) || email.includes(search) || phone.includes(search);
+        });
+        
+        this.renderClientOptions(filtered);
+        this.showClientDropdown();
+    }
+    
+    selectClientById(clientId) {
+        const client = this.clients.find(c => c.id === clientId);
+        if (!client) return;
+        
+        // Update hidden input
+        this.customerSelect.value = clientId;
+        
+        // Update search input display
+        this.customerSearchInput.value = client.name;
+        
+        // Hide dropdown
+        this.hideClientDropdown();
+        
+        // Trigger change event
+        const changeEvent = new Event('change');
+        this.customerSelect.dispatchEvent(changeEvent);
+    }
+    
+    showClientDropdown() {
+        if (!this.customerDropdown) return;
+        
+        this.customerDropdown.style.display = 'block';
+        if (this.dropdownIcon) {
+            this.dropdownIcon.classList.add('open');
+        }
+    }
+    
+    hideClientDropdown() {
+        if (!this.customerDropdown) return;
+        
+        this.customerDropdown.style.display = 'none';
+        if (this.dropdownIcon) {
+            this.dropdownIcon.classList.remove('open');
+        }
+    }
+    
+    handleDropdownKeydown(e) {
+        const options = this.customerOptions.querySelectorAll('.client-option');
+        if (options.length === 0) return;
+        
+        let currentHighlighted = this.customerOptions.querySelector('.client-option.highlighted');
+        
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                if (!currentHighlighted) {
+                    options[0].classList.add('highlighted');
+                } else {
+                    currentHighlighted.classList.remove('highlighted');
+                    const nextIndex = Math.min(Array.from(options).indexOf(currentHighlighted) + 1, options.length - 1);
+                    options[nextIndex].classList.add('highlighted');
+                }
+                break;
+                
+            case 'ArrowUp':
+                e.preventDefault();
+                if (!currentHighlighted) {
+                    options[options.length - 1].classList.add('highlighted');
+                } else {
+                    currentHighlighted.classList.remove('highlighted');
+                    const prevIndex = Math.max(Array.from(options).indexOf(currentHighlighted) - 1, 0);
+                    options[prevIndex].classList.add('highlighted');
+                }
+                break;
+                
+            case 'Enter':
+                e.preventDefault();
+                if (currentHighlighted) {
+                    const clientId = currentHighlighted.dataset.clientId;
+                    this.selectClientById(clientId);
+                }
+                break;
+                
+            case 'Escape':
+                e.preventDefault();
+                this.hideClientDropdown();
+                break;
         }
     }
     
@@ -774,13 +928,11 @@ class QuoteDetailPage {
         document.getElementById('quote-status').className = `status-badge ${quote.status || 'draft'}`;
         
         // Client selection
-        if (quote.client && this.customerSelect) {
-            this.customerSelect.value = quote.client;
-            this.onClientChange();
-        } else if (quote.expand?.client && this.customerSelect) {
+        if (quote.client) {
+            this.selectClientById(quote.client);
+        } else if (quote.expand?.client) {
             // Handle expanded client data
-            this.customerSelect.value = quote.expand.client.id;
-            this.onClientChange();
+            this.selectClientById(quote.expand.client.id);
         }
         
         // Project description and terms
@@ -2315,8 +2467,7 @@ class QuoteDetailPage {
             this.populateClientSelect();
             
             // Select the new client
-            this.customerSelect.value = newClient.id;
-            this.onClientChange();
+            this.selectClientById(newClient.id);
             
             // Hide modal
             this.hideCreateClientModal();

@@ -2892,4 +2892,116 @@
 .form-disabled {
     opacity: 0.6;
     pointer-events: none;
+}
+
+/* ========================================
+   SEARCHABLE CLIENT DROPDOWN
+   ======================================== */
+.searchable-select-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+.client-search-input {
+    width: 100%;
+    padding: 12px 40px 12px 16px;
+    border: 1px solid var(--border-dark);
+    border-radius: 8px;
+    background: var(--section-bg);
+    color: var(--text-white);
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+}
+
+.client-search-input:focus {
+    outline: none;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 2px var(--primary-blue-10);
+}
+
+.client-search-input::placeholder {
+    color: var(--text-gray);
+}
+
+.search-dropdown-icon {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-gray);
+    pointer-events: none;
+    transition: transform 0.2s ease;
+}
+
+.search-dropdown-icon.open {
+    transform: translateY(-50%) rotate(180deg);
+}
+
+.client-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    background: var(--section-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 4px;
+}
+
+.client-options {
+    padding: 8px 0;
+}
+
+.client-option {
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+.client-option:last-child {
+    border-bottom: none;
+}
+
+.client-option:hover,
+.client-option.highlighted {
+    background-color: var(--hover-bg);
+}
+
+.client-option.selected {
+    background-color: var(--primary-blue-20);
+    color: var(--primary-blue);
+}
+
+.client-option-name {
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 2px;
+}
+
+.client-option-details {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+}
+
+.client-no-results {
+    padding: 16px;
+    text-align: center;
+    color: var(--text-gray);
+    font-style: italic;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .client-dropdown {
+        max-height: 150px;
+    }
+    
+    .client-option {
+        padding: 10px 12px;
+    }
 } 

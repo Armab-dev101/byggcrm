@@ -111,9 +111,20 @@
                                     <div class="form-field">
                                         <label for="customer">Client</label>
                                         <div class="client-select-container">
-                                            <select id="customer" class="client-select">
-                                                <option value="">Select a client...</option>
-                                            </select>
+                                            <div class="searchable-select-wrapper">
+                                                <input type="text" 
+                                                       id="customer-search" 
+                                                       class="client-search-input"
+                                                       placeholder="Search or select a client..."
+                                                       autocomplete="off">
+                                                <i class="fas fa-chevron-down search-dropdown-icon"></i>
+                                                <div id="customer-dropdown" class="client-dropdown" style="display: none;">
+                                                    <div id="customer-options" class="client-options">
+                                                        <!-- Client options will be populated here -->
+                                                    </div>
+                                                </div>
+                                                <input type="hidden" id="customer" name="customer">
+                                            </div>
                                             <button type="button" id="new-client-btn" class="btn-new-client" title="Create new client">
                                                 <i class="fas fa-plus"></i>
                                             </button>

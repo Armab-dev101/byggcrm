@@ -1124,7 +1124,7 @@ class ClientsPage {
                 console.log(`🔍 Looking for comments for client: "${client.name}"`);
                 
                 const matchingComments = this.importState.commentsData.filter(comment => {
-                    const commentClientName = comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
+                    const commentClientName = comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
                     const match = this.isNameMatch(client.name, commentClientName);
                     
                     console.log(`   🔎 Comparing: "${commentClientName}" vs "${client.name}" -> ${match}`);
@@ -1177,7 +1177,7 @@ class ClientsPage {
                 if (!linkedCommentIds.has(commentId)) {
                     this.importState.unlinkedComments.push({
                         index: index + 1,
-                        clientName: comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
+                        clientName: comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
                         author: comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
                         content: comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
                         createdAt: comment['created_at'] || comment['created at'] || comment['Created at'] || '',

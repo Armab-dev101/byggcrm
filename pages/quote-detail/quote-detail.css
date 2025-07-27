@@ -698,6 +698,8 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    width: 100%;
+    min-width: 0; /* Allow shrinking */
 }
 
 .inline-edit-form .form-field label {
@@ -718,6 +720,9 @@
     border-radius: var(--border-radius);
     color: var(--text-white);
     transition: border-color 0.2s ease;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .inline-edit-form .input:focus {
@@ -730,6 +735,8 @@
     position: relative;
     display: flex;
     align-items: center;
+    width: 100%;
+    min-width: 0;
 }
 
 .inline-edit-form .input-with-suffix input {
@@ -750,6 +757,8 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    width: 100%;
+    min-width: 0;
 }
 
 .inline-edit-form .markup-container input {
@@ -763,6 +772,8 @@
     border-radius: var(--border-radius);
     overflow: hidden;
     background: var(--card-bg);
+    flex-shrink: 0;
+    min-width: 60px;
 }
 
 /* Unit Type Select with Dropdown Icon */

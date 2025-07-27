@@ -2500,8 +2500,12 @@ class QuoteDetailPage {
                 throw new Error(`Failed to create client: ${newClient.status} - ${errorText}`);
             }
             
-            const newClientData = await newClient.json();
-            console.log('New client created:', newClientData);
+            const responseData = await newClient.json();
+            console.log('New client created:', responseData);
+            
+            // Extract client data from response (API returns {client: {...}, company: {...}})
+            const newClientData = responseData.client || responseData;
+            console.log('Extracted client data:', newClientData);
             
             // Add to clients list
             this.clients.push(newClientData);
@@ -2510,6 +2514,7 @@ class QuoteDetailPage {
             
             // Select the new client (with small delay to ensure dropdown is updated)
             setTimeout(() => {
+                console.log('Attempting to select client with ID:', newClientData.id);
                 this.selectClientById(newClientData.id);
             }, 100);
             

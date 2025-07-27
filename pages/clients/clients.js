@@ -1114,6 +1114,10 @@ class ClientsPage {
                 comments: []
             };
 
+            console.log(`👤 Processing client ${index + 1}: "${client.name}" (from row: "${row['name'] || row['Name']}")`);
+            console.log(`   📧 Email: ${client.email}, 📞 Phone: ${client.phone}`);
+            console.log(`   📊 Status: ${client.status} (original: ${client.originalStatus})`);
+
             // Validation
             const errors = this.validateClient(client, index + 1);
             if (errors.length > 0) {
@@ -1190,10 +1194,12 @@ class ClientsPage {
                 }
             });
 
-            console.log(`📊 Comment linking summary:`);
-            console.log(`   💬 Total comments: ${this.importState.commentsData.length}`);
-            console.log(`   🔗 Linked comments: ${this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0)}`);
-            console.log(`   ❌ Unlinked comments: ${this.importState.unlinkedComments.length}`);
+                    console.log(`📊 Comment linking summary:`);
+        console.log(`   👥 Total clients processed: ${this.importState.linkedData.length}`);
+        console.log(`   📝 Client names: ${this.importState.linkedData.map(c => `"${c.name}"`).join(', ')}`);
+        console.log(`   💬 Total comments: ${this.importState.commentsData.length}`);
+        console.log(`   🔗 Linked comments: ${this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0)}`);
+        console.log(`   ❌ Unlinked comments: ${this.importState.unlinkedComments.length}`);
         }
     }
 
@@ -1238,7 +1244,10 @@ class ClientsPage {
     }
 
     isNameMatch(clientName, commentClientName) {
-        if (!clientName || !commentClientName) return false;
+        if (!clientName || !commentClientName) {
+            console.log(`   ⚠️ Name match failed: missing names - client: "${clientName}", comment: "${commentClientName}"`);
+            return false;
+        }
         
         // Normalize names - remove extra spaces, convert to lowercase
         const normalize = (name) => name.toLowerCase().trim().replace(/\s+/g, ' ');
@@ -1246,8 +1255,13 @@ class ClientsPage {
         const client = normalize(clientName);
         const comment = normalize(commentClientName);
         
+        console.log(`   🔍 Name match details: "${client}" vs "${comment}"`);
+        
         // 1. Exact match
-        if (client === comment) return true;
+        if (client === comment) {
+            console.log(`   ✅ Exact match found!`);
+            return true;
+        }
         
         // 2. Check if names contain each other (for cases like "John Doe" vs "John")
         if (client.includes(comment) || comment.includes(client)) return true;
@@ -1263,10 +1277,12 @@ class ClientsPage {
             );
             
             if (matchingWords.length >= Math.min(2, clientWords.length, commentWords.length)) {
+                console.log(`   ✅ Word-by-word match found! Matching words: ${matchingWords.join(', ')}`);
                 return true;
             }
         }
         
+        console.log(`   ❌ No match found`);
         return false;
     }
 

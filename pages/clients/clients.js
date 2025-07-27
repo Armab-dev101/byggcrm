@@ -1133,20 +1133,24 @@ class ClientsPage {
                 
                 const matchingComments = this.importState.commentsData.filter(comment => {
                     const commentClientName = comment['client'] || comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '';
-                    const match = this.isNameMatch(client.name, commentClientName);
                     
-                    console.log(`   🔎 Comparing: "${commentClientName}" vs "${client.name}" -> ${match}`);
+                    // First try exact match (case-insensitive)
+                    const exactMatch = client.name.toLowerCase().trim() === commentClientName.toLowerCase().trim();
                     
-                    if (match) {
-                        console.log(`🔗 ✅ Matched comment for ${client.name}:`, {
-                            commentClientName,
-                            clientName: client.name,
-                            author: comment['author_name'],
-                            content: comment['comment_text']?.substring(0, 100) + '...'
-                        });
+                    if (exactMatch) {
+                        console.log(`🔗 ✅ EXACT match found for "${client.name}" = "${commentClientName}"`);
+                        return true;
                     }
                     
-                    return match;
+                    // Fallback to fuzzy matching
+                    const fuzzyMatch = this.isNameMatch(client.name, commentClientName);
+                    
+                    if (fuzzyMatch) {
+                        console.log(`🔗 🔍 FUZZY match found for "${client.name}" ≈ "${commentClientName}"`);
+                        return true;
+                    }
+                    
+                    return false;
                 });
 
                 client.comments = matchingComments.map(comment => ({

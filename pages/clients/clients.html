@@ -59,6 +59,9 @@
                         <button class="btn btn-dark" id="new-client-btn">
                             <i class="fas fa-user-plus"></i> New Client
                         </button>
+                        <button class="btn btn-primary" id="import-clients-btn">
+                            <i class="fas fa-upload"></i> Import Clients
+                        </button>
                         <button class="btn btn-light" id="archive-clients-btn">
                             <i class="fas fa-archive"></i> Archive
                         </button>
@@ -304,6 +307,182 @@
                 </div>
             </div>
         </main>
+    </div>
+
+    <!-- Import Clients Modal -->
+    <div id="import-clients-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-upload"></i>
+                    Import Clients
+                </h3>
+                <button type="button" id="close-import-modal" class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Step 1: Upload Files -->
+                <div id="import-step-1" class="import-step">
+                    <div class="step-header">
+                        <h4><i class="fas fa-file-upload"></i> Step 1: Upload CSV Files</h4>
+                        <p class="text-gray">Upload your client data and comments from Excel/CSV files.</p>
+                    </div>
+                    
+                    <div class="upload-section">
+                        <div class="upload-group">
+                            <label class="upload-label">
+                                <i class="fas fa-users"></i> Client Data (Required)
+                            </label>
+                            <div class="file-upload-area" id="clients-upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to select client CSV file or drag and drop here</p>
+                                <p class="upload-hint">Expected columns: Name, telefon, epost, adresse, status, dato for lead, Item ID</p>
+                            </div>
+                            <input type="file" id="clients-file-input" accept=".csv" style="display: none;">
+                            <div id="clients-file-info" class="file-info" style="display: none;"></div>
+                        </div>
+                        
+                        <div class="upload-group">
+                            <label class="upload-label">
+                                <i class="fas fa-comments"></i> Comments Data (Optional)
+                            </label>
+                            <div class="file-upload-area" id="comments-upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to select comments CSV file or drag and drop here</p>
+                                <p class="upload-hint">Expected columns: Item ID, Item name, user, created at, update content</p>
+                            </div>
+                            <input type="file" id="comments-file-input" accept=".csv" style="display: none;">
+                            <div id="comments-file-info" class="file-info" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Preview Data -->
+                <div id="import-step-2" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-eye"></i> Step 2: Preview & Validate</h4>
+                        <p class="text-gray">Review your data before importing.</p>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <div class="preview-stats">
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-clients-count">0</div>
+                                <div class="stat-label">Clients</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-comments-count">0</div>
+                                <div class="stat-label">Comments</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-errors-count">0</div>
+                                <div class="stat-label">Errors</div>
+                            </div>
+                        </div>
+                        
+                        <div class="preview-tabs">
+                            <button class="tab-btn active" data-tab="clients">Clients Preview</button>
+                            <button class="tab-btn" data-tab="comments">Comments Preview</button>
+                            <button class="tab-btn" data-tab="errors">Validation Errors</button>
+                        </div>
+                        
+                        <div class="preview-content">
+                            <div id="preview-clients" class="tab-content active">
+                                <div class="preview-table-container">
+                                    <table class="preview-table">
+                                        <thead id="clients-preview-header"></thead>
+                                        <tbody id="clients-preview-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div id="preview-comments" class="tab-content">
+                                <div class="preview-table-container">
+                                    <table class="preview-table">
+                                        <thead id="comments-preview-header"></thead>
+                                        <tbody id="comments-preview-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div id="preview-errors" class="tab-content">
+                                <div id="errors-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Import Progress -->
+                <div id="import-step-3" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-cog fa-spin"></i> Step 3: Importing Data</h4>
+                        <p class="text-gray">Please wait while we import your clients and comments...</p>
+                    </div>
+                    
+                    <div class="progress-section">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="import-progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="import-progress-text">Preparing import...</div>
+                        
+                        <div class="import-log" id="import-log">
+                            <!-- Import progress messages will appear here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 4: Import Complete -->
+                <div id="import-step-4" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-check-circle text-success"></i> Import Complete!</h4>
+                        <p class="text-gray">Your clients and comments have been successfully imported.</p>
+                    </div>
+                    
+                    <div class="results-section">
+                        <div class="results-stats">
+                            <div class="stat-card success">
+                                <div class="stat-number" id="results-clients-success">0</div>
+                                <div class="stat-label">Clients Imported</div>
+                            </div>
+                            <div class="stat-card success">
+                                <div class="stat-number" id="results-comments-success">0</div>
+                                <div class="stat-label">Comments Imported</div>
+                            </div>
+                            <div class="stat-card error">
+                                <div class="stat-number" id="results-errors">0</div>
+                                <div class="stat-label">Errors</div>
+                            </div>
+                        </div>
+                        
+                        <div class="results-actions">
+                            <button class="btn btn-primary" onclick="window.location.reload()">
+                                <i class="fas fa-sync"></i> Refresh Client List
+                            </button>
+                            <button class="btn btn-light" id="close-import-success">
+                                <i class="fas fa-times"></i> Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-light" id="import-back-btn" style="display: none;">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <button class="btn btn-light" id="import-cancel-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-primary" id="import-next-btn" disabled>
+                    <i class="fas fa-arrow-right"></i> Next
+                </button>
+                <button class="btn btn-success" id="import-start-btn" style="display: none;">
+                    <i class="fas fa-play"></i> Start Import
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Scripts -->

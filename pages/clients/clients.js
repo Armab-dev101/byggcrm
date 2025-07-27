@@ -679,6 +679,624 @@ class ClientsPage {
                 }
             }
         });
+
+        // Import clients functionality
+        this.initializeImportListeners();
+    }
+
+    // ========================================
+    // IMPORT CLIENTS FUNCTIONALITY
+    // ========================================
+
+    initializeImportListeners() {
+        // Import button
+        document.getElementById('import-clients-btn').addEventListener('click', () => {
+            this.openImportModal();
+        });
+
+        // Modal controls
+        document.getElementById('close-import-modal').addEventListener('click', () => {
+            this.closeImportModal();
+        });
+
+        document.getElementById('import-cancel-btn').addEventListener('click', () => {
+            this.closeImportModal();
+        });
+
+        document.getElementById('import-next-btn').addEventListener('click', () => {
+            this.nextImportStep();
+        });
+
+        document.getElementById('import-back-btn').addEventListener('click', () => {
+            this.prevImportStep();
+        });
+
+        document.getElementById('import-start-btn').addEventListener('click', () => {
+            this.startImport();
+        });
+
+        document.getElementById('close-import-success').addEventListener('click', () => {
+            this.closeImportModal();
+        });
+
+        // File upload areas
+        this.setupFileUpload('clients-upload-area', 'clients-file-input', 'clients');
+        this.setupFileUpload('comments-upload-area', 'comments-file-input', 'comments');
+
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                this.switchTab(e.target.dataset.tab);
+            });
+        });
+
+        // Initialize import state
+        this.importState = {
+            step: 1,
+            clientsFile: null,
+            commentsFile: null,
+            clientsData: [],
+            commentsData: [],
+            linkedData: [],
+            validationErrors: [],
+            importResults: {
+                clientsSuccess: 0,
+                commentsSuccess: 0,
+                errors: 0
+            }
+        };
+    }
+
+    openImportModal() {
+        document.getElementById('import-clients-modal').style.display = 'flex';
+        this.resetImportState();
+        this.showImportStep(1);
+    }
+
+    closeImportModal() {
+        document.getElementById('import-clients-modal').style.display = 'none';
+        this.resetImportState();
+    }
+
+    resetImportState() {
+        this.importState = {
+            step: 1,
+            clientsFile: null,
+            commentsFile: null,
+            clientsData: [],
+            commentsData: [],
+            linkedData: [],
+            validationErrors: [],
+            importResults: {
+                clientsSuccess: 0,
+                commentsSuccess: 0,
+                errors: 0
+            }
+        };
+
+        // Reset file inputs
+        document.getElementById('clients-file-input').value = '';
+        document.getElementById('comments-file-input').value = '';
+        
+        // Hide file info
+        document.getElementById('clients-file-info').style.display = 'none';
+        document.getElementById('comments-file-info').style.display = 'none';
+
+        // Reset buttons
+        document.getElementById('import-next-btn').disabled = true;
+        document.getElementById('import-next-btn').style.display = 'inline-block';
+        document.getElementById('import-start-btn').style.display = 'none';
+        document.getElementById('import-back-btn').style.display = 'none';
+    }
+
+    setupFileUpload(areaId, inputId, type) {
+        const area = document.getElementById(areaId);
+        const input = document.getElementById(inputId);
+
+        // Click to upload
+        area.addEventListener('click', () => {
+            input.click();
+        });
+
+        // File input change
+        input.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.handleFileUpload(file, type);
+            }
+        });
+
+        // Drag and drop
+        area.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            area.classList.add('dragover');
+        });
+
+        area.addEventListener('dragleave', () => {
+            area.classList.remove('dragover');
+        });
+
+        area.addEventListener('drop', (e) => {
+            e.preventDefault();
+            area.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.csv')) {
+                this.handleFileUpload(file, type);
+            } else {
+                alert('Please upload a CSV file.');
+            }
+        });
+    }
+
+    async handleFileUpload(file, type) {
+        try {
+            const content = await this.readFileContent(file);
+            const data = this.parseCSV(content);
+
+            if (type === 'clients') {
+                this.importState.clientsFile = file;
+                this.importState.clientsData = data;
+                this.showFileInfo('clients-file-info', file, data.length, 'success');
+            } else {
+                this.importState.commentsFile = file;
+                this.importState.commentsData = data;
+                this.showFileInfo('comments-file-info', file, data.length, 'success');
+            }
+
+            // Enable next button if clients file is uploaded
+            if (this.importState.clientsFile) {
+                document.getElementById('import-next-btn').disabled = false;
+            }
+
+        } catch (error) {
+            console.error('File upload error:', error);
+            this.showFileInfo(`${type}-file-info`, file, 0, 'error', error.message);
+        }
+    }
+
+    readFileContent(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = (e) => reject(new Error('Failed to read file'));
+            reader.readAsText(file);
+        });
+    }
+
+    parseCSV(content) {
+        const lines = content.split('\n').filter(line => line.trim());
+        if (lines.length < 2) {
+            throw new Error('CSV must have at least header and one data row');
+        }
+
+        const headers = this.parseCSVLine(lines[0]);
+        const data = [];
+
+        for (let i = 1; i < lines.length; i++) {
+            const columns = this.parseCSVLine(lines[i]);
+            if (columns.length >= headers.length - 1) {
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header.trim()] = columns[index]?.trim() || '';
+                });
+                data.push(row);
+            }
+        }
+
+        return data;
+    }
+
+    parseCSVLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+
+            if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+                result.push(current.trim().replace(/^"/, '').replace(/"$/, ''));
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+
+        result.push(current.trim().replace(/^"/, '').replace(/"$/, ''));
+        return result;
+    }
+
+    showFileInfo(infoId, file, rowCount, status, error = null) {
+        const infoDiv = document.getElementById(infoId);
+        infoDiv.className = `file-info ${status}`;
+        infoDiv.style.display = 'block';
+
+        if (status === 'success') {
+            infoDiv.innerHTML = `
+                <i class="fas fa-check-circle" style="color: #22c55e;"></i>
+                <strong>${file.name}</strong> - ${rowCount} rows loaded successfully
+            `;
+        } else {
+            infoDiv.innerHTML = `
+                <i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i>
+                <strong>${file.name}</strong> - Error: ${error}
+            `;
+        }
+    }
+
+    showImportStep(step) {
+        // Hide all steps
+        for (let i = 1; i <= 4; i++) {
+            document.getElementById(`import-step-${i}`).style.display = 'none';
+        }
+
+        // Show current step
+        document.getElementById(`import-step-${step}`).style.display = 'block';
+        this.importState.step = step;
+
+        // Update buttons
+        const nextBtn = document.getElementById('import-next-btn');
+        const startBtn = document.getElementById('import-start-btn');
+        const backBtn = document.getElementById('import-back-btn');
+
+        backBtn.style.display = step > 1 && step < 4 ? 'inline-block' : 'none';
+
+        if (step === 2) {
+            nextBtn.style.display = 'none';
+            startBtn.style.display = 'inline-block';
+            this.showPreview();
+        } else if (step >= 3) {
+            nextBtn.style.display = 'none';
+            startBtn.style.display = 'none';
+        } else {
+            nextBtn.style.display = 'inline-block';
+            startBtn.style.display = 'none';
+        }
+    }
+
+    nextImportStep() {
+        if (this.importState.step < 4) {
+            this.showImportStep(this.importState.step + 1);
+        }
+    }
+
+    prevImportStep() {
+        if (this.importState.step > 1) {
+            this.showImportStep(this.importState.step - 1);
+        }
+    }
+
+    showPreview() {
+        // Process and link data
+        this.processImportData();
+
+        // Update stats
+        document.getElementById('preview-clients-count').textContent = this.importState.clientsData.length;
+        document.getElementById('preview-comments-count').textContent = this.importState.commentsData.length;
+        document.getElementById('preview-errors-count').textContent = this.importState.validationErrors.length;
+
+        // Show clients preview
+        this.renderClientsPreview();
+        this.renderCommentsPreview();
+        this.renderErrorsPreview();
+
+        // Set default tab
+        this.switchTab('clients');
+    }
+
+    processImportData() {
+        // Reset validation errors
+        this.importState.validationErrors = [];
+
+        // Status mapping
+        const statusMapping = {
+            'Ny Interessent': 'new_lead',
+            'Ikke svar': 'no_reply',
+            'Bedt om bilder/dokumentasjon/tilstand': 'inspection_requested',
+            'Sender info på mail': 'new_lead',
+            'Sendt sms til kunde': 'new_lead',
+            'Befaring Forespurt': 'inspection_requested',
+            'Befaring forespurt': 'inspection_requested',
+            'Befaring booket': 'inspection_booked',
+            'Befaring Booket': 'inspection_booked',
+            'Tilbud sendt': 'quote_sent',
+            'Tilbud akseptert': 'quote_accepted',
+            'Jobb fullført': 'job_completed',
+            'Ikke interessert': 'not_interested'
+        };
+
+        // Process clients data
+        this.importState.linkedData = this.importState.clientsData.map((row, index) => {
+            const client = {
+                name: row['Name'] || row['name'] || '',
+                phone: row['telefon'] || row['Telefon'] || row['phone'] || '',
+                email: row['epost'] || row['Epost'] || row['email'] || '',
+                address: row['adresse'] || row['Adresse'] || row['address'] || '',
+                status: statusMapping[row['status'] || row['Status']] || 'new_lead',
+                lead_source: 'other',
+                created: this.parseDate(row['dato for lead'] || row['Dato for lead']) || new Date().toISOString(),
+                mondayId: row['Item ID'] || row['Item ID (mondays ID)'] || '',
+                originalStatus: row['status'] || row['Status'] || '',
+                comments: []
+            };
+
+            // Validation
+            const errors = this.validateClient(client, index + 1);
+            if (errors.length > 0) {
+                this.importState.validationErrors.push({
+                    client: client.name || `Row ${index + 1}`,
+                    errors: errors
+                });
+            }
+
+            // Link comments
+            if (client.mondayId && this.importState.commentsData.length > 0) {
+                client.comments = this.importState.commentsData.filter(comment => 
+                    (comment['Item ID'] || comment['Item ID (mondays ID)']) === client.mondayId
+                ).map(comment => ({
+                    user: comment['user'] || comment['User'] || '',
+                    content: comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                    createdAt: this.parseDate(comment['created at'] || comment['Created at']) || new Date().toISOString()
+                }));
+            }
+
+            return client;
+        });
+    }
+
+    validateClient(client, rowNumber) {
+        const errors = [];
+
+        if (!client.name || client.name.length < 2) {
+            errors.push('Name is required and must be at least 2 characters');
+        }
+
+        if (client.email && !this.isValidEmail(client.email)) {
+            errors.push('Invalid email format');
+        }
+
+        if (client.phone && !this.isValidPhone(client.phone)) {
+            errors.push('Invalid phone format');
+        }
+
+        return errors;
+    }
+
+    isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+
+    isValidPhone(phone) {
+        const phoneRegex = /^(\+47)?[0-9]{8}$/;
+        const cleanPhone = phone.replace(/\s/g, '');
+        return phoneRegex.test(cleanPhone);
+    }
+
+    parseDate(dateStr) {
+        if (!dateStr) return null;
+        try {
+            return new Date(dateStr).toISOString();
+        } catch (error) {
+            return null;
+        }
+    }
+
+    renderClientsPreview() {
+        const header = document.getElementById('clients-preview-header');
+        const body = document.getElementById('clients-preview-body');
+
+        header.innerHTML = `
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Comments</th>
+            </tr>
+        `;
+
+        body.innerHTML = this.importState.linkedData.slice(0, 10).map(client => `
+            <tr>
+                <td>${client.name}</td>
+                <td>${client.email}</td>
+                <td>${client.phone}</td>
+                <td>${client.status}</td>
+                <td>${client.comments.length}</td>
+            </tr>
+        `).join('');
+
+        if (this.importState.linkedData.length > 10) {
+            body.innerHTML += `<tr><td colspan="5" style="text-align: center; color: var(--text-secondary);">... and ${this.importState.linkedData.length - 10} more</td></tr>`;
+        }
+    }
+
+    renderCommentsPreview() {
+        const header = document.getElementById('comments-preview-header');
+        const body = document.getElementById('comments-preview-body');
+
+        const allComments = this.importState.linkedData.flatMap(client => 
+            client.comments.map(comment => ({
+                ...comment,
+                clientName: client.name
+            }))
+        );
+
+        header.innerHTML = `
+            <tr>
+                <th>Client</th>
+                <th>User</th>
+                <th>Comment</th>
+                <th>Date</th>
+            </tr>
+        `;
+
+        body.innerHTML = allComments.slice(0, 10).map(comment => `
+            <tr>
+                <td>${comment.clientName}</td>
+                <td>${comment.user}</td>
+                <td>${comment.content.substring(0, 50)}${comment.content.length > 50 ? '...' : ''}</td>
+                <td>${new Date(comment.createdAt).toLocaleDateString()}</td>
+            </tr>
+        `).join('');
+
+        if (allComments.length > 10) {
+            body.innerHTML += `<tr><td colspan="4" style="text-align: center; color: var(--text-secondary);">... and ${allComments.length - 10} more</td></tr>`;
+        }
+    }
+
+    renderErrorsPreview() {
+        const errorsList = document.getElementById('errors-list');
+
+        if (this.importState.validationErrors.length === 0) {
+            errorsList.innerHTML = `
+                <div style="text-align: center; color: var(--text-secondary); padding: 32px;">
+                    <i class="fas fa-check-circle" style="font-size: 2rem; color: #22c55e; margin-bottom: 16px;"></i>
+                    <p>No validation errors found!</p>
+                </div>
+            `;
+        } else {
+            errorsList.innerHTML = `
+                <div class="errors-list">
+                    ${this.importState.validationErrors.map(error => `
+                        <div class="error-item">
+                            <div class="error-client">${error.client}</div>
+                            <div class="error-message">${error.errors.join(', ')}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+    }
+
+    switchTab(tab) {
+        // Update tab buttons
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        // Update tab content
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.toggle('active', content.id === `preview-${tab}`);
+        });
+    }
+
+    async startImport() {
+        this.showImportStep(3);
+        
+        const progressFill = document.getElementById('import-progress-fill');
+        const progressText = document.getElementById('import-progress-text');
+        const importLog = document.getElementById('import-log');
+
+        try {
+            progressText.textContent = 'Starting import...';
+            progressFill.style.width = '10%';
+            this.addLogEntry('Starting client import process...', 'info');
+
+            // Get user's company
+            const companies = await window.apiClient.getRecords('companies');
+            const company = companies.items[0]; // Use first company
+
+            if (!company) {
+                throw new Error('No company found. Please create a company first.');
+            }
+
+            this.addLogEntry(`Importing to company: ${company.name}`, 'info');
+            progressFill.style.width = '20%';
+
+            // Import clients
+            let importedClients = 0;
+            let importedComments = 0;
+            let errors = 0;
+
+            for (let i = 0; i < this.importState.linkedData.length; i++) {
+                const client = this.importState.linkedData[i];
+                
+                try {
+                    progressText.textContent = `Importing client ${i + 1}/${this.importState.linkedData.length}...`;
+                    progressFill.style.width = `${20 + (60 * i / this.importState.linkedData.length)}%`;
+
+                    // Create client
+                    const clientData = {
+                        name: client.name,
+                        phone: client.phone,
+                        email: client.email,
+                        address: client.address,
+                        status: client.status,
+                        lead_source: client.lead_source,
+                        company: company.id,
+                        created: client.created
+                    };
+
+                    const createdClient = await window.apiClient.createRecord('clients', clientData);
+                    importedClients++;
+                    this.addLogEntry(`✓ Imported client: ${client.name}`, 'success');
+
+                    // Import comments for this client
+                    for (const comment of client.comments) {
+                        try {
+                            const commentData = {
+                                client: createdClient.id,
+                                comment: comment.user ? `[${comment.user}]: ${comment.content}` : comment.content,
+                                created: comment.createdAt
+                            };
+
+                            await window.apiClient.createRecord('client_comments', commentData);
+                            importedComments++;
+                        } catch (commentError) {
+                            this.addLogEntry(`⚠ Failed to import comment for ${client.name}`, 'error');
+                            errors++;
+                        }
+                    }
+
+                } catch (clientError) {
+                    this.addLogEntry(`✗ Failed to import client: ${client.name} - ${clientError.message}`, 'error');
+                    errors++;
+                }
+            }
+
+            progressFill.style.width = '100%';
+            progressText.textContent = 'Import completed!';
+
+            // Update results
+            this.importState.importResults = {
+                clientsSuccess: importedClients,
+                commentsSuccess: importedComments,
+                errors: errors
+            };
+
+            this.addLogEntry(`Import completed: ${importedClients} clients, ${importedComments} comments, ${errors} errors`, 'info');
+            
+            // Show results step
+            setTimeout(() => {
+                this.showImportResults();
+            }, 1000);
+
+        } catch (error) {
+            this.addLogEntry(`Import failed: ${error.message}`, 'error');
+            progressText.textContent = 'Import failed!';
+        }
+    }
+
+    addLogEntry(message, type = 'info') {
+        const importLog = document.getElementById('import-log');
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
+        entry.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+        importLog.appendChild(entry);
+        importLog.scrollTop = importLog.scrollHeight;
+    }
+
+    showImportResults() {
+        this.showImportStep(4);
+
+        // Update result stats
+        document.getElementById('results-clients-success').textContent = this.importState.importResults.clientsSuccess;
+        document.getElementById('results-comments-success').textContent = this.importState.importResults.commentsSuccess;
+        document.getElementById('results-errors').textContent = this.importState.importResults.errors;
     }
 }
 

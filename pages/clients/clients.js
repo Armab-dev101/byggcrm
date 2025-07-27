@@ -1180,26 +1180,38 @@ class ClientsPage {
 
             // Find unlinked comments
             this.importState.commentsData.forEach((comment, index) => {
-                const commentId = `${comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown'}_${(comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '').substring(0, 50)}_${this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString()}`;
+                // Create ID using same format as linked comments
+                const author = comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown';
+                const content = comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '';
+                const createdAt = this.parseDate(comment['created_at'] || comment['created at'] || comment['Created at']) || new Date().toISOString();
+                const commentId = `${author}_${content.substring(0, 50)}_${createdAt}`;
                 
                 if (!linkedCommentIds.has(commentId)) {
                     this.importState.unlinkedComments.push({
                         index: index + 1,
                         clientName: comment['client'] || comment['name'] || comment['client_name'] || comment['Client name'] || comment['Item name'] || '',
-                        author: comment['author'] || comment['author_name'] || comment['user'] || comment['User'] || 'Unknown',
-                        content: comment['comment'] || comment['comment_text'] || comment['update content'] || comment['Update content'] || comment['comments'] || '',
+                        author: author,
+                        content: content,
                         createdAt: comment['created_at'] || comment['created at'] || comment['Created at'] || '',
                         raw: comment
                     });
                 }
             });
 
-                    console.log(`📊 Comment linking summary:`);
+                    const totalLinkedComments = this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0);
+        const totalComments = this.importState.commentsData.length;
+        const unlinkedComments = this.importState.unlinkedComments.length;
+        
+        console.log(`📊 Comment linking summary:`);
         console.log(`   👥 Total clients processed: ${this.importState.linkedData.length}`);
-        console.log(`   📝 Client names: ${this.importState.linkedData.map(c => `"${c.name}"`).join(', ')}`);
-        console.log(`   💬 Total comments: ${this.importState.commentsData.length}`);
-        console.log(`   🔗 Linked comments: ${this.importState.linkedData.reduce((sum, client) => sum + client.comments.length, 0)}`);
-        console.log(`   ❌ Unlinked comments: ${this.importState.unlinkedComments.length}`);
+        console.log(`   💬 Total comments in CSV: ${totalComments}`);
+        console.log(`   🔗 Linked comments: ${totalLinkedComments}`);
+        console.log(`   ❌ Unlinked comments: ${unlinkedComments}`);
+        console.log(`   🧮 Math check: ${totalLinkedComments} + ${unlinkedComments} = ${totalLinkedComments + unlinkedComments} (should equal ${totalComments})`);
+        
+        if (totalLinkedComments + unlinkedComments !== totalComments) {
+            console.warn(`⚠️ Comment count mismatch! Some comments may be duplicated or missing.`);
+        }
         }
     }
 

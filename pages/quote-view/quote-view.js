@@ -756,8 +756,15 @@ class QuoteViewPage {
             // Update local state
             this.quote.status = 'accepted';
             
-            // Show success state
-            this.showSignatureSuccess();
+            // Show already signed state with the new signature data
+            const newSignatureData = {
+                signer_name: this.signerNameInput.value.trim(),
+                signer_email: this.signerEmailInput.value.trim(),
+                signed_at: new Date().toISOString(),
+                signature_data: this.getSignatureData()
+            };
+            
+            this.showAlreadySigned(newSignatureData);
             
         } catch (error) {
             console.error('Error signing quote:', error);
@@ -837,6 +844,11 @@ class QuoteViewPage {
             console.warn('⚠️ No signature data found');
             signatureImg.style.display = 'none';
         }
+        
+        // Scroll to already signed section smoothly
+        setTimeout(() => {
+            this.alreadySigned.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
     }
     
     formatCurrency(amount) {

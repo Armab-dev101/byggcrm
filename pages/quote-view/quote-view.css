@@ -472,8 +472,8 @@ html[data-theme="light"] .signature-pad-container label,
 
 .quote-view-page .summary-card,
 .summary-card {
-    background: var(--section-bg) !important;
-    border: 1px solid var(--border-dark) !important;
+    background: #1f2937 !important; /* Dark mode fallback instead of var(--section-bg) */
+    border: 1px solid #374151 !important; /* Dark mode fallback instead of var(--border-dark) */
     border-radius: 8px !important;
     padding: 12px 16px !important;
     display: flex !important;
@@ -502,13 +502,13 @@ html[data-theme="light"] .signature-pad-container label,
     transform: translateY(-50%) !important;
     width: 1px !important;
     height: 30px !important;
-    background: var(--border-dark) !important;
+    background: #374151 !important; /* Dark mode fallback instead of var(--border-dark) */
 }
 
 .quote-view-page .summary-label,
 .summary-card .summary-label {
     font-size: 0.8rem !important;
-    color: var(--text-gray) !important;
+    color: #9ca3af !important; /* Dark mode fallback instead of var(--text-gray) */
     font-weight: 500 !important;
     text-align: center !important;
     white-space: nowrap !important;
@@ -517,7 +517,7 @@ html[data-theme="light"] .signature-pad-container label,
 .quote-view-page .summary-value,
 .summary-card .summary-value {
     font-weight: 600 !important;
-    color: var(--text-white) !important;
+    color: #ffffff !important; /* Dark mode fallback instead of var(--text-white) */
     font-size: 0.9rem !important;
     font-family: 'Poppins', monospace !important;
     text-align: center !important;

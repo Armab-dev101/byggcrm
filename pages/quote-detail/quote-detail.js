@@ -2194,6 +2194,9 @@ class QuoteDetailPage {
             // Update UI
             this.updatePageTitle();
             
+            // Update editing controls and action buttons to ensure event listeners are maintained
+            this.updateEditingControls();
+            
             // Show success message only if not in silent mode
             if (!silent) {
                 const message = sendToClient ? 'Quote saved and sent successfully!' : 'Quote saved as draft!';

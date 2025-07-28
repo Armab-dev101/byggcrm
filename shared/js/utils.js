@@ -357,6 +357,11 @@ const Utils = {
         },
         
         init() {
+            // Check if light mode is forced (for customer-facing pages)
+            if (window.forceLightMode) {
+                document.documentElement.setAttribute('data-theme', 'light');
+                return;
+            }
             this.set(this.get());
         }
     }

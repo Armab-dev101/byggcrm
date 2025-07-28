@@ -314,25 +314,73 @@ class QuotesPage {
                 return;
             }
             
-            // Create a copy of the quote
+            console.log('🔧 Duplicating quote:', originalQuote.title, 'Status:', originalQuote.status);
+            
+            // Create a clean copy with only the fields we want to duplicate
+            // Exclude auto-generated, tracking, and status-specific fields
             const quoteCopy = {
-                ...originalQuote,
+                // Core quote data
                 title: `${originalQuote.title} (Copy)`,
+                client: originalQuote.client,
+                company: originalQuote.company,
+                created_by: originalQuote.created_by,
+                
+                // Quote content
+                project_description: originalQuote.project_description,
+                terms_conditions: originalQuote.terms_conditions,
+                line_items: originalQuote.line_items,
+                
+                // Financial data
+                currency: originalQuote.currency,
+                vat_amount: originalQuote.vat_amount,
+                total_ex_vat: originalQuote.total_ex_vat,
+                total_inc_vat: originalQuote.total_inc_vat,
+                
+                // Dates (new dates for the copy)
+                quote_date: new Date().toISOString().split('T')[0],
+                expiry_date: originalQuote.expiry_date, // Keep same expiry period
+                
+                // Reset to draft state - clean slate
                 status: 'draft',
-                created: new Date().toISOString(),
-                updated: new Date().toISOString()
+                archived: false,
+                
+                // Reset all tracking and email fields
+                email_sent: false,
+                email_sent_at: null,
+                email_opened: false,
+                email_opened_at: null,
+                viewed_at: null,
+                tracking_token: null,
+                last_tracking_token: null,
+                user_agent: null
+                
+                // Note: Explicitly NOT copying:
+                // - id (will be auto-generated)
+                // - quote_number (will be auto-generated)
+                // - attachments (empty for new quote)
+                // - created/updated (auto-set by PocketBase)
+                // - expand (relation data, not needed for creation)
             };
             
-            // Remove the id so it creates a new record
-            delete quoteCopy.id;
+            console.log('🔧 Creating quote copy with data:', {
+                title: quoteCopy.title,
+                status: quoteCopy.status,
+                client: quoteCopy.client,
+                excludedFields: ['id', 'quote_number', 'attachments', 'expand']
+            });
             
             await window.apiClient.createRecord('quotes', quoteCopy);
-            Utils.showNotification('Quote duplicated successfully', 'success');
+            Utils.showNotification(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
             this.loadQuotes();
             
         } catch (error) {
-            console.error('Failed to duplicate quote:', error);
-            Utils.showNotification('Failed to duplicate quote', 'error');
+            console.error('❌ Failed to duplicate quote:', error);
+            console.error('❌ Error details:', {
+                message: error.message,
+                originalQuote: originalQuote?.title,
+                originalStatus: originalQuote?.status
+            });
+            Utils.showNotification('Failed to duplicate quote: ' + error.message, 'error');
         }
     }
     

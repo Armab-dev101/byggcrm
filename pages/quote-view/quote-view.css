@@ -7,10 +7,78 @@
    ======================================== */
 
 /* 
-Note: JavaScript forces data-theme="light" always,
-so variables.css [data-theme="light"] selectors will handle all styling.
-This ensures identical appearance to quote-preview.html in light mode.
+Note: JavaScript forces data-theme="light" always.
+However, we need to override some variables.css light mode values 
+that are designed for internal users, not customer-facing pages.
 */
+
+/* Override variables.css light mode values for customer view */
+.quote-view-layout {
+    /* Background colors - light and clean */
+    --main-bg: #fafafa;
+    --section-bg: #FFFFFF;
+    --table-bg: #FFFFFF;
+    --input-bg: #FFFFFF;
+    --gray-bg: #F8F9FA;
+    
+    /* Text colors - proper contrast */
+    --text-primary: #1A1A1A;      /* Dark text for main content */
+    --text-gray: #6B7280;         /* Gray text for secondary content */
+    --text-white: #FFFFFF;        /* White text for buttons/badges */
+    
+    /* Borders - subtle and clean */
+    --border-dark: #E5E7EB;
+    --border-light: #F3F4F6;
+    --card-border: #E5E7EB;
+    
+    /* Interactive elements */
+    --table-hover-bg: #F9FAFB;
+}
+
+/* Force proper text colors for customer view */
+.quote-view-layout .quote-document {
+    background: var(--section-bg);
+    color: var(--text-primary);
+}
+
+.quote-view-layout h1,
+.quote-view-layout h2,
+.quote-view-layout h3,
+.quote-view-layout .heading-page,
+.quote-view-layout .heading-section {
+    color: var(--text-primary);
+}
+
+.quote-view-layout p,
+.quote-view-layout span:not(.summary-value),
+.quote-view-layout div:not(.summary-item),
+.quote-view-layout label {
+    color: var(--text-primary);
+}
+
+/* Summary card styling for customer view */
+.quote-view-layout .summary-value {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.quote-view-layout .summary-label {
+    color: var(--text-gray);
+}
+
+/* Button styling for customer view */
+.quote-view-layout .btn-primary,
+.quote-view-layout .accept-button {
+    background: var(--dark-purple);
+    color: var(--text-white);
+    border-color: var(--dark-purple);
+}
+
+.quote-view-layout .btn-light {
+    background: #F9FAFB;
+    color: var(--text-primary);
+    border: 1px solid var(--border-dark);
+}
 
 /* ========================================
    QUOTE VIEW SPECIFIC STYLING

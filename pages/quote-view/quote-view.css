@@ -66,18 +66,26 @@ that are designed for internal users, not customer-facing pages.
     color: var(--text-gray);
 }
 
-/* Button styling for customer view */
+/* Button styling for customer view - matching the image exactly */
+.quote-view-layout .accept-button,
+.quote-view-layout .btn-success {
+    background: #22C55E;  /* Green like in image */
+    color: #FFFFFF;
+    border-color: #22C55E;
+}
+
 .quote-view-layout .btn-primary,
-.quote-view-layout .accept-button {
-    background: var(--dark-purple);
-    color: var(--text-white);
+.quote-view-layout button[onclick="window.print()"] {
+    background: var(--dark-purple);  /* Purple/pink like in image */
+    color: #FFFFFF;
     border-color: var(--dark-purple);
 }
 
-.quote-view-layout .btn-light {
-    background: #F9FAFB;
-    color: var(--text-primary);
-    border: 1px solid var(--border-dark);
+.quote-view-layout .btn-light,
+.quote-view-layout #clear-signature {
+    background: #F3F4F6;  /* Light gray like in image */
+    color: #374151;
+    border: 1px solid #D1D5DB;
 }
 
 /* ========================================
@@ -598,25 +606,23 @@ html[data-theme="light"] .signature-pad-container label {
     text-align: center;
 }
 
-.quote-view-page .summary-item.total,
-.summary-card .summary-item.total {
-    background: rgba(30, 58, 138, 0.1);
+/* Customer view: Blue total summary like in the image */
+.quote-view-layout .summary-item.total {
+    background: #3B82F6;  /* Solid blue background like in image */
     border-radius: 6px;
     margin: -4px 0;
     border-left: none;
     padding-left: 8px;
 }
 
-.quote-view-page .summary-item.total .summary-label,
-.summary-card .summary-item.total .summary-label {
-    color: var(--status-quote-sent-bg);
+.quote-view-layout .summary-item.total .summary-label {
+    color: #FFFFFF;  /* White text on blue background */
     font-weight: 600;
     font-size: 0.85rem;
 }
 
-.quote-view-page .summary-item.total .summary-value,
-.summary-card .summary-item.total .summary-value {
-    color: var(--status-quote-sent-bg);
+.quote-view-layout .summary-item.total .summary-value {
+    color: #FFFFFF;  /* White text on blue background */
     font-weight: 700;
     font-size: 1rem;
 }

@@ -2,14 +2,6 @@
 /* Import shared quote document styling */
 @import url('/shared/css/quote-document.css');
 
-/*
- * CLEAN CSS APPROACH:
- * - No !important rules - uses natural CSS cascade
- * - All colors from variables.css - standardized system
- * - Theme switching handled automatically via CSS variables
- * - Higher specificity via selectors instead of !important
- */
-
 /* ========================================
    QUOTE VIEW SPECIFIC STYLING
    (Customer facing - full width layout)
@@ -44,21 +36,21 @@
     gap: 16px;
     margin-top: 32px;
     padding: 24px 0;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border-light);
 }
 
 /* ========================================
    SIGNATURE FORM STYLING
    ======================================== */
 .signature-legal-text {
-    margin: 32px 0 !important;
+    margin: 32px 0;
     padding: 20px;
-    background: #f8f9fa;
-    border-radius: 8px;
-    border-left: 4px solid #198754;
+    background: var(--gray-bg);
+    border-radius: var(--border-radius);
+    border-left: 4px solid var(--status-active-bg);
     font-size: 0.95rem;
     line-height: 1.6;
-    color: #374151;
+    color: var(--text-gray);
 }
 
 .signature-form-fields {
@@ -80,7 +72,7 @@
 
 .form-field label {
     font-weight: 600;
-    color: #374151;
+    color: var(--text-gray);
     font-size: 0.9rem;
 }
 
@@ -91,25 +83,25 @@
 .signature-pad-container label {
     display: block;
     font-weight: 600;
-    color: #374151;
+    color: var(--text-gray);
     margin-bottom: 12px;
     font-size: 0.9rem;
 }
 
 .signature-pad-wrapper {
-    border: 2px solid #e5e7eb;
+    border: 2px solid var(--border-light);
     border-radius: 12px;
     padding: 16px;
-    background: #ffffff;
+    background: var(--input-bg);
     position: relative;
 }
 
 .signature-pad {
-    width: 100% !important;
+    width: 100%;
     height: 250px;
-    border: 2px dashed #d1d5db;
+    border: 2px dashed var(--border-light);
     border-radius: 8px;
-    background: #f9fafb;
+    background: var(--gray-bg);
     cursor: crosshair;
     display: block;
     box-sizing: border-box;
@@ -131,7 +123,7 @@
     align-items: flex-start;
     gap: 12px;
     cursor: pointer;
-    color: #374151;
+    color: var(--text-gray);
     font-size: 0.9rem;
     line-height: 1.5;
     justify-content: center;
@@ -141,7 +133,7 @@
 .checkbox-container input[type="checkbox"] {
     width: 18px;
     height: 18px;
-    accent-color: #198754;
+    accent-color: var(--status-active-bg);
     margin-top: 2px;
 }
 
@@ -163,12 +155,12 @@
 .success-icon {
     font-size: 4rem;
     margin-bottom: 20px;
-    color: #198754;
+    color: var(--status-active-bg);
 }
 
 .signature-success-content h3,
 .already-signed-content h3 {
-    color: #111827;
+    color: var(--text-primary);
     font-size: 1.5rem;
     margin-bottom: 12px;
     font-weight: 700;
@@ -176,14 +168,14 @@
 
 .signature-success-content p,
 .already-signed-content p {
-    color: #6b7280;
+    color: var(--text-gray);
     margin-bottom: 24px;
     line-height: 1.6;
 }
 
 .signed-info {
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
+    background: var(--gray-bg);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     padding: 16px;
     margin: 24px 0;
@@ -192,7 +184,7 @@
 
 .signed-info p {
     margin: 4px 0;
-    color: #374151;
+    color: var(--text-gray);
     font-size: 0.9rem;
 }
 
@@ -207,35 +199,31 @@
 .signed-signature label {
     display: block;
     font-weight: 600;
-    color: #374151;
+    color: var(--text-gray);
     margin-bottom: 12px;
     font-size: 0.9rem;
 }
 
 .signature-display {
-    border: 2px solid #e5e7eb;
-    border-radius: 12px;
+    border: 2px solid var(--border-light);
+    border-radius: 8px;
     padding: 16px;
-    background: #ffffff;
+    background: var(--input-bg);
     text-align: center;
-    min-height: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .signature-display img {
     max-width: 100%;
-    max-height: 200px;
-    border-radius: 8px;
+    height: auto;
+    border-radius: 4px;
 }
 
 .success-actions,
-.signed-actions {
+.already-signed-actions {
     display: flex;
     justify-content: center;
     gap: 12px;
-    flex-wrap: wrap;
+    margin-top: 24px;
 }
 
 /* ========================================
@@ -245,43 +233,43 @@
     .quote-view-content {
         padding: 20px;
     }
-    
+
     .form-row {
         grid-template-columns: 1fr;
         gap: 16px;
     }
-    
+
     .signature-pad {
-        height: 180px;
+        height: 200px;
     }
-    
+
     .signature-success-content,
     .already-signed-content {
-        padding: 32px 20px;
+        padding: 24px 16px;
     }
-    
+
     .success-icon {
         font-size: 3rem;
     }
-    
+
     .success-actions,
-    .signed-actions {
-        flex-direction: column;
-        gap: 8px;
-    }
-    
-    .customer-actions {
+    .already-signed-actions {
         flex-direction: column;
         align-items: center;
     }
-    
+
+    .customer-actions {
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+
     .signature-display {
-        min-height: 80px;
         padding: 12px;
     }
-    
+
     .signature-display img {
-        max-height: 120px;
+        max-width: 90%;
     }
 }
 
@@ -289,95 +277,96 @@
     .quote-view-content {
         padding: 16px;
     }
-    
+
     .signature-pad {
-        height: 120px;
+        height: 180px;
     }
-    
+
     .signature-success-content h3,
     .already-signed-content h3 {
         font-size: 1.25rem;
     }
-    
+
     .success-icon {
         font-size: 2.5rem;
     }
-    
+
     .signature-display {
-        min-height: 60px;
         padding: 8px;
     }
-    
+
     .signature-display img {
-        max-height: 100px;
+        max-width: 85%;
     }
 }
 
 /* ========================================
-   THEME OVERRIDES FOR CUSTOMER VIEW
+   THEME OVERRIDES
    ======================================== */
-
-/* Force light theme styling for customer view */
 html[data-theme="light"] .quote-view-layout,
-.quote-view-layout {
-    background: #fafafa;
+html[data-theme="light"] .quote-view-content {
+    background: var(--main-bg);
 }
 
 html[data-theme="light"] .form-field label,
-.form-field label {
-    color: #374151;
+html[data-theme="light"] .signature-pad-container label,
+html[data-theme="light"] .signed-signature label {
+    color: var(--text-gray);
 }
 
 html[data-theme="light"] .checkbox-container,
-.checkbox-container {
-    color: #374151;
+html[data-theme="light"] .signature-legal-text,
+html[data-theme="light"] .signed-info p {
+    color: var(--text-gray);
 }
 
-html[data-theme="light"] .signature-pad-container label,
-.signature-pad-container label {
-    color: #374151;
+html[data-theme="light"] .signature-pad-container label {
+    color: var(--text-gray);
 }
 
-/* Ensure inputs work in both themes */
+/* ========================================
+   FORM INPUT STYLING
+   ======================================== */
 .quote-view-layout .input {
-    background: #ffffff;
-    border: 1px solid #d1d5db;
-    color: #111827;
+    background: var(--input-bg);
+    border: 1px solid var(--border-light);
+    color: var(--text-primary);
 }
 
 .quote-view-layout .input:focus {
-    border-color: #198754;
-    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.1);
+    border-color: var(--dark-purple);
+    box-shadow: 0 0 0 2px rgba(116, 28, 71, 0.1);
 }
 
-/* Print styles for customer view */
+/* ========================================
+   PRINT STYLES
+   ======================================== */
 @media print {
     .customer-actions,
-    #signature-form,
-    .signature-actions {
+    .signature-actions,
+    .already-signed-actions {
         display: none;
     }
-    
+
     .quote-view-content {
         padding: 0;
+        margin: 0;
     }
-    
-    /* Ensure signature is visible when printing */
+
     .signed-signature,
-    .signature-display,
-    .signed-info {
-        display: block !important;
+    .signature-display {
+        page-break-inside: avoid;
     }
-    
+
     .signature-display img {
-        max-height: 150px;
+        max-width: 100%;
+        height: auto;
     }
 }
 
 /* ========================================
-   ATTACHMENTS QUOTE VIEW
+   ATTACHMENTS QUOTE LIST
    ======================================== */
-
 .attachments-quote-list {
     display: flex;
     flex-direction: column;
@@ -393,7 +382,7 @@ html[data-theme="light"] .signature-pad-container label,
     border: 1px solid var(--border-light);
     border-radius: var(--border-radius);
     text-decoration: none;
-    color: var(--text-primary) !important;
+    color: var(--text-primary);
     transition: all 0.2s ease;
 }
 
@@ -410,7 +399,7 @@ html[data-theme="light"] .signature-pad-container label,
     justify-content: center;
     width: 32px;
     height: 32px;
-    background: var(--primary);
+    background: var(--dark-purple);
     color: white;
     border-radius: 6px;
     font-size: 14px;
@@ -422,13 +411,13 @@ html[data-theme="light"] .signature-pad-container label,
 
 .attachment-quote-name {
     font-weight: 500;
-    color: var(--text-primary) !important;
+    color: var(--text-primary);
     margin-bottom: 2px;
 }
 
 .attachment-quote-size {
     font-size: 0.875rem;
-    color: var(--text-gray) !important;
+    color: var(--text-gray);
 }
 
 .attachment-quote-download {
@@ -437,20 +426,20 @@ html[data-theme="light"] .signature-pad-container label,
     justify-content: center;
     width: 32px;
     height: 32px;
-    color: var(--text-gray) !important;
+    color: var(--text-gray);
     font-size: 14px;
     transition: color 0.2s ease;
 }
 
 .attachment-quote-item:hover .attachment-quote-download {
-    color: var(--dark-purple) !important;
+    color: var(--dark-purple);
 }
 
 /* Print styles for attachments */
 @media print {
     .attachment-quote-item {
-        border: 1px solid #ddd;
-        background: #f9f9f9;
+        border: 1px solid var(--border-light);
+        background: var(--gray-bg);
         page-break-inside: avoid;
     }
     
@@ -463,12 +452,13 @@ html[data-theme="light"] .signature-pad-container label,
    LINE ITEMS SUMMARY - HORIZONTAL DESIGN
    ======================================== */
 
-/* Line Items Summary - Horizontal Right-Aligned - Clean CSS cascade */
-.quote-view-layout .quote-document .line-items-summary-row {
+/* Line Items Summary - Horizontal Right-Aligned - Override shared styles */
+.quote-view-page .line-items-summary-row,
+.line-items-summary-row {
     display: flex;
     justify-content: flex-end;
-    margin-top: var(--spacing-md);
-    margin-bottom: var(--spacing-sm);
+    margin-top: 16px;
+    margin-bottom: 8px;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -477,28 +467,31 @@ html[data-theme="light"] .signature-pad-container label,
     align-items: flex-start;
 }
 
-.quote-view-layout .quote-document .summary-card {
+.quote-view-page .summary-card,
+.summary-card {
     background: var(--section-bg);
     border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: 8px;
+    padding: 12px 16px;
     display: flex;
-    gap: var(--spacing-lg);
+    gap: 20px;
     align-items: center;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-item {
+.quote-view-page .summary-item,
+.summary-card .summary-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-sm) var(--spacing-sm);
+    gap: 4px;
+    padding: 8px 12px;
     border: none;
     min-width: 90px;
     position: relative;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-item:not(:last-child)::after {
+.quote-view-page .summary-item:not(:last-child)::after,
+.summary-card .summary-item:not(:last-child)::after {
     content: '';
     position: absolute;
     right: -10px;
@@ -509,99 +502,138 @@ html[data-theme="light"] .signature-pad-container label,
     background: var(--border-dark);
 }
 
-.quote-view-layout .quote-document .summary-card .summary-label {
-    font-size: var(--font-size-sm);
+.quote-view-page .summary-label,
+.summary-card .summary-label {
+    font-size: 0.8rem;
     color: var(--text-gray);
     font-weight: 500;
     text-align: center;
     white-space: nowrap;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-value {
+.quote-view-page .summary-value,
+.summary-card .summary-value {
     font-weight: 600;
-    color: var(--text-primary);
-    font-size: var(--font-size-base);
+    color: var(--text-white);
+    font-size: 0.9rem;
     font-family: 'Poppins', monospace;
     text-align: center;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-item.total {
+.quote-view-page .summary-item.total,
+.summary-card .summary-item.total {
     background: rgba(30, 58, 138, 0.1);
-    border-radius: var(--border-radius-sm);
+    border-radius: 6px;
     margin: -4px 0;
     border-left: none;
-    padding-left: var(--spacing-sm);
+    padding-left: 8px;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-item.total .summary-label {
-    color: #1e3a8a;
+.quote-view-page .summary-item.total .summary-label,
+.summary-card .summary-item.total .summary-label {
+    color: var(--status-quote-sent-bg);
     font-weight: 600;
-    font-size: var(--font-size-sm);
+    font-size: 0.85rem;
 }
 
-.quote-view-layout .quote-document .summary-card .summary-item.total .summary-value {
-    color: #1e3a8a;
+.quote-view-page .summary-item.total .summary-value,
+.summary-card .summary-item.total .summary-value {
+    color: var(--status-quote-sent-bg);
     font-weight: 700;
-    font-size: var(--font-size-lg);
+    font-size: 1rem;
 }
 
-/* Light mode switching is handled automatically by variables.css */
-/* No overrides needed - variables.css switches theme automatically */
+/* Light theme overrides */
+[data-theme="light"] .quote-view-page .summary-card,
+[data-theme="light"] .summary-card {
+    background: var(--section-bg);
+    border: 1px solid var(--border-dark);
+}
 
-/* Mobile responsiveness for summary */
+[data-theme="light"] .quote-view-page .summary-item:not(:last-child)::after,
+[data-theme="light"] .summary-card .summary-item:not(:last-child)::after {
+    background: var(--border-dark);
+}
+
+[data-theme="light"] .quote-view-page .summary-label,
+[data-theme="light"] .summary-card .summary-label {
+    color: var(--text-gray);
+}
+
+[data-theme="light"] .quote-view-page .summary-value,
+[data-theme="light"] .summary-card .summary-value {
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .quote-view-page .summary-item.total,
+[data-theme="light"] .summary-card .summary-item.total {
+    background: var(--status-quote-sent-bg);
+}
+
+[data-theme="light"] .quote-view-page .summary-item.total .summary-label,
+[data-theme="light"] .summary-card .summary-item.total .summary-label {
+    color: var(--status-quote-sent-text);
+}
+
+[data-theme="light"] .quote-view-page .summary-item.total .summary-value,
+[data-theme="light"] .summary-card .summary-item.total .summary-value {
+    color: var(--status-quote-sent-text);
+}
+
+/* ========================================
+   RESPONSIVE SUMMARY
+   ======================================== */
 @media (max-width: 768px) {
     .line-items-summary-row {
         justify-content: center;
     }
-    
+
     .summary-card {
-        width: 100%;
         flex-direction: column;
         gap: 12px;
         padding: 16px;
+        text-align: center;
     }
-    
+
     .summary-item {
         flex-direction: row;
         justify-content: space-between;
+        width: 100%;
         min-width: auto;
         padding: 8px 0;
-        border-bottom: 1px solid var(--border-dark);
     }
-    
+
     .summary-item:last-child {
-        border-bottom: none;
-        border-top: 2px solid var(--border-dark);
-        margin-top: 8px;
+        border-top: 1px solid var(--border-dark);
         padding-top: 12px;
+        margin-top: 8px;
     }
-    
+
     .summary-item.total {
         background: transparent;
-        border-radius: 0;
+        border-top: 2px solid var(--status-quote-sent-bg);
+        padding-top: 12px;
         margin-top: 8px;
-        padding: 12px 0 8px 0;
     }
-    
+
     .summary-item:not(:last-child)::after {
         display: none;
     }
-    
+
     .summary-label {
-        text-align: left;
+        font-size: 0.9rem;
     }
-    
+
     .summary-value {
-        text-align: right;
+        font-size: 1rem;
     }
-    
-    /* Light mode mobile overrides */
+
     [data-theme="light"] .summary-item {
-        border-bottom: 1px solid #e5e7eb;
+        border-color: var(--border-dark);
     }
-    
+
     .quote-view-layout [data-theme="light"] .summary-item:last-child,
-    [data-theme="light"] .summary-item:last-child {
-        border-top: 2px solid #e5e7eb;
+    [data-theme="light"] .summary-item.total {
+        border-color: var(--status-quote-sent-bg);
     }
 }

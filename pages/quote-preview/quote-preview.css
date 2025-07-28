@@ -2,14 +2,6 @@
 /* Import shared quote document styling */
 @import url('/shared/css/quote-document.css');
 
-/*
- * CLEAN CSS APPROACH:
- * - No !important rules - uses natural CSS cascade
- * - All colors from variables.css - standardized system
- * - Theme switching handled automatically via CSS variables
- * - Higher specificity via selectors instead of !important
- */
-
 /* ========================================
    PREVIEW PAGE SPECIFIC STYLING
    (Internal users with sidebar)
@@ -39,7 +31,7 @@
     gap: 16px;
     margin-top: 32px;
     padding: 24px 0;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border-light);
 }
 
 /* Print-specific styles */
@@ -112,67 +104,88 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px;
+    padding: 12px 16px;
     background: var(--section-bg);
     border: 1px solid var(--border-light);
     border-radius: var(--border-radius);
-    transition: background-color 0.2s ease;
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 0.2s ease;
 }
 
 .attachment-preview-item:hover {
-    background: var(--section-bg-light);
+    background: var(--table-hover-bg);
+    border-color: var(--dark-purple);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.attachment-icon {
-    width: 32px;
-    height: 32px;
-    background: var(--primary-blue);
-    border-radius: var(--border-radius);
+.attachment-preview-icon {
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: var(--dark-purple);
     color: white;
+    border-radius: 6px;
     font-size: 14px;
-    flex-shrink: 0;
 }
 
-.attachment-info {
+.attachment-preview-details {
     flex: 1;
-    min-width: 0;
 }
 
-.attachment-name {
+.attachment-preview-name {
     font-weight: 500;
     color: var(--text-primary);
     margin-bottom: 2px;
-    word-break: break-word;
 }
 
-.attachment-size {
-    font-size: 0.85rem;
+.attachment-preview-size {
+    font-size: 0.875rem;
     color: var(--text-gray);
 }
 
-.attachment-actions {
+.attachment-preview-download {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    color: var(--text-gray);
+    font-size: 14px;
+    transition: color 0.2s ease;
 }
 
-.attachment-actions .btn {
-    padding: 6px 12px;
-    font-size: 0.85rem;
+.attachment-preview-item:hover .attachment-preview-download {
+    color: var(--dark-purple);
+}
+
+/* Print styles for attachments */
+@media print {
+    .attachment-preview-item {
+        border: 1px solid var(--border-light);
+        background: var(--gray-bg);
+        page-break-inside: avoid;
+    }
+    
+    .attachment-preview-download {
+        display: none;
+    }
 }
 
 /* ========================================
-   LINE ITEMS SUMMARY - CLEAN CSS
+   LINE ITEMS SUMMARY - HORIZONTAL DESIGN
    ======================================== */
 
-/* Line Items Summary - Horizontal Right-Aligned - Clean CSS cascade */
-.app-layout .main-content .quote-document .line-items-summary-row {
+/* Line Items Summary - Horizontal Right-Aligned - Override shared styles */
+.quote-preview-page .line-items-summary-row,
+.line-items-summary-row {
     display: flex;
     justify-content: flex-end;
-    margin-top: var(--spacing-md);
-    margin-bottom: var(--spacing-sm);
+    margin-top: 16px;
+    margin-bottom: 8px;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -181,28 +194,31 @@
     align-items: flex-start;
 }
 
-.app-layout .main-content .quote-document .summary-card {
+.quote-preview-page .summary-card,
+.summary-card {
     background: var(--section-bg);
     border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius);
-    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: 8px;
+    padding: 12px 16px;
     display: flex;
-    gap: var(--spacing-lg);
+    gap: 20px;
     align-items: center;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-item {
+.quote-preview-page .summary-item,
+.summary-card .summary-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--spacing-xs);
-    padding: var(--spacing-sm) var(--spacing-sm);
+    gap: 4px;
+    padding: 8px 12px;
     border: none;
     min-width: 90px;
     position: relative;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-item:not(:last-child)::after {
+.quote-preview-page .summary-item:not(:last-child)::after,
+.summary-card .summary-item:not(:last-child)::after {
     content: '';
     position: absolute;
     right: -10px;
@@ -213,78 +229,138 @@
     background: var(--border-dark);
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-label {
-    font-size: var(--font-size-sm);
+.quote-preview-page .summary-label,
+.summary-card .summary-label {
+    font-size: 0.8rem;
     color: var(--text-gray);
     font-weight: 500;
     text-align: center;
     white-space: nowrap;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-value {
+.quote-preview-page .summary-value,
+.summary-card .summary-value {
     font-weight: 600;
-    color: var(--text-primary);
-    font-size: var(--font-size-base);
+    color: var(--text-white);
+    font-size: 0.9rem;
     font-family: 'Poppins', monospace;
     text-align: center;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-item.total {
+.quote-preview-page .summary-item.total,
+.summary-card .summary-item.total {
     background: rgba(30, 58, 138, 0.1);
-    border-radius: var(--border-radius-sm);
+    border-radius: 6px;
     margin: -4px 0;
     border-left: none;
-    padding-left: var(--spacing-sm);
+    padding-left: 8px;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-item.total .summary-label {
-    color: #1e3a8a;
+.quote-preview-page .summary-item.total .summary-label,
+.summary-card .summary-item.total .summary-label {
+    color: var(--status-quote-sent-bg);
     font-weight: 600;
-    font-size: var(--font-size-sm);
+    font-size: 0.85rem;
 }
 
-.app-layout .main-content .quote-document .summary-card .summary-item.total .summary-value {
-    color: #1e3a8a;
+.quote-preview-page .summary-item.total .summary-value,
+.summary-card .summary-item.total .summary-value {
+    color: var(--status-quote-sent-bg);
     font-weight: 700;
-    font-size: var(--font-size-lg);
+    font-size: 1rem;
 }
 
-/* Light mode switching is handled automatically by variables.css */
-/* No overrides needed - variables.css switches theme automatically */
+/* Light theme overrides */
+[data-theme="light"] .quote-preview-page .summary-card,
+[data-theme="light"] .summary-card {
+    background: var(--section-bg);
+    border: 1px solid var(--border-dark);
+}
 
-/* Mobile responsiveness for summary */
+[data-theme="light"] .quote-preview-page .summary-item:not(:last-child)::after,
+[data-theme="light"] .summary-card .summary-item:not(:last-child)::after {
+    background: var(--border-dark);
+}
+
+[data-theme="light"] .quote-preview-page .summary-label,
+[data-theme="light"] .summary-card .summary-label {
+    color: var(--text-gray);
+}
+
+[data-theme="light"] .quote-preview-page .summary-value,
+[data-theme="light"] .summary-card .summary-value {
+    color: var(--text-primary);
+}
+
+[data-theme="light"] .quote-preview-page .summary-item.total,
+[data-theme="light"] .summary-card .summary-item.total {
+    background: var(--status-quote-sent-bg);
+}
+
+[data-theme="light"] .quote-preview-page .summary-item.total .summary-label,
+[data-theme="light"] .summary-card .summary-item.total .summary-label {
+    color: var(--status-quote-sent-text);
+}
+
+[data-theme="light"] .quote-preview-page .summary-item.total .summary-value,
+[data-theme="light"] .summary-card .summary-item.total .summary-value {
+    color: var(--status-quote-sent-text);
+}
+
+/* ========================================
+   RESPONSIVE SUMMARY
+   ======================================== */
 @media (max-width: 768px) {
     .line-items-summary-row {
         justify-content: center;
     }
-    
+
     .summary-card {
-        width: 100%;
         flex-direction: column;
         gap: 12px;
         padding: 16px;
+        text-align: center;
     }
-    
+
     .summary-item {
         flex-direction: row;
         justify-content: space-between;
+        width: 100%;
         min-width: auto;
         padding: 8px 0;
-        border-bottom: 1px solid var(--border-dark);
     }
-    
+
     .summary-item:last-child {
-        border-bottom: none;
-        border-top: 2px solid var(--border-dark);
-        margin-top: 8px;
+        border-top: 1px solid var(--border-dark);
         padding-top: 12px;
+        margin-top: 8px;
     }
-    
-    .summary-item::after {
+
+    .summary-item.total {
+        background: transparent;
+        border-top: 2px solid var(--status-quote-sent-bg);
+        padding-top: 12px;
+        margin-top: 8px;
+    }
+
+    .summary-item:not(:last-child)::after {
         display: none;
     }
-    
-    .summary-label, .summary-value {
+
+    .summary-label {
         font-size: 0.9rem;
+    }
+
+    .summary-value {
+        font-size: 1rem;
+    }
+
+    [data-theme="light"] .summary-item {
+        border-color: var(--border-dark);
+    }
+
+    .quote-preview-layout [data-theme="light"] .summary-item:last-child,
+    [data-theme="light"] .summary-item.total {
+        border-color: var(--status-quote-sent-bg);
     }
 }

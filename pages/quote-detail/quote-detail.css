@@ -936,86 +936,86 @@
 }
 
 .btn-delete {
-    background: none !important;
-    border: none !important;
-    color: #dc3545 !important;
-    cursor: pointer !important;
-    padding: 6px 8px !important;
-    border-radius: 4px !important;
-    transition: background-color 0.2s ease !important;
-    font-size: 0.9rem !important;
-    min-width: 32px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+    background: none;
+    border: none;
+    color: #dc3545;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+    font-size: 0.9rem;
+    min-width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .btn-delete:hover {
-    background-color: rgba(220, 53, 69, 0.1) !important;
+    background-color: rgba(220, 53, 69, 0.1);
 }
 
 /* Override for delete buttons in actions column - use btn-action styling */
 .line-items-col-actions .btn-delete {
-    width: 28px !important;
-    height: 28px !important;
-    padding: 4px !important;
-    margin: 0 !important;
-    font-size: 0.75rem !important;
-    min-width: auto !important;
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+    margin: 0;
+    font-size: 0.75rem;
+    min-width: auto;
 }
 
 /* Action buttons in actions column */
 .line-items-col-actions .btn-action {
-    width: 28px !important;
-    height: 28px !important;
-    padding: 4px !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 4px !important;
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
-    font-size: 0.75rem !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    background: transparent !important;
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+    margin: 0;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
 }
 
 /* Move up button */
 .line-items-col-actions .btn-move-up {
-    color: var(--light-purple) !important;
+    color: var(--light-purple);
 }
 
 .line-items-col-actions .btn-move-up:hover:not(:disabled) {
-    background: var(--light-purple) !important;
-    color: var(--text-white) !important;
+    background: var(--light-purple);
+    color: var(--text-white);
 }
 
 /* Move down button */
 .line-items-col-actions .btn-move-down {
-    color: var(--light-purple) !important;
+    color: var(--light-purple);
 }
 
 .line-items-col-actions .btn-move-down:hover:not(:disabled) {
-    background: var(--light-purple) !important;
-    color: var(--text-white) !important;
+    background: var(--light-purple);
+    color: var(--text-white);
 }
 
 /* Delete button */
 .line-items-col-actions .btn-delete {
-    color: #dc3545 !important;
+    color: #dc3545;
 }
 
 .line-items-col-actions .btn-delete:hover {
-    background: #dc3545 !important;
-    color: var(--text-white) !important;
+    background: #dc3545;
+    color: var(--text-white);
 }
 
 /* Disabled state for action buttons */
 .line-items-col-actions .btn-action:disabled {
-    opacity: 0.3 !important;
-    cursor: not-allowed !important;
-    background: transparent !important;
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: transparent;
 }
 
 /* ========================================
@@ -1078,9 +1078,9 @@
     
     /* Make action buttons smaller on mobile */
     .line-items-col-actions .btn-action {
-        width: 24px !important;
-        height: 24px !important;
-        font-size: 0.7rem !important;
+        width: 24px;
+        height: 24px;
+        font-size: 0.7rem;
     }
     
     .inline-edit-grid {
@@ -1107,9 +1107,9 @@
     
     /* Make action buttons even smaller on very small screens */
     .line-items-col-actions .btn-action {
-        width: 20px !important;
-        height: 20px !important;
-        font-size: 0.65rem !important;
+        width: 20px;
+        height: 20px;
+        font-size: 0.65rem;
     }
     
     .line-items-col-actions {
@@ -1348,8 +1348,8 @@
 
 .description-label {
     margin-top: 8px;
-    font-size: 0.75rem !important;
-    color: var(--text-gray) !important;
+    font-size: 0.75rem;
+    color: var(--text-gray);
 }
 
 .edit-description {
@@ -1433,8 +1433,8 @@
     width: 28px;
     height: 28px;
     border: none;
-    background: transparent !important;
-    color: #A64D79 !important;
+    background: transparent;
+    color: var(--light-purple);
     border-radius: 4px;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1442,8 +1442,8 @@
 }
 
 .line-action-btn:hover {
-    background: #A64D79 !important;
-    color: #fff !important;
+    background: var(--light-purple);
+    color: var(--text-white);
 }
 
 .line-action-btn:disabled {
@@ -1452,33 +1452,33 @@
 }
 
 .line-action-btn.delete-btn {
-    color: #dc2626 !important;
+    color: #dc2626;
 }
 
 .line-action-btn.delete-btn:hover {
-    background: #dc2626 !important;
-    color: #fff !important;
+    background: #dc2626;
+    color: var(--text-white);
 }
 
 /* Light mode overrides for action buttons - simplified selectors */
 [data-theme="light"] .line-action-btn:not(.delete-btn) {
-    color: #741C47 !important;
-    background: transparent !important;
+    color: var(--dark-purple);
+    background: transparent;
 }
 
 [data-theme="light"] .line-action-btn:not(.delete-btn):hover {
-    background: #741C47 !important;
-    color: #fff !important;
+    background: var(--dark-purple);
+    color: var(--text-white);
 }
 
 [data-theme="light"] .line-action-btn.delete-btn {
-    color: #d32f2f !important;
-    background: transparent !important;
+    color: #d32f2f;
+    background: transparent;
 }
 
 [data-theme="light"] .line-action-btn.delete-btn:hover {
-    background: #d32f2f !important;
-    color: #fff !important;
+    background: #d32f2f;
+    color: var(--text-white);
 }
 
 /* Inline editing styles */
@@ -1538,129 +1538,129 @@
 /* Line Items Summary - Horizontal Right-Aligned - Override shared styles */
 .quote-detail-page .line-items-summary-row,
 .line-items-summary-row {
-    display: flex !important;
-    justify-content: flex-end !important;
-    margin-top: 16px !important;
-    margin-bottom: 8px !important;
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    align-items: flex-start !important;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 0;
+    align-items: flex-start;
 }
 
 .quote-detail-page .summary-card,
 .summary-card {
-    background: var(--section-bg) !important;
-    border: 1px solid var(--border-dark) !important;
-    border-radius: 8px !important;
-    padding: 12px 16px !important;
-    display: flex !important;
-    gap: 20px !important;
-    align-items: center !important;
+    background: var(--section-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
 }
 
 .quote-detail-page .summary-item,
 .summary-card .summary-item {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 4px !important;
-    padding: 8px 12px !important;
-    border: none !important;
-    min-width: 90px !important;
-    position: relative !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    border: none;
+    min-width: 90px;
+    position: relative;
 }
 
 .quote-detail-page .summary-item:not(:last-child)::after,
 .summary-card .summary-item:not(:last-child)::after {
-    content: '' !important;
-    position: absolute !important;
-    right: -10px !important;
-    top: 50% !important;
-    transform: translateY(-50%) !important;
-    width: 1px !important;
-    height: 30px !important;
-    background: var(--border-dark) !important;
+    content: '';
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 30px;
+    background: var(--border-dark);
 }
 
 .quote-detail-page .summary-label,
 .summary-card .summary-label {
-    font-size: 0.8rem !important;
-    color: var(--text-gray) !important;
-    font-weight: 500 !important;
-    text-align: center !important;
-    white-space: nowrap !important;
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
 }
 
 .quote-detail-page .summary-value,
 .summary-card .summary-value {
-    font-weight: 600 !important;
-    color: var(--text-white) !important;
-    font-size: 0.9rem !important;
-    font-family: 'Poppins', monospace !important;
-    text-align: center !important;
+    font-weight: 600;
+    color: var(--text-white);
+    font-size: 0.9rem;
+    font-family: 'Poppins', monospace;
+    text-align: center;
 }
 
 .quote-detail-page .summary-item.total,
 .summary-card .summary-item.total {
-    background: rgba(30, 58, 138, 0.1) !important;
-    border-radius: 6px !important;
-    margin: -4px 0 !important;
-    border-left: none !important;
-    padding-left: 8px !important;
+    background: rgba(30, 58, 138, 0.1);
+    border-radius: 6px;
+    margin: -4px 0;
+    border-left: none;
+    padding-left: 8px;
 }
 
 .quote-detail-page .summary-item.total .summary-label,
 .summary-card .summary-item.total .summary-label {
-    color: #1e3a8a !important;
-    font-weight: 600 !important;
-    font-size: 0.85rem !important;
+    color: var(--status-quote-sent-bg);
+    font-weight: 600;
+    font-size: 0.85rem;
 }
 
 .quote-detail-page .summary-item.total .summary-value,
 .summary-card .summary-item.total .summary-value {
-    color: #1e3a8a !important;
-    font-weight: 700 !important;
-    font-size: 1rem !important;
+    color: var(--status-quote-sent-bg);
+    font-weight: 700;
+    font-size: 1rem;
 }
 
 /* Light mode overrides for summary */
 [data-theme="light"] .quote-detail-page .summary-card,
 [data-theme="light"] .summary-card {
-    background: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
+    background: var(--section-bg);
+    border: 1px solid var(--border-dark);
 }
 
 [data-theme="light"] .quote-detail-page .summary-item:not(:last-child)::after,
 [data-theme="light"] .summary-card .summary-item:not(:last-child)::after {
-    background: #e5e7eb !important;
+    background: var(--border-dark);
 }
 
 [data-theme="light"] .quote-detail-page .summary-label,
 [data-theme="light"] .summary-card .summary-label {
-    color: #6b7280 !important;
+    color: var(--text-gray);
 }
 
 [data-theme="light"] .quote-detail-page .summary-value,
 [data-theme="light"] .summary-card .summary-value {
-    color: #111827 !important;
+    color: var(--text-primary);
 }
 
 [data-theme="light"] .quote-detail-page .summary-item.total,
 [data-theme="light"] .summary-card .summary-item.total {
-    background: #dbeafe !important;
+    background: var(--status-quote-sent-bg);
 }
 
 [data-theme="light"] .quote-detail-page .summary-item.total .summary-label,
 [data-theme="light"] .summary-card .summary-item.total .summary-label {
-    color: #1e40af !important;
+    color: var(--status-quote-sent-text);
 }
 
 [data-theme="light"] .quote-detail-page .summary-item.total .summary-value,
 [data-theme="light"] .summary-card .summary-item.total .summary-value {
-    color: #1e40af !important;
+    color: var(--status-quote-sent-text);
 }
 
 /* ========================================
@@ -2589,7 +2589,7 @@
     #edit-mode-actions,
     .menu-container,
     .back-navigation {
-        display: none !important;
+        display: none;
     }
     
     .company-header {
@@ -2872,13 +2872,13 @@
 }
 
 .totals-final {
-    background: linear-gradient(135deg, #198754 0%, #157347 100%) !important;
-    color: white !important;
+    background: linear-gradient(135deg, #198754 0%, #157347 100%);
+    color: white;
     font-weight: bold;
 }
 
 .totals-final td {
-    color: white !important;
+    color: white;
     font-weight: 700;
 }
 

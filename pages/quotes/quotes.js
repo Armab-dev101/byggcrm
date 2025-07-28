@@ -306,6 +306,34 @@ class QuotesPage {
         window.location.href = `/quote-detail/${id}/`;
     }
     
+    async generateQuoteNumber() {
+        try {
+            // Get the latest quote number (same logic as QuoteDetailPage)
+            const response = await window.apiClient.getRecords('quotes', {
+                sort: '-created',
+                perPage: 1
+            });
+            
+            let nextNumber = 1;
+            if (response.items && response.items.length > 0) {
+                const lastQuote = response.items[0];
+                const lastNumber = parseInt(lastQuote.quote_number?.replace(/\D/g, '')) || 0;
+                nextNumber = lastNumber + 1;
+            }
+            
+            const quoteNumber = `Q${String(nextNumber).padStart(4, '0')}`;
+            console.log('🔧 Generated quote number:', quoteNumber, 'from last number:', nextNumber - 1);
+            return quoteNumber;
+            
+        } catch (error) {
+            console.error('❌ Error generating quote number:', error);
+            // Fallback to timestamp-based number
+            const fallbackNumber = `Q${Date.now().toString().slice(-4)}`;
+            console.log('🔧 Using fallback quote number:', fallbackNumber);
+            return fallbackNumber;
+        }
+    }
+    
     async duplicateQuote(id) {
         let originalQuote = null; // Declare outside try block for catch access
         
@@ -319,9 +347,15 @@ class QuotesPage {
             console.log('🔧 Duplicating quote:', originalQuote.title, 'Status:', originalQuote.status);
             console.log('🔧 Original quote data:', originalQuote);
             
+            // Generate a new quote number for the duplicate
+            const newQuoteNumber = await this.generateQuoteNumber();
+            console.log('🔧 Generated new quote number:', newQuoteNumber);
+            
             // Create a clean copy with only the fields we want to duplicate
             // Include all required fields for PocketBase validation
             const quoteCopy = {
+                // Required unique fields
+                quote_number: newQuoteNumber,
                 // Core required data
                 title: `${originalQuote.title} (Copy)`,
                 client: originalQuote.client,

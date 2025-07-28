@@ -2369,64 +2369,47 @@ class QuoteDetailPage {
                 hasFile: !!att.file
             })));
             
-            // Get current quote data to preserve it
-            const currentQuote = await window.apiClient.getRecord('quotes', this.quoteId);
-            console.log('🔧 Current quote before attachment upload:', currentQuote);
-            
-            // Create FormData with existing quote data + new files ONLY
+            // Create minimal FormData with only the files - no other quote data
             const formData = new FormData();
             
-            // Add all current quote fields to preserve them
-            Object.keys(currentQuote).forEach(key => {
-                if (key !== 'attachments' && key !== 'id' && key !== 'collectionId' && key !== 'collectionName' && key !== 'created' && key !== 'updated' && key !== 'expand') {
-                    const value = currentQuote[key];
-                    if (value !== null && value !== undefined) {
-                        if (key === 'line_items' || typeof value === 'object') {
-                            console.log(`🔧 Adding JSON field ${key}:`, value);
-                            formData.append(key, JSON.stringify(value));
-                        } else {
-                            console.log(`🔧 Adding field ${key}:`, value);
-                            formData.append(key, value);
-                        }
-                    }
-                }
-            });
-            
-            // IMPORTANT: Do NOT add existing attachments as filenames
-            // PocketBase preserves existing files automatically when we only send new File objects
-            console.log('🔧 Skipping existing attachments - PocketBase will preserve them automatically');
-            
-            // Only add new attachment files (File objects)
+            // Only add new attachment files (File objects) - nothing else
             newAttachments.forEach((attachment, index) => {
                 if (attachment.file) {
-                    console.log(`🔧 Adding new file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
+                    console.log(`🔧 Adding file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
                     formData.append('attachments', attachment.file);
                 } else {
                     console.warn(`🔧 No file object for attachment ${index}:`, attachment);
                 }
             });
             
-            // Log FormData contents
-            console.log('🔧 FormData entries:');
+            // Log FormData contents (should only contain files)
+            console.log('🔧 Minimal FormData entries (files only):');
             for (let [key, value] of formData.entries()) {
                 console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name} (${value.size} bytes)` : value);
             }
             
-            console.log('🔧 About to call apiClient.updateRecord with FormData');
+            console.log('🔧 About to call apiClient.updateRecord with minimal FormData (files only)');
             const response = await window.apiClient.updateRecord('quotes', this.quoteId, formData);
             
-            console.log('🔧 New attachments uploaded successfully', response);
+            console.log('🔧 File upload response:', response);
+            console.log('🔧 Response attachments array:', response.attachments);
             
-            // Update local attachments to mark new ones as existing
-            // and update their URLs for immediate display
-            newAttachments.forEach(attachment => {
-                attachment.isExisting = true;
-                // Create URL for the uploaded file
-                attachment.url = window.apiClient.getFileUrl('quotes', this.quoteId, attachment.name);
-                console.log(`✅ Marked attachment as existing: ${attachment.name}, URL: ${attachment.url}`);
-            });
-            
-            this.renderAttachments(); // Re-render to show proper download links
+            // Check if attachments were actually saved
+            if (response.attachments && response.attachments.length > 0) {
+                console.log('✅ SUCCESS: Files were saved to PocketBase!', response.attachments);
+                
+                // Update local attachments to mark new ones as existing
+                newAttachments.forEach(attachment => {
+                    attachment.isExisting = true;
+                    attachment.url = window.apiClient.getFileUrl('quotes', this.quoteId, attachment.name);
+                    console.log(`✅ Marked attachment as existing: ${attachment.name}, URL: ${attachment.url}`);
+                });
+                
+                this.renderAttachments(); // Re-render to show proper download links
+            } else {
+                console.error('❌ FAILED: Files were not saved to PocketBase. Response attachments still empty.');
+                throw new Error('Files were uploaded but not saved in database');
+            }
             
         } catch (error) {
             console.error('❌ Error uploading new attachments:', error);

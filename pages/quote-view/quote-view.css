@@ -3,6 +3,107 @@
 @import url('/shared/css/quote-document.css');
 
 /* ========================================
+   FORCE LIGHT MODE FOR CUSTOMER VIEW
+   ======================================== */
+
+/* Override all variables to light mode for customer-facing view */
+.quote-view-layout {
+    --main-bg: #fafafa;
+    --main-bg-alt: #f5f5f5;
+    --section-bg: #FFFFFF;
+    --sidebar-bg: #D8DADC;
+    --table-bg: #FFFFFF;
+    --table-hover-bg: #F8F9FA;
+    --table-header-bg: #F8F9FA;
+    --input-bg: #FFFFFF;
+    --border-dark: #A8ACB0;
+    --border-light: #95999D;
+    --card-border: #E5E7EB;
+    --text-primary: #1A1A1A;
+    --text-white: #1A1A1A;
+    --text-gray: #1A1A1A;
+    --gray-bg: #F8F9FA;
+    --gray-light: #555555;
+}
+
+/* Force light backgrounds and text colors for all elements */
+.quote-view-layout,
+.quote-view-content,
+.quote-document,
+.document-section,
+.section-content {
+    background: #fafafa;
+    color: #1A1A1A;
+}
+
+.quote-view-layout .quote-document {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+}
+
+/* Force light mode for all text elements */
+.quote-view-layout h1,
+.quote-view-layout h2,
+.quote-view-layout h3,
+.quote-view-layout p,
+.quote-view-layout span,
+.quote-view-layout div,
+.quote-view-layout label {
+    color: #1A1A1A;
+}
+
+/* Force light mode for form elements */
+.quote-view-layout .input,
+.quote-view-layout input,
+.quote-view-layout textarea,
+.quote-view-layout select {
+    background: #FFFFFF;
+    border: 1px solid #95999D;
+    color: #1A1A1A;
+}
+
+/* Force light mode for line items */
+.quote-view-layout .line-items-table-container,
+.quote-view-layout .line-items-table-header,
+.quote-view-layout .line-items-row {
+    background: #FFFFFF;
+    border-color: #E5E7EB;
+    color: #1A1A1A;
+}
+
+/* Force light mode for signature section */
+.quote-view-layout .signature-pad-wrapper,
+.quote-view-layout .signature-display,
+.quote-view-layout .signed-info {
+    background: #FFFFFF;
+    border: 1px solid #95999D;
+    color: #1A1A1A;
+}
+
+.quote-view-layout .signature-legal-text {
+    background: #F8F9FA;
+    border-left-color: #22c55e;
+    color: #1A1A1A;
+}
+
+/* Force light mode for buttons and actions */
+.quote-view-layout .btn,
+.quote-view-layout button {
+    color: #1A1A1A;
+}
+
+.quote-view-layout .accept-button {
+    background: var(--dark-purple);
+    color: #FFFFFF;
+}
+
+/* Remove any theme-based styling that might override */
+.quote-view-layout [data-theme="light"],
+.quote-view-layout [data-theme="dark"] {
+    /* Reset any theme-based styling */
+}
+
+/* ========================================
    QUOTE VIEW SPECIFIC STYLING
    (Customer facing - full width layout)
    ======================================== */

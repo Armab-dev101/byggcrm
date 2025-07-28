@@ -2388,15 +2388,26 @@ class QuoteDetailPage {
                 console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name} (${value.size} bytes)` : value);
             }
             
-            console.log('🔧 About to call apiClient.updateRecord with minimal FormData (files only)');
-            const response = await window.apiClient.updateRecord('quotes', this.quoteId, formData);
+            console.log('🔧 About to call specialized file upload endpoint');
+            // Use specialized upload endpoint instead of regular updateRecord
+            const response = await fetch(`/api/collections/quotes/${this.quoteId}/upload`, {
+                method: 'PATCH',
+                body: formData
+            });
             
-            console.log('🔧 File upload response:', response);
-            console.log('🔧 Response attachments array:', response.attachments);
+            if (!response.ok) {
+                const error = await response.text();
+                throw new Error(`Upload failed: ${response.status} - ${error}`);
+            }
+            
+            const result = await response.json();
+            
+            console.log('🔧 File upload response:', result);
+            console.log('🔧 Response attachments array:', result.attachments);
             
             // Check if attachments were actually saved
-            if (response.attachments && response.attachments.length > 0) {
-                console.log('✅ SUCCESS: Files were saved to PocketBase!', response.attachments);
+            if (result.attachments && result.attachments.length > 0) {
+                console.log('✅ SUCCESS: Files were saved to PocketBase!', result.attachments);
                 
                 // Update local attachments to mark new ones as existing
                 newAttachments.forEach(attachment => {

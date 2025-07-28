@@ -9,6 +9,7 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 const fetch = require('node-fetch');
 const path = require('path');
+const multer = require('multer');
 require('dotenv').config();
 
 const app = express();
@@ -23,6 +24,15 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser()); // Add cookie parser middleware
+
+// Configure multer for file uploads (store in memory for forwarding to PocketBase)
+const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: 50 * 1024 * 1024, // 50MB limit
+        files: 10 // Maximum 10 files
+    }
+});
 
 // Session configuration - Production ready with session persistence fix
 app.use(session({
@@ -1631,6 +1641,7 @@ app.post('/api/collections/:collection', async (req, res) => {
     }
 });
 
+// Regular PATCH endpoint for JSON data
 app.patch('/api/collections/:collection/:id', async (req, res) => {
     try {
         const { collection, id } = req.params;
@@ -1649,6 +1660,76 @@ app.patch('/api/collections/:collection/:id', async (req, res) => {
     } catch (error) {
         console.error('Error updating record:', error);
         res.status(500).json({ error: 'Failed to update record' });
+    }
+});
+
+// Special PATCH endpoint for file uploads
+app.patch('/api/collections/:collection/:id/upload', upload.any(), async (req, res) => {
+    try {
+        const { collection, id } = req.params;
+        
+        console.log('🔧 Server: File upload endpoint hit');
+        console.log('🔧 Server: Files received:', req.files?.length || 0);
+        console.log('🔧 Server: Form fields:', Object.keys(req.body || {}));
+        
+        // Try to use user token first, fall back to admin token
+        const userToken = await getUserTokenFromRequest(req);
+        const token = userToken || await getAdminToken();
+        
+        if (!token) {
+            return res.status(500).json({ error: 'Authentication token not available' });
+        }
+        
+        // Create FormData to send to PocketBase
+        const FormData = require('form-data');
+        const formData = new FormData();
+        
+        // Add all form fields
+        if (req.body) {
+            Object.keys(req.body).forEach(key => {
+                formData.append(key, req.body[key]);
+                console.log(`🔧 Server: Added field ${key}: ${req.body[key]}`);
+            });
+        }
+        
+        // Add all files
+        if (req.files && req.files.length > 0) {
+            req.files.forEach((file, index) => {
+                formData.append('attachments', file.buffer, {
+                    filename: file.originalname,
+                    contentType: file.mimetype
+                });
+                console.log(`🔧 Server: Added file ${index}: ${file.originalname} (${file.size} bytes)`);
+            });
+        }
+        
+        console.log('🔧 Server: Sending FormData to PocketBase...');
+        
+        // Send to PocketBase
+        const response = await fetch(`${PB_URL}/api/collections/${collection}/records/${id}`, {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                ...formData.getHeaders()
+            },
+            body: formData
+        });
+        
+        if (!response.ok) {
+            const error = await response.text();
+            console.error('❌ PocketBase error:', response.status, error);
+            return res.status(response.status).json({ error: `PocketBase error: ${error}` });
+        }
+        
+        const result = await response.json();
+        console.log('✅ Server: File upload successful!');
+        console.log('🔧 Server: Response attachments:', result.attachments?.length || 0);
+        
+        res.json(result);
+        
+    } catch (error) {
+        console.error('❌ Server: Error in file upload:', error);
+        res.status(500).json({ error: 'Failed to upload files: ' + error.message });
     }
 });
 

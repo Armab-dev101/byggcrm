@@ -181,6 +181,20 @@
   transform: none !important;
 }
 
+/* Exception for success buttons that should stay green when disabled */
+.btn.btn-success:disabled {
+  background: #22c55e !important;
+  color: #ffffff !important;
+  opacity: 0.8;
+}
+
+/* Ensure disabled success buttons are green in light mode too */
+[data-theme="light"] .btn.btn-success:disabled {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  opacity: 0.8;
+}
+
 /* Icon Buttons */
 .btn-icon-small {
   background: transparent;

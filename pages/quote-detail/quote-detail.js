@@ -2112,6 +2112,13 @@ class QuoteDetailPage {
     // Quote operations
     async saveQuote(sendToClient = false, silent = false) {
         try {
+            console.log('🔧 saveQuote() started - Current attachments state:', this.attachments.map(att => ({
+                name: att.name,
+                isExisting: att.isExisting,
+                hasFile: !!att.file,
+                hasUrl: !!att.url
+            })));
+            
             // Check if editing is allowed (only draft quotes can be modified)
             const currentStatus = this.quote?.status || 'draft';
             if (currentStatus !== 'draft' && !silent) {
@@ -2157,10 +2164,14 @@ class QuoteDetailPage {
             let savedQuote;
             if (this.quoteId) {
                 // Update existing quote
+                console.log('🔧 Updating existing quote with data:', quoteData);
                 savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
+                console.log('🔧 Quote updated, returned data:', savedQuote);
             } else {
                 // Create new quote
+                console.log('🔧 Creating new quote with data:', quoteData);
                 savedQuote = await window.apiClient.createRecord('quotes', quoteData);
+                console.log('🔧 Quote created, returned data:', savedQuote);
                 this.quoteId = savedQuote.id;
                 this.quote = savedQuote;
                 
@@ -2172,6 +2183,9 @@ class QuoteDetailPage {
                 const deleteBtn = document.getElementById('delete-quote-btn');
                 if (deleteBtn) deleteBtn.style.display = 'block';
             }
+            
+            // Update local quote object with returned data
+            this.quote = savedQuote;
             
             // Save line items (only if we have line items and a quote ID)
             if (this.lineItems.length > 0 && this.quoteId) {
@@ -2186,7 +2200,17 @@ class QuoteDetailPage {
             
             if (newAttachments.length > 0 && this.quoteId) {
                 console.log('🔧 Calling uploadNewAttachments...');
-                await this.uploadNewAttachments(newAttachments);
+                try {
+                    await this.uploadNewAttachments(newAttachments);
+                    console.log('✅ Attachments uploaded successfully');
+                } catch (attachmentError) {
+                    console.error('❌ Failed to upload attachments:', attachmentError);
+                    // Don't fail the entire save operation, but log the error
+                    if (!silent) {
+                        this.showError('Quote saved but failed to upload some attachments: ' + attachmentError.message);
+                        return; // Exit early to prevent success message
+                    }
+                }
             } else {
                 console.log('🔧 Skipping attachment upload - no new files or no quote ID');
             }
@@ -2291,7 +2315,15 @@ class QuoteDetailPage {
             status: 'draft'
         };
         
-        // Note: Attachments are handled separately in uploadAttachments() method
+        // Include existing attachments to preserve them during save
+        const existingAttachments = this.attachments
+            .filter(att => att.isExisting)
+            .map(att => att.name);
+            
+        if (existingAttachments.length > 0) {
+            quoteData.attachments = existingAttachments;
+            console.log('🔧 Including existing attachments in save:', existingAttachments);
+        }
         
         // Only add user-related fields if user is available
         if (currentUser) {
@@ -2390,11 +2422,16 @@ class QuoteDetailPage {
             console.log('🔧 New attachments uploaded successfully', response);
             
             // Update local attachments to mark new ones as existing
-            this.attachments.forEach(attachment => {
-                if (!attachment.isExisting) {
-                    attachment.isExisting = true;
-                }
+            // and update their URLs for immediate display
+            newAttachments.forEach(attachment => {
+                attachment.isExisting = true;
+                // Create URL for the uploaded file
+                attachment.url = window.apiClient.getFileUrl('quotes', this.quoteId, attachment.name);
+                console.log(`✅ Marked attachment as existing: ${attachment.name}, URL: ${attachment.url}`);
             });
+            
+            // Re-render attachments to show proper download links
+            this.renderAttachments();
             
         } catch (error) {
             console.error('🔧 Error uploading new attachments:', error);

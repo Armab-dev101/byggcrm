@@ -2373,7 +2373,7 @@ class QuoteDetailPage {
             const currentQuote = await window.apiClient.getRecord('quotes', this.quoteId);
             console.log('🔧 Current quote before attachment upload:', currentQuote);
             
-            // Create FormData with existing quote data + new files
+            // Create FormData with existing quote data + new files ONLY
             const formData = new FormData();
             
             // Add all current quote fields to preserve them
@@ -2392,15 +2392,11 @@ class QuoteDetailPage {
                 }
             });
             
-            // Add existing attachment filenames to preserve them
-            if (currentQuote.attachments && currentQuote.attachments.length > 0) {
-                currentQuote.attachments.forEach(filename => {
-                    console.log(`🔧 Preserving existing attachment: ${filename}`);
-                    formData.append('attachments', filename);
-                });
-            }
+            // IMPORTANT: Do NOT add existing attachments as filenames
+            // PocketBase preserves existing files automatically when we only send new File objects
+            console.log('🔧 Skipping existing attachments - PocketBase will preserve them automatically');
             
-            // Add new attachment files
+            // Only add new attachment files (File objects)
             newAttachments.forEach((attachment, index) => {
                 if (attachment.file) {
                     console.log(`🔧 Adding new file ${index}: ${attachment.file.name} (${attachment.file.size} bytes)`);
@@ -2413,7 +2409,7 @@ class QuoteDetailPage {
             // Log FormData contents
             console.log('🔧 FormData entries:');
             for (let [key, value] of formData.entries()) {
-                console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name}` : value);
+                console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name} (${value.size} bytes)` : value);
             }
             
             console.log('🔧 About to call apiClient.updateRecord with FormData');
@@ -2430,16 +2426,10 @@ class QuoteDetailPage {
                 console.log(`✅ Marked attachment as existing: ${attachment.name}, URL: ${attachment.url}`);
             });
             
-            // Re-render attachments to show proper download links
-            this.renderAttachments();
+            this.renderAttachments(); // Re-render to show proper download links
             
         } catch (error) {
-            console.error('🔧 Error uploading new attachments:', error);
-            console.error('🔧 Error details:', {
-                message: error.message,
-                stack: error.stack,
-                response: error.response
-            });
+            console.error('❌ Error uploading new attachments:', error);
             throw error;
         }
     }

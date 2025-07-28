@@ -2739,8 +2739,9 @@ class QuoteDetailPage {
             // Show locked status for accepted/rejected quotes
             const status = this.quote?.status || 'draft';
             const statusInfo = this.getStatusDisplayInfo(status);
+            const buttonClass = status === 'accepted' ? 'btn btn-success' : 'btn btn-light';
             editModeActions.innerHTML = `
-                <button class="btn btn-light" disabled>
+                <button class="${buttonClass}" disabled>
                     <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                 </button>
                 <button class="btn btn-light" id="view-details-btn">

@@ -211,8 +211,9 @@ class QuotePreviewPage {
                 `;
             } else if (isLocked) {
                 const statusInfo = this.getStatusDisplayInfo(status);
+                const buttonClass = status === 'accepted' ? 'btn btn-success' : 'btn btn-light';
                 headerActions.innerHTML += `
-                    <button class="btn btn-light" disabled>
+                    <button class="${buttonClass}" disabled>
                         <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                     </button>
                 `;

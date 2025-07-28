@@ -3,92 +3,6 @@
 @import url('/shared/css/quote-document.css');
 
 /* ========================================
-   ALWAYS LIGHT MODE FOR CUSTOMER VIEW
-   ======================================== */
-
-/* 
-Note: JavaScript forces data-theme="light" always.
-However, we need to override some variables.css light mode values 
-that are designed for internal users, not customer-facing pages.
-*/
-
-/* Override variables.css light mode values for customer view */
-.quote-view-layout {
-    /* Background colors - light and clean */
-    --main-bg: #fafafa;
-    --section-bg: #FFFFFF;
-    --table-bg: #FFFFFF;
-    --input-bg: #FFFFFF;
-    --gray-bg: #F8F9FA;
-    
-    /* Text colors - proper contrast */
-    --text-primary: #1A1A1A;      /* Dark text for main content */
-    --text-gray: #6B7280;         /* Gray text for secondary content */
-    --text-white: #FFFFFF;        /* White text for buttons/badges */
-    
-    /* Borders - subtle and clean */
-    --border-dark: #E5E7EB;
-    --border-light: #F3F4F6;
-    --card-border: #E5E7EB;
-    
-    /* Interactive elements */
-    --table-hover-bg: #F9FAFB;
-}
-
-/* Force proper text colors for customer view */
-.quote-view-layout .quote-document {
-    background: var(--section-bg);
-    color: var(--text-primary);
-}
-
-.quote-view-layout h1,
-.quote-view-layout h2,
-.quote-view-layout h3,
-.quote-view-layout .heading-page,
-.quote-view-layout .heading-section {
-    color: var(--text-primary);
-}
-
-.quote-view-layout p,
-.quote-view-layout span:not(.summary-value),
-.quote-view-layout div:not(.summary-item),
-.quote-view-layout label {
-    color: var(--text-primary);
-}
-
-/* Summary card styling for customer view */
-.quote-view-layout .summary-value {
-    color: var(--text-primary);
-    font-weight: 600;
-}
-
-.quote-view-layout .summary-label {
-    color: var(--text-gray);
-}
-
-/* Button styling for customer view - matching the image exactly */
-.quote-view-layout .accept-button,
-.quote-view-layout .btn-success {
-    background: #22C55E;  /* Green like in image */
-    color: #FFFFFF;
-    border-color: #22C55E;
-}
-
-.quote-view-layout .btn-primary,
-.quote-view-layout button[onclick="window.print()"] {
-    background: var(--dark-purple);  /* Purple/pink like in image */
-    color: #FFFFFF;
-    border-color: var(--dark-purple);
-}
-
-.quote-view-layout .btn-light,
-.quote-view-layout #clear-signature {
-    background: #F3F4F6;  /* Light gray like in image */
-    color: #374151;
-    border: 1px solid #D1D5DB;
-}
-
-/* ========================================
    QUOTE VIEW SPECIFIC STYLING
    (Customer facing - full width layout)
    ======================================== */
@@ -606,23 +520,25 @@ html[data-theme="light"] .signature-pad-container label {
     text-align: center;
 }
 
-/* Customer view: Blue total summary like in the image */
-.quote-view-layout .summary-item.total {
-    background: #3B82F6;  /* Solid blue background like in image */
+.quote-view-page .summary-item.total,
+.summary-card .summary-item.total {
+    background: rgba(30, 58, 138, 0.1);
     border-radius: 6px;
     margin: -4px 0;
     border-left: none;
     padding-left: 8px;
 }
 
-.quote-view-layout .summary-item.total .summary-label {
-    color: #FFFFFF;  /* White text on blue background */
+.quote-view-page .summary-item.total .summary-label,
+.summary-card .summary-item.total .summary-label {
+    color: var(--status-quote-sent-bg);
     font-weight: 600;
     font-size: 0.85rem;
 }
 
-.quote-view-layout .summary-item.total .summary-value {
-    color: #FFFFFF;  /* White text on blue background */
+.quote-view-page .summary-item.total .summary-value,
+.summary-card .summary-item.total .summary-value {
+    color: var(--status-quote-sent-bg);
     font-weight: 700;
     font-size: 1rem;
 }

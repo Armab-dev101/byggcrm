@@ -1692,15 +1692,20 @@ app.patch('/api/collections/:collection/:id/upload', upload.any(), async (req, r
             });
         }
         
-        // Add all files
+        // Add all files - each with same field name for PocketBase array handling
         if (req.files && req.files.length > 0) {
+            console.log(`🔧 Server: Processing ${req.files.length} files for upload`);
             req.files.forEach((file, index) => {
+                // Use 'attachments' as field name for all files - PocketBase handles arrays
                 formData.append('attachments', file.buffer, {
                     filename: file.originalname,
                     contentType: file.mimetype
                 });
-                console.log(`🔧 Server: Added file ${index}: ${file.originalname} (${file.size} bytes)`);
+                console.log(`🔧 Server: Added file ${index + 1}/${req.files.length}: ${file.originalname} (${file.size} bytes, ${file.mimetype})`);
             });
+            console.log(`🔧 Server: All ${req.files.length} files added to FormData`);
+        } else {
+            console.log('🔧 Server: No files to upload');
         }
         
         console.log('🔧 Server: Sending FormData to PocketBase...');
@@ -1724,6 +1729,25 @@ app.patch('/api/collections/:collection/:id/upload', upload.any(), async (req, r
         const result = await response.json();
         console.log('✅ Server: File upload successful!');
         console.log('🔧 Server: Response attachments:', result.attachments?.length || 0);
+        
+        // Verify that attachments were actually saved
+        if (req.files && req.files.length > 0) {
+            const uploadedCount = result.attachments?.length || 0;
+            const expectedCount = req.files.length;
+            
+            if (uploadedCount === 0) {
+                console.error(`❌ Server: No attachments in response despite uploading ${expectedCount} files`);
+                return res.status(500).json({ 
+                    error: 'Files were not saved to database',
+                    uploaded: uploadedCount,
+                    expected: expectedCount
+                });
+            } else if (uploadedCount < expectedCount) {
+                console.warn(`⚠️ Server: Only ${uploadedCount}/${expectedCount} files were saved`);
+            } else {
+                console.log(`✅ Server: All ${uploadedCount} files saved successfully`);
+            }
+        }
         
         res.json(result);
         
@@ -2129,6 +2153,77 @@ app.post('/api/public/signatures', async (req, res) => {
                 pb_url: PB_URL,
                 has_admin_token: !!adminToken
             });
+        }
+        
+        // Send webhook notification to n8n for email processing
+        try {
+            console.log('📧 Sending webhook notification to n8n...');
+            
+            // Get the full quote data for the webhook
+            const quoteResponse = await makePocketBaseRequest(`/api/collections/quotes/records/${quote_id}?expand=client,company,created_by`, {}, adminToken);
+            const fullQuote = await quoteResponse.json();
+            
+            const webhookData = {
+                event: 'quote_accepted',
+                timestamp: new Date().toISOString(),
+                quote: {
+                    id: fullQuote.id,
+                    quote_number: fullQuote.quote_number,
+                    title: fullQuote.title,
+                    total_inc_vat: fullQuote.total_inc_vat,
+                    currency: fullQuote.currency || 'NOK',
+                    quote_date: fullQuote.quote_date,
+                    expiry_date: fullQuote.expiry_date,
+                    status: 'accepted'
+                },
+                client: fullQuote.expand?.client ? {
+                    id: fullQuote.expand.client.id,
+                    name: fullQuote.expand.client.name,
+                    email: fullQuote.expand.client.email,
+                    phone: fullQuote.expand.client.phone,
+                    address: fullQuote.expand.client.address
+                } : null,
+                company: fullQuote.expand?.company ? {
+                    id: fullQuote.expand.company.id,
+                    name: fullQuote.expand.company.name,
+                    email: fullQuote.expand.company.company_email,
+                    phone: fullQuote.expand.company.company_phone,
+                    address: fullQuote.expand.company.address
+                } : null,
+                signature: {
+                    id: signature.id,
+                    signer_name: signature.signer_name,
+                    signer_email: signature.signer_email,
+                    signed_at: signature.signed_at
+                },
+                created_by: fullQuote.expand?.created_by ? {
+                    id: fullQuote.expand.created_by.id,
+                    name: fullQuote.expand.created_by.name,
+                    email: fullQuote.expand.created_by.email
+                } : null
+            };
+            
+            const webhookResponse = await fetch('https://base-n8n.fzpulp.easypanel.host/webhook/quote-accepted', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(webhookData),
+                timeout: 10000 // 10 second timeout
+            });
+            
+            if (webhookResponse.ok) {
+                console.log('✅ Webhook notification sent successfully to n8n');
+            } else {
+                console.error('❌ Webhook notification failed:', {
+                    status: webhookResponse.status,
+                    statusText: webhookResponse.statusText
+                });
+            }
+            
+        } catch (webhookError) {
+            // Don't fail the signature creation if webhook fails
+            console.error('❌ Webhook notification error (continuing anyway):', webhookError.message);
         }
         
         res.json({ 

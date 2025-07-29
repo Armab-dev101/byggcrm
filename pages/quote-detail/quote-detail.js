@@ -633,11 +633,14 @@ class QuoteDetailPage {
         try {
             const response = await window.apiClient.getRecords('clients', {
                 sort: 'name',
-                filter: 'status != "archived"'
+                filter: 'status != "archived"',
+                perPage: 500  // Hent mange flere clients (PocketBase max er 500)
             });
             
             this.clients = response.items || [];
             this.populateClientSelect();
+            
+            console.log('🔧 Fetched', this.clients.length, 'clients');
             
         } catch (error) {
             console.error('Error fetching clients:', error);
@@ -731,9 +734,20 @@ class QuoteDetailPage {
     setupSearchableClientDropdown() {
         if (!this.customerSearchInput || !this.customerDropdown) return;
         
+        // Debounce timer for search
+        this.clientSearchTimeout = null;
+        
         // Search input event listeners
         this.customerSearchInput.addEventListener('input', (e) => {
-            this.filterClientOptions(e.target.value);
+            // Clear previous timeout
+            if (this.clientSearchTimeout) {
+                clearTimeout(this.clientSearchTimeout);
+            }
+            
+            // Set new timeout for debounced search
+            this.clientSearchTimeout = setTimeout(() => {
+                this.filterClientOptions(e.target.value);
+            }, 300); // 300ms delay
         });
         
         this.customerSearchInput.addEventListener('focus', () => {
@@ -781,7 +795,7 @@ class QuoteDetailPage {
         if (!this.customerOptions) return;
         
         if (clients.length === 0) {
-            this.customerOptions.innerHTML = '<div class="client-no-results">No clients found</div>';
+            this.customerOptions.innerHTML = '<div class="client-no-results">No clients found. Try a different search term or create a new client.</div>';
             return;
         }
         
@@ -803,13 +817,14 @@ class QuoteDetailPage {
         });
     }
     
-    filterClientOptions(searchTerm) {
+    async filterClientOptions(searchTerm) {
         if (!searchTerm.trim()) {
             this.renderClientOptions(this.clients);
             this.showClientDropdown();
             return;
         }
         
+        // First filter local clients
         const filtered = this.clients.filter(client => {
             const name = (client.name || '').toLowerCase();
             const email = (client.email || '').toLowerCase();
@@ -819,7 +834,63 @@ class QuoteDetailPage {
             return name.includes(search) || email.includes(search) || phone.includes(search);
         });
         
-        this.renderClientOptions(filtered);
+        // If local search returns few results, try server search
+        if (filtered.length < 5 && searchTerm.length >= 2) {
+            try {
+                console.log('🔍 Performing server-side client search for:', searchTerm);
+                
+                // Show loading state in dropdown
+                this.showClientSearchLoading();
+                
+                // Create filter for server search (name, email, or phone contains search term)
+                const serverFilter = `(name ~ "${searchTerm}" || email ~ "${searchTerm}" || phone ~ "${searchTerm}") && status != "archived"`;
+                
+                const response = await window.apiClient.getRecords('clients', {
+                    sort: 'name',
+                    filter: serverFilter,
+                    perPage: 50
+                });
+                
+                const serverResults = response.items || [];
+                console.log('🔍 Server search found', serverResults.length, 'additional clients');
+                
+                // Merge server results with local filtered results, avoiding duplicates
+                const allResults = [...filtered];
+                serverResults.forEach(serverClient => {
+                    if (!allResults.find(client => client.id === serverClient.id)) {
+                        allResults.push(serverClient);
+                        // Also add to main clients array for future local searches
+                        if (!this.clients.find(client => client.id === serverClient.id)) {
+                            this.clients.push(serverClient);
+                        }
+                    }
+                });
+                
+                this.renderClientOptions(allResults);
+                this.showClientDropdown();
+                return;
+                
+            } catch (error) {
+                console.error('Server-side client search failed:', error);
+                // Fall back to local results only
+                this.renderClientOptions(filtered);
+                this.showClientDropdown();
+            }
+        } else {
+            this.renderClientOptions(filtered);
+            this.showClientDropdown();
+        }
+    }
+    
+    showClientSearchLoading() {
+        if (!this.customerOptions) return;
+        
+        this.customerOptions.innerHTML = `
+            <div class="client-option loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Searching...</span>
+            </div>
+        `;
         this.showClientDropdown();
     }
     
@@ -1964,6 +2035,8 @@ class QuoteDetailPage {
             return;
         }
         
+        let validFiles = [];
+        
         files.forEach(file => {
             console.log('🔧 Processing file:', file.name, file.size, 'bytes');
             
@@ -1973,7 +2046,7 @@ class QuoteDetailPage {
             }
             
             const attachment = {
-                id: Date.now().toString() + Math.random(),
+                id: Date.now().toString() + Math.random() + Math.random(), // More unique ID
                 file: file,
                 name: file.name,
                 size: file.size,
@@ -1983,13 +2056,18 @@ class QuoteDetailPage {
             
             console.log('🔧 Adding attachment:', attachment);
             this.attachments.push(attachment);
+            validFiles.push(attachment);
         });
         
         console.log('🔧 Updated attachments array:', this.attachments);
+        console.log('🔧 Valid files to upload:', validFiles.length);
+        
         this.renderAttachments();
         
-        // Trigger auto-save to upload new attachments
-        this.triggerAutoSave();
+        // Batch upload all valid files together instead of triggering auto-save
+        if (validFiles.length > 0) {
+            this.uploadFilesImmediately(validFiles);
+        }
         
         // Clear file input
         const fileInput = document.getElementById('file-input');
@@ -2372,6 +2450,32 @@ class QuoteDetailPage {
         console.log('Line items are stored as JSON in quote data');
     }
     
+    async uploadFilesImmediately(validFiles) {
+        console.log('🔧 uploadFilesImmediately called with:', validFiles.length, 'files');
+        
+        // If no quote exists yet, create it first
+        if (!this.quoteId) {
+            console.log('🔧 No quote ID - creating quote first...');
+            try {
+                await this.saveQuote(false, true); // Save as draft, silent
+                console.log('🔧 Quote created with ID:', this.quoteId);
+            } catch (error) {
+                console.error('❌ Failed to create quote before uploading files:', error);
+                alert('Failed to create quote. Please save the quote first before uploading files.');
+                return;
+            }
+        }
+        
+        // Upload the files
+        try {
+            await this.uploadNewAttachments(validFiles);
+            console.log('✅ All files uploaded successfully');
+        } catch (error) {
+            console.error('❌ Failed to upload files:', error);
+            alert('Failed to upload some files: ' + error.message);
+        }
+    }
+
     async uploadNewAttachments(newAttachments) {
         console.log('🔧 uploadNewAttachments called with:', newAttachments);
         console.log('🔧 Quote ID:', this.quoteId);

@@ -3155,6 +3155,19 @@
     font-style: italic;
 }
 
+.client-option.loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    color: var(--text-gray);
+    cursor: default;
+}
+
+.client-option.loading i {
+    color: var(--primary-blue);
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .client-dropdown {

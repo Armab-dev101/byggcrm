@@ -7,8 +7,12 @@
     <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
     <script>
         (function() {
-            const theme = localStorage.getItem('theme_color') || 'dark';
-            document.documentElement.setAttribute('data-theme', theme);
+            // ALWAYS use light mode for customer-facing quote preview
+            // This overrides any localStorage theme setting
+            document.documentElement.setAttribute('data-theme', 'light');
+            
+            // Prevent utils.js from overriding the theme
+            window.forceLightMode = true;
         })();
     </script>
     <link rel="stylesheet" href="/shared/css/variables.css">

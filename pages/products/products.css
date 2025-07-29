@@ -52,6 +52,14 @@
     align-items: end;
 }
 
+/* Quote details grid - 4 equal columns */
+.quote-details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
 /* Compact styling for add form */
 .add-product-form .form-field {
     gap: 4px;

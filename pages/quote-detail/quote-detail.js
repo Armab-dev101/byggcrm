@@ -150,17 +150,28 @@ class QuoteDetailPage {
         const today = new Date();
         let expiryDays = 30; // Default fallback
         
+        console.log('🔧 setDefaultDates: Starting to set default dates...');
+        
         try {
             // Get current user with company expansion to load expiry time setting
             const currentUser = window.authManager.getUser();
+            console.log('🔧 setDefaultDates: Current user:', currentUser);
+            
             if (currentUser && currentUser.company && currentUser.company.length > 0) {
+                console.log('🔧 setDefaultDates: User has company, fetching expanded data...');
+                
                 const userResponse = await window.apiClient.getRecord('users', currentUser.id, {
                     expand: 'company'
                 });
                 
+                console.log('🔧 setDefaultDates: User response with expanded company:', userResponse);
+                
                 if (userResponse.expand && userResponse.expand.company && userResponse.expand.company[0]) {
                     const company = userResponse.expand.company[0];
+                    console.log('🔧 setDefaultDates: Company data found:', company);
+                    
                     const expiryTime = company.expiry_time || '1 month';
+                    console.log('🔧 setDefaultDates: Company expiry_time value:', expiryTime);
                     
                     // Convert expiry time to days
                     const expiryTimeToDays = {
@@ -176,10 +187,17 @@ class QuoteDetailPage {
                     const expiryTimeSelect = document.getElementById('expiryTime');
                     if (expiryTimeSelect) {
                         expiryTimeSelect.value = expiryDays.toString();
+                        console.log('🔧 setDefaultDates: Set expiry time dropdown to:', expiryDays);
+                    } else {
+                        console.warn('🔧 setDefaultDates: expiryTime dropdown element not found');
                     }
                     
                     console.log('🔧 Loaded company expiry time:', expiryTime, '(', expiryDays, 'days)');
+                } else {
+                    console.warn('🔧 setDefaultDates: No company data found in expanded response');
                 }
+            } else {
+                console.warn('🔧 setDefaultDates: User has no company or company array is empty');
             }
         } catch (error) {
             console.error('Failed to load company expiry time, using default:', error);
@@ -188,8 +206,20 @@ class QuoteDetailPage {
         const expiryDate = new Date(today);
         expiryDate.setDate(today.getDate() + expiryDays);
         
-        this.issueDateInput.value = today.toISOString().split('T')[0];
-        this.expiryDateInput.value = expiryDate.toISOString().split('T')[0];
+        const todayString = today.toISOString().split('T')[0];
+        const expiryString = expiryDate.toISOString().split('T')[0];
+        
+        console.log('🔧 setDefaultDates: Setting issue date to:', todayString);
+        console.log('🔧 setDefaultDates: Setting expiry date to:', expiryString);
+        console.log('🔧 setDefaultDates: Using expiry days:', expiryDays);
+        
+        this.issueDateInput.value = todayString;
+        this.expiryDateInput.value = expiryString;
+        
+        console.log('🔧 setDefaultDates: Final input values:', {
+            issueDate: this.issueDateInput.value,
+            expiryDate: this.expiryDateInput.value
+        });
     }
     
     initEventListeners() {
@@ -1106,10 +1136,15 @@ class QuoteDetailPage {
         
         // Format dates for HTML date inputs (YYYY-MM-DD)
         if (this.issueDateInput && quote.quote_date) {
+            console.log('🔧 populateQuoteForm: Setting issue date from quote data:', quote.quote_date);
             this.issueDateInput.value = quote.quote_date.split(' ')[0]; // Remove time part if present
         }
         if (this.expiryDateInput && quote.expiry_date) {
+            console.log('🔧 populateQuoteForm: Setting expiry date from quote data:', quote.expiry_date);
             this.expiryDateInput.value = quote.expiry_date.split(' ')[0]; // Remove time part if present
+            console.log('🔧 populateQuoteForm: Overriding default expiry date with existing quote data');
+        } else {
+            console.log('🔧 populateQuoteForm: No expiry_date in quote data, keeping default values');
         }
         
         if (this.currencySelect) this.currencySelect.value = quote.currency || 'NOK';

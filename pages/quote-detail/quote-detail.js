@@ -629,18 +629,40 @@ class QuoteDetailPage {
         this.triggerAutoSave();
     }
     
-    async fetchClients() {
+    async fetchClients(page = 1, perPage = 50) {
         try {
             const response = await window.apiClient.getRecords('clients', {
                 sort: 'name',
                 filter: 'status != "archived"',
-                perPage: 500  // Hent mange flere clients (PocketBase max er 500)
+                page: page,
+                perPage: perPage
             });
             
-            this.clients = response.items || [];
-            this.populateClientSelect();
+            if (page === 1) {
+                // First load - replace array
+                this.clients = response.items || [];
+                this.clientsPagination = {
+                    page: page,
+                    perPage: perPage,
+                    totalItems: response.totalItems || 0,
+                    totalPages: response.totalPages || 1,
+                    hasMore: page < (response.totalPages || 1)
+                };
+                this.populateClientSelect();
+            } else {
+                // Subsequent loads - append to array
+                const newClients = response.items || [];
+                this.clients.push(...newClients);
+                this.clientsPagination.page = page;
+                this.clientsPagination.hasMore = page < (response.totalPages || 1);
+                
+                // Update dropdown if it's open
+                if (this.customerDropdown && this.customerDropdown.style.display !== 'none') {
+                    this.renderClientOptions(this.clients);
+                }
+            }
             
-            console.log('🔧 Fetched', this.clients.length, 'clients');
+            console.log(`🔧 Fetched page ${page}: ${response.items?.length || 0} clients (Total: ${this.clients.length}/${response.totalItems || 0})`);
             
         } catch (error) {
             console.error('Error fetching clients:', error);
@@ -737,6 +759,10 @@ class QuoteDetailPage {
         // Debounce timer for search
         this.clientSearchTimeout = null;
         
+        // Initialize pagination state
+        this.clientsPagination = null;
+        this.isSearching = false;
+        
         // Search input event listeners
         this.customerSearchInput.addEventListener('input', (e) => {
             // Clear previous timeout
@@ -765,6 +791,13 @@ class QuoteDetailPage {
             }
         });
         
+        // Scroll detection for lazy loading
+        if (this.customerOptions) {
+            this.customerOptions.addEventListener('scroll', () => {
+                this.handleClientDropdownScroll();
+            });
+        }
+        
         // Dropdown icon click
         if (this.dropdownIcon) {
             this.dropdownIcon.addEventListener('click', () => {
@@ -791,15 +824,15 @@ class QuoteDetailPage {
         }
     }
     
-    renderClientOptions(clients) {
+    renderClientOptions(clients, append = false) {
         if (!this.customerOptions) return;
         
-        if (clients.length === 0) {
+        if (clients.length === 0 && !append) {
             this.customerOptions.innerHTML = '<div class="client-no-results">No clients found. Try a different search term or create a new client.</div>';
             return;
         }
         
-        this.customerOptions.innerHTML = clients.map(client => `
+        const clientsHtml = clients.map(client => `
             <div class="client-option" data-client-id="${client.id}">
                 <div class="client-option-name">${Utils.escapeHtml(client.name || '')}</div>
                 <div class="client-option-details">
@@ -808,7 +841,40 @@ class QuoteDetailPage {
             </div>
         `).join('');
         
-        // Add click listeners to options
+        if (append) {
+            // Remove any existing load more button
+            const existingLoadMore = this.customerOptions.querySelector('.load-more-clients');
+            if (existingLoadMore) {
+                existingLoadMore.remove();
+            }
+            
+            this.customerOptions.insertAdjacentHTML('beforeend', clientsHtml);
+        } else {
+            this.customerOptions.innerHTML = clientsHtml;
+        }
+        
+        // Add load more button if there are more clients to load
+        if (this.clientsPagination && this.clientsPagination.hasMore && !this.isSearching) {
+            const loadMoreHtml = `
+                <div class="load-more-clients">
+                    <button type="button" class="btn-load-more-clients">
+                        <i class="fas fa-chevron-down"></i>
+                        Load more clients (${this.clients.length}/${this.clientsPagination.totalItems})
+                    </button>
+                </div>
+            `;
+            this.customerOptions.insertAdjacentHTML('beforeend', loadMoreHtml);
+            
+            // Add click listener for load more button
+            const loadMoreBtn = this.customerOptions.querySelector('.btn-load-more-clients');
+            if (loadMoreBtn) {
+                loadMoreBtn.addEventListener('click', () => {
+                    this.loadMoreClients();
+                });
+            }
+        }
+        
+        // Add click listeners to client options (excluding load more button)
         this.customerOptions.querySelectorAll('.client-option').forEach(option => {
             option.addEventListener('click', () => {
                 const clientId = option.dataset.clientId;
@@ -819,10 +885,13 @@ class QuoteDetailPage {
     
     async filterClientOptions(searchTerm) {
         if (!searchTerm.trim()) {
+            this.isSearching = false;
             this.renderClientOptions(this.clients);
             this.showClientDropdown();
             return;
         }
+        
+        this.isSearching = true;
         
         // First filter local clients
         const filtered = this.clients.filter(client => {
@@ -875,16 +944,64 @@ class QuoteDetailPage {
                 // Fall back to local results only
                 this.renderClientOptions(filtered);
                 this.showClientDropdown();
+            } finally {
+                this.isSearching = false;
             }
         } else {
             this.renderClientOptions(filtered);
             this.showClientDropdown();
+            this.isSearching = false;
+        }
+    }
+    
+    async loadMoreClients() {
+        if (!this.clientsPagination || !this.clientsPagination.hasMore) return;
+        
+        const nextPage = this.clientsPagination.page + 1;
+        
+        // Show loading state in load more button
+        const loadMoreBtn = this.customerOptions.querySelector('.btn-load-more-clients');
+        if (loadMoreBtn) {
+            loadMoreBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+            loadMoreBtn.disabled = true;
+        }
+        
+        try {
+            await this.fetchClients(nextPage, this.clientsPagination.perPage);
+            
+            // Re-render to include new clients and update load more button
+            this.renderClientOptions(this.clients);
+            
+        } catch (error) {
+            console.error('Error loading more clients:', error);
+            if (loadMoreBtn) {
+                loadMoreBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Error loading clients';
+            }
+        }
+    }
+    
+    handleClientDropdownScroll() {
+        if (!this.customerOptions || this.isSearching) return;
+        
+        const scrollTop = this.customerOptions.scrollTop;
+        const scrollHeight = this.customerOptions.scrollHeight;
+        const clientHeight = this.customerOptions.clientHeight;
+        
+        // If user scrolled to within 50px of bottom, load more
+        if (scrollTop + clientHeight >= scrollHeight - 50) {
+            if (this.clientsPagination && this.clientsPagination.hasMore && !this.isLoadingMore) {
+                this.isLoadingMore = true;
+                this.loadMoreClients().finally(() => {
+                    this.isLoadingMore = false;
+                });
+            }
         }
     }
     
     showClientSearchLoading() {
         if (!this.customerOptions) return;
         
+        this.isSearching = true;
         this.customerOptions.innerHTML = `
             <div class="client-option loading">
                 <i class="fas fa-spinner fa-spin"></i>

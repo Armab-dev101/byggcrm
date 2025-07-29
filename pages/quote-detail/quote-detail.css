@@ -3168,6 +3168,37 @@
     color: var(--primary-blue);
 }
 
+.load-more-clients {
+    padding: 8px 16px;
+    border-top: 1px solid var(--border-dark);
+}
+
+.btn-load-more-clients {
+    width: 100%;
+    background: var(--bg-light);
+    border: 1px solid var(--border-dark);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text-gray);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.btn-load-more-clients:hover {
+    background: var(--hover-bg);
+    color: var(--text-white);
+}
+
+.btn-load-more-clients:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .client-dropdown {

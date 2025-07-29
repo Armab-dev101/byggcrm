@@ -351,6 +351,9 @@ class QuoteViewPage {
             this.quote = await response.json();
             console.log('🔧 Quote loaded:', this.quote);
             
+            // Update company email in GDPR overlay if it's still visible
+            this.setCompanyEmailInGdpr();
+            
             // Check if quote is already signed
             await this.checkSignatureStatus();
             
@@ -977,6 +980,8 @@ class QuoteViewPage {
     showGdprConsentOverlay() {
         if (this.gdprConsentOverlay) {
             this.gdprConsentOverlay.style.display = 'flex';
+            // Prevent body scrolling when overlay is open
+            document.body.classList.add('gdpr-overlay-open');
             console.log('🛡️ GDPR consent overlay shown');
         }
     }
@@ -987,6 +992,8 @@ class QuoteViewPage {
     hideGdprConsentOverlay() {
         if (this.gdprConsentOverlay) {
             this.gdprConsentOverlay.style.display = 'none';
+            // Restore body scrolling
+            document.body.classList.remove('gdpr-overlay-open');
             console.log('🛡️ GDPR consent overlay hidden');
         }
     }
@@ -1025,6 +1032,26 @@ class QuoteViewPage {
         window.location.href = 'about:blank';
     }
     
+    /**
+     * Set company email in GDPR overlay
+     */
+    setCompanyEmailInGdpr() {
+        const companyEmailElement = document.getElementById('company-email');
+        if (companyEmailElement && this.quote) {
+            let email = 'support@byggvekst.no'; // fallback
+            
+            // Try company email first, then user email
+            if (this.quote.expand?.company?.company_email) {
+                email = this.quote.expand.company.company_email;
+            } else if (this.quote.expand?.created_by?.email) {
+                email = this.quote.expand.created_by.email;
+            }
+            
+            companyEmailElement.textContent = email;
+            console.log('🛡️ Company email set in GDPR overlay:', email);
+        }
+    }
+
     /**
      * Proceed with quote loading after GDPR consent is given
      */

@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/shared/css/components.css">
     <link rel="stylesheet" href="/shared/css/style.css">
     <link rel="stylesheet" href="/shared/css/quote-document.css">
-    <link rel="stylesheet" href="/pages/quote-view/quote-view.css?v=3.0">
+    <link rel="stylesheet" href="/pages/quote-view/quote-view.css?v=3.1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
@@ -32,39 +32,22 @@
                     <div class="gdpr-consent-content">
                         <div class="gdpr-consent-header">
                             <i class="fas fa-shield-alt"></i>
-                            <h2>Privacy & Data Collection Notice</h2>
+                            <h2>Privacy Notice</h2>
                         </div>
                         
                         <div class="gdpr-consent-body">
-                            <p><strong>Before you can view this quote, we need your consent for data collection.</strong></p>
+                            <p>We collect technical data (IP address, device info) for legally valid digital signatures.</p>
                             
-                            <p>To ensure legal validity of any potential digital signature, we collect technical data including:</p>
-                            
-                            <ul class="gdpr-data-list">
-                                <li><i class="fas fa-globe"></i> <strong>IP Address:</strong> For geographic verification and legal compliance</li>
-                                <li><i class="fas fa-laptop"></i> <strong>Device Information:</strong> Browser, operating system, and hardware details</li>
-                                <li><i class="fas fa-fingerprint"></i> <strong>Digital Fingerprint:</strong> Screen resolution, timezone, and browser capabilities</li>
-                                <li><i class="fas fa-lock"></i> <strong>Document Hash:</strong> Cryptographic proof to prevent tampering</li>
-                            </ul>
-                            
-                            <div class="gdpr-legal-basis">
-                                <p><strong>Legal Basis:</strong> This data collection is necessary for contract performance and legal compliance under Norwegian Electronic Signature Law and EU eIDAS regulation.</p>
-                                
-                                <p><strong>Your Rights:</strong> Under GDPR, you have the right to access, correct, or request deletion of your personal data. Contact us at <a href="mailto:privacy@byggvekst.no">privacy@byggvekst.no</a> for privacy-related questions.</p>
-                            </div>
+                            <p><small>Questions? Contact <span id="company-email">loading...</span></small></p>
                         </div>
                         
                         <div class="gdpr-consent-actions">
                             <button type="button" id="decline-gdpr-consent" class="btn btn-light">
-                                <i class="fas fa-times"></i> Decline & Exit
+                                Decline
                             </button>
                             <button type="button" id="accept-gdpr-consent" class="btn btn-primary">
-                                <i class="fas fa-check"></i> Accept & Continue
+                                Accept
                             </button>
-                        </div>
-                        
-                        <div class="gdpr-consent-footer">
-                            <p><small>By accepting, you consent to the collection of technical data required for legal digital signature verification.</small></p>
                         </div>
                     </div>
                 </div>
@@ -305,6 +288,6 @@
     <!-- Scripts -->
     <script src="/shared/js/api-client.js"></script>
     <script src="/shared/js/utils.js"></script>
-    <script src="/pages/quote-view/quote-view.js?v=3.0"></script>
+    <script src="/pages/quote-view/quote-view.js?v=3.1"></script>
 </body>
 </html> 

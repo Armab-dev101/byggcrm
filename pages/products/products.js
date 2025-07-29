@@ -146,9 +146,10 @@ class ProductsPage {
                 company: companyId
             };
             
-            console.log('Saving product with data:', productData);
+            console.log('Saving product with data:', JSON.stringify(productData, null, 2));
             
-            await window.apiClient.createRecord('products', productData);
+            const result = await window.apiClient.createRecord('products', productData);
+            console.log('PocketBase create result:', result);
             
             // Reset form and refresh data
             this.resetNewProductForm();
@@ -186,9 +187,10 @@ class ProductsPage {
             delete dataToUpdate.expand;
             delete dataToUpdate.company;
             
-            console.log('Updating product with data:', dataToUpdate);
+            console.log('Updating product with data:', JSON.stringify(dataToUpdate, null, 2));
             
-            await window.apiClient.updateRecord('products', productId, dataToUpdate);
+            const result = await window.apiClient.updateRecord('products', productId, dataToUpdate);
+            console.log('PocketBase update result:', result);
             
             // Update local data
             const productIndex = this.products.findIndex(p => p.id === productId);

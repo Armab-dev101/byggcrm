@@ -2870,6 +2870,7 @@ class QuoteDetailPage {
             this.expiryDateInput,
             this.currencySelect,
             this.customerSelect,
+            this.customerSearchInput, // Add client search input
             this.projectDescriptionEditor,
             this.termsConditionsEditor,
             document.getElementById('expiryTime')
@@ -2970,6 +2971,44 @@ class QuoteDetailPage {
                 productSearch.style.pointerEvents = '';
             }
         }
+        
+        // Client search and dropdown controls
+        if (this.customerDropdown) {
+            if (!enabled) {
+                this.customerDropdown.style.pointerEvents = 'none';
+                this.customerDropdown.style.opacity = '0.6';
+                // Force close dropdown when disabled
+                this.customerDropdown.style.display = 'none';
+            } else {
+                this.customerDropdown.style.pointerEvents = '';
+                this.customerDropdown.style.opacity = '';
+            }
+        }
+        
+        // Dropdown icon
+        if (this.dropdownIcon) {
+            if (!enabled) {
+                this.dropdownIcon.style.opacity = '0.6';
+                this.dropdownIcon.style.pointerEvents = 'none';
+            } else {
+                this.dropdownIcon.style.opacity = '';
+                this.dropdownIcon.style.pointerEvents = '';
+            }
+        }
+        
+        // Additional client-related controls
+        const clientSelectContainer = document.querySelector('.client-select-container');
+        if (clientSelectContainer) {
+            if (!enabled) {
+                clientSelectContainer.style.opacity = '0.6';
+                clientSelectContainer.style.pointerEvents = 'none';
+            } else {
+                clientSelectContainer.style.opacity = '';
+                clientSelectContainer.style.pointerEvents = '';
+            }
+        }
+        
+        console.log('🔒 Client controls toggled:', { enabled, hasDropdown: !!this.customerDropdown });
     }
     
     updateActionButtons(canEdit, canSetToDraft, isLocked) {

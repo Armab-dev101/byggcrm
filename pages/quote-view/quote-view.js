@@ -33,6 +33,13 @@ class QuoteViewPage {
         this.signerEmailInput = document.getElementById('signer-email');
         this.consentCheckbox = document.getElementById('consent-checkbox');
         
+        // Privacy consent elements
+        this.privacyConsentCheckbox = document.getElementById('privacy-consent-checkbox');
+        this.privacyDetailsLink = document.getElementById('privacy-details-link');
+        this.privacyModal = document.getElementById('privacy-modal');
+        this.closePrivacyModalBtn = document.getElementById('close-privacy-modal');
+        this.acceptPrivacyModalBtn = document.getElementById('accept-privacy-modal');
+        
         this.init();
     }
     
@@ -294,6 +301,39 @@ class QuoteViewPage {
         if (this.signQuoteBtn) {
             this.signQuoteBtn.addEventListener('click', () => {
                 this.handleSignQuote();
+            });
+        }
+        
+        // Privacy modal handlers
+        if (this.privacyDetailsLink) {
+            this.privacyDetailsLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.showPrivacyModal();
+            });
+        }
+        
+        if (this.closePrivacyModalBtn) {
+            this.closePrivacyModalBtn.addEventListener('click', () => {
+                this.hidePrivacyModal();
+            });
+        }
+        
+        if (this.acceptPrivacyModalBtn) {
+            this.acceptPrivacyModalBtn.addEventListener('click', () => {
+                this.hidePrivacyModal();
+                // Auto-check privacy consent when they understand
+                if (this.privacyConsentCheckbox) {
+                    this.privacyConsentCheckbox.checked = true;
+                }
+            });
+        }
+        
+        // Close modal when clicking outside
+        if (this.privacyModal) {
+            this.privacyModal.addEventListener('click', (e) => {
+                if (e.target === this.privacyModal) {
+                    this.hidePrivacyModal();
+                }
             });
         }
         
@@ -898,6 +938,7 @@ class QuoteViewPage {
         const name = this.signerNameInput.value.trim();
         const email = this.signerEmailInput.value.trim();
         const consent = this.consentCheckbox.checked;
+        const privacyConsent = this.privacyConsentCheckbox.checked;
         
         if (!name) {
             alert('Please enter your full name');
@@ -917,7 +958,39 @@ class QuoteViewPage {
             return false;
         }
         
+        if (!privacyConsent) {
+            alert('Please consent to data collection required for digital signature verification');
+            this.privacyConsentCheckbox.focus();
+            return false;
+        }
+        
         return true;
+    }
+    
+    /**
+     * Show privacy details modal
+     */
+    showPrivacyModal() {
+        if (this.privacyModal) {
+            this.privacyModal.style.display = 'flex';
+            // Prevent body scroll when modal is open
+            document.body.style.overflow = 'hidden';
+            
+            console.log('🛡️ Privacy modal opened - user learning about data collection');
+        }
+    }
+    
+    /**
+     * Hide privacy details modal
+     */
+    hidePrivacyModal() {
+        if (this.privacyModal) {
+            this.privacyModal.style.display = 'none';
+            // Restore body scroll
+            document.body.style.overflow = '';
+            
+            console.log('🛡️ Privacy modal closed');
+        }
     }
     
     isValidEmail(email) {

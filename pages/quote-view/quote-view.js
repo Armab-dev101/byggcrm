@@ -1098,6 +1098,9 @@ class QuoteViewPage {
      */
     async enableFullQuoteAccess() {
         try {
+            // Hide GDPR consent overlay if it's showing
+            this.hideGdprConsentOverlay();
+            
             // Check for tracking parameter and log if present (now that we have consent)
             await this.handleTracking();
             

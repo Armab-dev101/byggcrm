@@ -60,14 +60,19 @@ class QuoteViewPage {
             // Initialize event listeners (including GDPR consent)
             this.initEventListeners();
             
+            // Always load quote content first (visible through transparent overlay)
+            console.log('🔧 Loading quote content for preview...');
+            await this.loadQuoteForPreview();
+            
             // Check if GDPR consent was previously given
             const hasGdprConsent = this.checkGdprConsent();
             
             if (hasGdprConsent) {
-                console.log('🛡️ GDPR consent already given, proceeding to load quote');
-                await this.proceedAfterGdprConsent();
+                console.log('🛡️ GDPR consent already given, quote fully accessible');
+                // Content already loaded above, just enable interaction
+                this.enableFullQuoteAccess();
             } else {
-                console.log('🛡️ GDPR consent required, showing consent overlay');
+                console.log('🛡️ GDPR consent required, showing overlay over content');
                 this.showGdprConsentOverlay();
             }
             
@@ -1037,25 +1042,35 @@ class QuoteViewPage {
      */
     setCompanyEmailInGdpr() {
         const companyEmailElement = document.getElementById('company-email');
-        if (companyEmailElement && this.quote) {
+        
+        console.log('🛡️ setCompanyEmailInGdpr called:', {
+            hasElement: !!companyEmailElement,
+            hasQuote: !!this.quote,
+            hasExpand: !!this.quote?.expand,
+            companyEmail: this.quote?.expand?.company?.company_email,
+            userEmail: this.quote?.expand?.created_by?.email
+        });
+        
+        if (companyEmailElement) {
             let email = 'support@byggvekst.no'; // fallback
             
-            // Try company email first, then user email
-            if (this.quote.expand?.company?.company_email) {
+            if (this.quote?.expand?.company?.company_email) {
                 email = this.quote.expand.company.company_email;
-            } else if (this.quote.expand?.created_by?.email) {
+            } else if (this.quote?.expand?.created_by?.email) {
                 email = this.quote.expand.created_by.email;
             }
             
             companyEmailElement.textContent = email;
             console.log('🛡️ Company email set in GDPR overlay:', email);
+        } else {
+            console.warn('🛡️ Company email element not found or quote data not available');
         }
     }
 
     /**
-     * Proceed with quote loading after GDPR consent is given
+     * Load quote content for preview (visible through transparent overlay)
      */
-    async proceedAfterGdprConsent() {
+    async loadQuoteForPreview() {
         try {
             // Show loading state
             if (this.loadingState) {
@@ -1065,12 +1080,41 @@ class QuoteViewPage {
             // Fetch quote data (no auth required for public access)
             await this.fetchQuote();
             
-            // Check for tracking parameter and log if present
+            // Note: We don't handle tracking here yet (only after GDPR consent)
+            
+        } catch (error) {
+            console.error('Error loading quote for preview:', error);
+            this.showError('Failed to load quote: ' + error.message);
+        }
+    }
+
+    /**
+     * Enable full quote access after GDPR consent
+     */
+    async enableFullQuoteAccess() {
+        try {
+            // Check for tracking parameter and log if present (now that we have consent)
             await this.handleTracking();
+            
+            console.log('🛡️ Full quote access enabled with tracking');
+            
+        } catch (error) {
+            console.warn('Error enabling full quote access:', error);
+            // Non-critical error, quote should still work
+        }
+    }
+
+    /**
+     * Proceed with quote loading after GDPR consent is given
+     */
+    async proceedAfterGdprConsent() {
+        try {
+            // Enable tracking and full access
+            await this.enableFullQuoteAccess();
             
         } catch (error) {
             console.error('Error proceeding after GDPR consent:', error);
-            this.showError('Failed to load quote: ' + error.message);
+            // Quote content already loaded, so this is non-critical
         }
     }
     

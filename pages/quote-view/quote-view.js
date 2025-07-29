@@ -33,12 +33,10 @@ class QuoteViewPage {
         this.signerEmailInput = document.getElementById('signer-email');
         this.consentCheckbox = document.getElementById('consent-checkbox');
         
-        // Privacy consent elements
-        this.privacyConsentCheckbox = document.getElementById('privacy-consent-checkbox');
-        this.privacyDetailsLink = document.getElementById('privacy-details-link');
-        this.privacyModal = document.getElementById('privacy-modal');
-        this.closePrivacyModalBtn = document.getElementById('close-privacy-modal');
-        this.acceptPrivacyModalBtn = document.getElementById('accept-privacy-modal');
+        // GDPR consent overlay elements
+        this.gdprConsentOverlay = document.getElementById('gdpr-consent-overlay');
+        this.acceptGdprConsentBtn = document.getElementById('accept-gdpr-consent');
+        this.declineGdprConsentBtn = document.getElementById('decline-gdpr-consent');
         
         this.init();
     }
@@ -59,14 +57,19 @@ class QuoteViewPage {
             // Initialize signature pad
             this.initSignaturePad();
             
-            // Initialize event listeners
+            // Initialize event listeners (including GDPR consent)
             this.initEventListeners();
             
-            // Fetch quote data (no auth required for public access)
-            await this.fetchQuote();
+            // Check if GDPR consent was previously given
+            const hasGdprConsent = this.checkGdprConsent();
             
-            // Check for tracking parameter and log if present
-            await this.handleTracking();
+            if (hasGdprConsent) {
+                console.log('🛡️ GDPR consent already given, proceeding to load quote');
+                await this.proceedAfterGdprConsent();
+            } else {
+                console.log('🛡️ GDPR consent required, showing consent overlay');
+                this.showGdprConsentOverlay();
+            }
             
         } catch (error) {
             console.error('🔧 Error initializing quote view:', error);
@@ -304,36 +307,16 @@ class QuoteViewPage {
             });
         }
         
-        // Privacy modal handlers
-        if (this.privacyDetailsLink) {
-            this.privacyDetailsLink.addEventListener('click', (e) => {
-                e.preventDefault();
-                this.showPrivacyModal();
+        // GDPR consent overlay handlers
+        if (this.acceptGdprConsentBtn) {
+            this.acceptGdprConsentBtn.addEventListener('click', () => {
+                this.handleGdprAccept();
             });
         }
         
-        if (this.closePrivacyModalBtn) {
-            this.closePrivacyModalBtn.addEventListener('click', () => {
-                this.hidePrivacyModal();
-            });
-        }
-        
-        if (this.acceptPrivacyModalBtn) {
-            this.acceptPrivacyModalBtn.addEventListener('click', () => {
-                this.hidePrivacyModal();
-                // Auto-check privacy consent when they understand
-                if (this.privacyConsentCheckbox) {
-                    this.privacyConsentCheckbox.checked = true;
-                }
-            });
-        }
-        
-        // Close modal when clicking outside
-        if (this.privacyModal) {
-            this.privacyModal.addEventListener('click', (e) => {
-                if (e.target === this.privacyModal) {
-                    this.hidePrivacyModal();
-                }
+        if (this.declineGdprConsentBtn) {
+            this.declineGdprConsentBtn.addEventListener('click', () => {
+                this.handleGdprDecline();
             });
         }
         
@@ -938,7 +921,6 @@ class QuoteViewPage {
         const name = this.signerNameInput.value.trim();
         const email = this.signerEmailInput.value.trim();
         const consent = this.consentCheckbox.checked;
-        const privacyConsent = this.privacyConsentCheckbox.checked;
         
         if (!name) {
             alert('Please enter your full name');
@@ -958,38 +940,110 @@ class QuoteViewPage {
             return false;
         }
         
-        if (!privacyConsent) {
-            alert('Please consent to data collection required for digital signature verification');
-            this.privacyConsentCheckbox.focus();
-            return false;
-        }
+        // GDPR consent is now handled at page load, so no need to check here
         
         return true;
     }
     
     /**
-     * Show privacy details modal
+     * Check if GDPR consent was previously given
      */
-    showPrivacyModal() {
-        if (this.privacyModal) {
-            this.privacyModal.style.display = 'flex';
-            // Prevent body scroll when modal is open
-            document.body.style.overflow = 'hidden';
+    checkGdprConsent() {
+        try {
+            const consent = localStorage.getItem('byggcrm_gdpr_consent');
+            const consentTimestamp = localStorage.getItem('byggcrm_gdpr_consent_timestamp');
             
-            console.log('🛡️ Privacy modal opened - user learning about data collection');
+            if (!consent || !consentTimestamp) {
+                return false;
+            }
+            
+            // Check if consent is older than 30 days (optional refresh period)
+            const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+            if (parseInt(consentTimestamp) < thirtyDaysAgo) {
+                console.log('🛡️ GDPR consent expired (>30 days), requesting new consent');
+                return false;
+            }
+            
+            return consent === 'accepted';
+        } catch (error) {
+            console.warn('Error checking GDPR consent:', error);
+            return false;
         }
     }
     
     /**
-     * Hide privacy details modal
+     * Show GDPR consent overlay
      */
-    hidePrivacyModal() {
-        if (this.privacyModal) {
-            this.privacyModal.style.display = 'none';
-            // Restore body scroll
-            document.body.style.overflow = '';
+    showGdprConsentOverlay() {
+        if (this.gdprConsentOverlay) {
+            this.gdprConsentOverlay.style.display = 'flex';
+            console.log('🛡️ GDPR consent overlay shown');
+        }
+    }
+    
+    /**
+     * Hide GDPR consent overlay
+     */
+    hideGdprConsentOverlay() {
+        if (this.gdprConsentOverlay) {
+            this.gdprConsentOverlay.style.display = 'none';
+            console.log('🛡️ GDPR consent overlay hidden');
+        }
+    }
+    
+    /**
+     * Handle GDPR consent acceptance
+     */
+    async handleGdprAccept() {
+        try {
+            // Store consent in localStorage
+            localStorage.setItem('byggcrm_gdpr_consent', 'accepted');
+            localStorage.setItem('byggcrm_gdpr_consent_timestamp', Date.now().toString());
             
-            console.log('🛡️ Privacy modal closed');
+            console.log('🛡️ GDPR consent accepted and stored');
+            
+            // Hide overlay and proceed with quote loading
+            this.hideGdprConsentOverlay();
+            await this.proceedAfterGdprConsent();
+            
+        } catch (error) {
+            console.error('Error handling GDPR accept:', error);
+            alert('Error saving consent. Please try again.');
+        }
+    }
+    
+    /**
+     * Handle GDPR consent decline
+     */
+    handleGdprDecline() {
+        console.log('🛡️ GDPR consent declined - redirecting away');
+        
+        // Show decline message and redirect
+        alert('To view this quote, consent to data collection is required for legal signature verification. You will be redirected away from this page.');
+        
+        // Redirect to a generic page or close window
+        window.location.href = 'about:blank';
+    }
+    
+    /**
+     * Proceed with quote loading after GDPR consent is given
+     */
+    async proceedAfterGdprConsent() {
+        try {
+            // Show loading state
+            if (this.loadingState) {
+                this.loadingState.style.display = 'block';
+            }
+            
+            // Fetch quote data (no auth required for public access)
+            await this.fetchQuote();
+            
+            // Check for tracking parameter and log if present
+            await this.handleTracking();
+            
+        } catch (error) {
+            console.error('Error proceeding after GDPR consent:', error);
+            this.showError('Failed to load quote: ' + error.message);
         }
     }
     

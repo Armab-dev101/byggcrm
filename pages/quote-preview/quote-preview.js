@@ -14,6 +14,10 @@ class QuotePreviewPage {
         this.previewContent = document.getElementById('preview-content');
         this.errorMessage = document.getElementById('error-message');
         
+        // Signature elements
+        this.signatureForm = document.getElementById('signature-form');
+        this.alreadySigned = document.getElementById('already-signed');
+        
         this.init();
     }
     
@@ -42,6 +46,10 @@ class QuotePreviewPage {
             // Populate preview
             console.log('🔧 QuotePreview: Populating preview...');
             this.populatePreview();
+            
+            // Check signature status
+            console.log('🔧 QuotePreview: Checking signature status...');
+            await this.checkSignatureStatus();
             
             // Initialize event listeners
             this.initEventListeners();
@@ -863,6 +871,97 @@ class QuotePreviewPage {
     async updateCompanyBranding() {
         // Additional branding updates if needed
         // This can be extended for theme colors, fonts, etc.
+    }
+    
+    async checkSignatureStatus() {
+        try {
+            // Check if there's already a signature for this quote using public endpoint
+            console.log('🔧 QuotePreview: Checking signature status for quote:', this.quoteId);
+            
+            const response = await fetch(`/api/public/quotes/${this.quoteId}/signatures`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                console.warn('🔧 QuotePreview: Signature check failed, continuing without signature status');
+                return false;
+            }
+            
+            const signatures = await response.json();
+            
+            if (signatures && signatures.items && signatures.items.length > 0) {
+                const signature = signatures.items[0];
+                console.log('🔧 QuotePreview: Quote is already signed:', signature);
+                this.showAlreadySigned(signature);
+                return true;
+            }
+            
+            console.log('🔧 QuotePreview: Quote is not yet signed');
+            return false;
+        } catch (error) {
+            // Signature check is not critical for preview - continue without it
+            console.warn('🔧 QuotePreview: Signature collection not available or signature check failed:', error.message);
+            console.log('🔧 QuotePreview: Continuing without signature status check - quote will display normally');
+            return false;
+        }
+    }
+    
+    showAlreadySigned(signature) {
+        console.log('🔧 QuotePreview: Showing already signed state');
+        
+        // Hide signature form and show already signed state
+        if (this.signatureForm) {
+            this.signatureForm.style.display = 'none';
+        }
+        
+        if (this.alreadySigned) {
+            this.alreadySigned.style.display = 'block';
+        }
+        
+        // Populate signature information
+        const signedByName = document.getElementById('signed-by-name');
+        const signedByEmail = document.getElementById('signed-by-email');
+        const signedDate = document.getElementById('signed-date');
+        
+        if (signedByName) signedByName.textContent = signature.signer_name || 'Unknown';
+        if (signedByEmail) signedByEmail.textContent = signature.signer_email || 'Not provided';
+        if (signedDate) signedDate.textContent = this.formatDate(signature.signed_at);
+        
+        // Load signature image if available
+        const signatureImg = document.getElementById('signed-signature-image');
+        if (signatureImg && signature.signature_data) {
+            console.log('🔧 QuotePreview: Loading signature image');
+            signatureImg.src = signature.signature_data;
+            signatureImg.style.display = 'block';
+            signatureImg.onload = () => {
+                console.log('✅ QuotePreview: Signature image loaded successfully');
+            };
+            signatureImg.onerror = () => {
+                console.warn('⚠️ QuotePreview: Failed to load signature image');
+                signatureImg.style.display = 'none';
+            };
+        }
+    }
+    
+    formatDate(dateString) {
+        if (!dateString) return 'Unknown date';
+        
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (error) {
+            console.warn('Failed to format date:', dateString);
+            return dateString;
+        }
     }
     
     showContent() {

@@ -28,6 +28,7 @@ class ProductsPage {
             markup_value: 25, 
             markup_type: 'percent', 
             vat_rate: 25,
+            unit: 'hours',
             price: 0
         };
         
@@ -140,6 +141,7 @@ class ProductsPage {
                 cost_price: parseFloat(this.newProduct.cost_price) || 0,
                 markup_value: parseFloat(this.newProduct.markup_value) || 0,
                 vat_rate: parseFloat(this.newProduct.vat_rate) || 25,
+                unit: this.newProduct.unit || 'hours',
                 price: finalPrice,
                 company: companyId
             };
@@ -346,6 +348,7 @@ class ProductsPage {
             document.getElementById('new-product-markup-value').value = '25';
             document.getElementById('new-product-vat-rate').value = '25';
             document.getElementById('new-product-description').value = '';
+            document.getElementById('new-product-unit-type').value = 'hours';
             
             // Reset markup toggle
             this.setMarkupType('percent');
@@ -584,6 +587,20 @@ class ProductsPage {
         return this.formatNOK(value);
     }
     
+    getUnitLabel(unit) {
+        const unitLabels = {
+            'hours': 'Hours',
+            'pieces': 'Pieces', 
+            'm2': 'm²',
+            'meters': 'Meters',
+            'kg': 'kg',
+            'liters': 'Liters',
+            'days': 'Days',
+            'each': 'Each'
+        };
+        return unitLabels[unit] || unit;
+    }
+    
     // ========================================
     // RENDER METHODS
     // ========================================
@@ -714,6 +731,19 @@ class ProductsPage {
                             <span>%</span>
                         </div>
                     </div>
+                    <div class="form-field">
+                        <label>Unit Type</label>
+                        <select onchange="window.productsPage.updateEditableProduct('unit', this.value)" class="input">
+                            <option value="hours" ${product.unit === 'hours' ? 'selected' : ''}>Hours</option>
+                            <option value="pieces" ${product.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
+                            <option value="m2" ${product.unit === 'm2' ? 'selected' : ''}>m²</option>
+                            <option value="meters" ${product.unit === 'meters' ? 'selected' : ''}>Meters</option>
+                            <option value="kg" ${product.unit === 'kg' ? 'selected' : ''}>kg</option>
+                            <option value="liters" ${product.unit === 'liters' ? 'selected' : ''}>Liters</option>
+                            <option value="days" ${product.unit === 'days' ? 'selected' : ''}>Days</option>
+                            <option value="each" ${product.unit === 'each' ? 'selected' : ''}>Each</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="form-field" style="margin-bottom: 12px;">
                     <label>Description</label>
@@ -807,6 +837,10 @@ class ProductsPage {
         
         document.getElementById('new-product-description')?.addEventListener('input', (e) => {
             this.newProduct.description = e.target.value;
+        });
+        
+        document.getElementById('new-product-unit-type')?.addEventListener('change', (e) => {
+            this.newProduct.unit = e.target.value;
         });
         
         // Markup toggle buttons

@@ -679,7 +679,8 @@ class ProductsPage {
     renderInlineEditForm(product) {
         return `
             <div class="inline-edit-form">
-                <div class="inline-edit-grid">
+                <!-- First row: Name and Description side by side -->
+                <div class="form-row">
                     <div class="form-field">
                         <label>Name</label>
                         <input type="text" 
@@ -688,6 +689,32 @@ class ProductsPage {
                                class="input"
                                placeholder="Product name">
                     </div>
+                    <div class="form-field">
+                        <label>Description</label>
+                        <input type="text" 
+                               value="${Utils.escapeHtml(product.description || '')}" 
+                               onchange="window.productsPage.updateEditableProduct('description', this.value)"
+                               class="input"
+                               placeholder="Optional description">
+                    </div>
+                </div>
+                
+                <!-- Second row: Unit Type, Cost, Markup, VAT -->
+                <div class="quote-details-grid">
+                    <div class="form-field">
+                        <label>Unit Type</label>
+                        <select onchange="window.productsPage.updateEditableProduct('unit', this.value)" class="input">
+                            <option value="hours" ${product.unit === 'hours' ? 'selected' : ''}>Hours</option>
+                            <option value="pieces" ${product.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
+                            <option value="m2" ${product.unit === 'm2' ? 'selected' : ''}>m²</option>
+                            <option value="meters" ${product.unit === 'meters' ? 'selected' : ''}>Meters</option>
+                            <option value="kg" ${product.unit === 'kg' ? 'selected' : ''}>kg</option>
+                            <option value="liters" ${product.unit === 'liters' ? 'selected' : ''}>Liters</option>
+                            <option value="days" ${product.unit === 'days' ? 'selected' : ''}>Days</option>
+                            <option value="each" ${product.unit === 'each' ? 'selected' : ''}>Each</option>
+                        </select>
+                    </div>
+                    
                     <div class="form-field">
                         <label>Cost</label>
                         <div class="input-with-suffix">
@@ -700,6 +727,7 @@ class ProductsPage {
                             <span>kr</span>
                         </div>
                     </div>
+                    
                     <div class="form-field">
                         <label>Markup</label>
                         <div class="markup-container">
@@ -719,6 +747,7 @@ class ProductsPage {
                             </div>
                         </div>
                     </div>
+                    
                     <div class="form-field">
                         <label>VAT</label>
                         <div class="input-with-suffix">
@@ -731,27 +760,6 @@ class ProductsPage {
                             <span>%</span>
                         </div>
                     </div>
-                    <div class="form-field">
-                        <label>Unit Type</label>
-                        <select onchange="window.productsPage.updateEditableProduct('unit', this.value)" class="input">
-                            <option value="hours" ${product.unit === 'hours' ? 'selected' : ''}>Hours</option>
-                            <option value="pieces" ${product.unit === 'pieces' ? 'selected' : ''}>Pieces</option>
-                            <option value="m2" ${product.unit === 'm2' ? 'selected' : ''}>m²</option>
-                            <option value="meters" ${product.unit === 'meters' ? 'selected' : ''}>Meters</option>
-                            <option value="kg" ${product.unit === 'kg' ? 'selected' : ''}>kg</option>
-                            <option value="liters" ${product.unit === 'liters' ? 'selected' : ''}>Liters</option>
-                            <option value="days" ${product.unit === 'days' ? 'selected' : ''}>Days</option>
-                            <option value="each" ${product.unit === 'each' ? 'selected' : ''}>Each</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-field" style="margin-bottom: 12px;">
-                    <label>Description</label>
-                    <input type="text" 
-                           value="${Utils.escapeHtml(product.description || '')}" 
-                           onchange="window.productsPage.updateEditableProduct('description', this.value)"
-                           class="input"
-                           placeholder="Optional description">
                 </div>
                 <div class="inline-edit-actions">
                     <button class="btn btn-light" onclick="window.productsPage.cancelEdit()">

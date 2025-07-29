@@ -1742,6 +1742,23 @@ class QuoteDetailPage {
         return subtotal * (item.vatRate / 100);
     }
     
+    calculateProfit(item) {
+        const costPrice = parseFloat(item.costPrice) || 0;
+        const markupValue = parseFloat(item.markupValue) || 0;
+        const quantity = parseFloat(item.quantity) || 1;
+        
+        let profitPerUnit;
+        if (item.markupType === 'percent') {
+            // For percentage markup: profit = cost * (markup% / 100)
+            profitPerUnit = costPrice * (markupValue / 100);
+        } else {
+            // For fixed markup: profit = markup value
+            profitPerUnit = markupValue;
+        }
+        
+        return profitPerUnit * quantity;
+    }
+    
     calculateSellingPrice(product) {
         if (!product.cost_price) return product.selling_price || 0;
         
@@ -1831,15 +1848,18 @@ class QuoteDetailPage {
     }
     
     updateSummary() {
+        const profitTotal = this.lineItems.reduce((sum, item) => sum + this.calculateProfit(item), 0);
         const subtotal = this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0);
         const vatTotal = this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0);
         const total = subtotal + vatTotal;
         
         // Update line items summary
+        const profitEl = document.getElementById('profit-amount');
         const subtotalEl = document.getElementById('subtotal-amount');
         const vatEl = document.getElementById('vat-amount');
         const totalEl = document.getElementById('total-amount');
         
+        if (profitEl) profitEl.textContent = this.formatCurrency(profitTotal);
         if (subtotalEl) subtotalEl.textContent = this.formatCurrency(subtotal);
         if (vatEl) vatEl.textContent = this.formatCurrency(vatTotal);
         if (totalEl) totalEl.textContent = this.formatCurrency(total);

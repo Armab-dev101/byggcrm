@@ -15,6 +15,10 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Configure Express to trust proxies for correct IP detection
+// This is essential for getting real client IPs when behind load balancers/proxies
+app.set('trust proxy', true);
+
 // Middleware
 app.use(cors({
     origin: process.env.NODE_ENV === 'production' ? false : true,
@@ -2028,12 +2032,29 @@ app.post('/api/public/signatures', async (req, res) => {
             locale
         } = req.body;
         
-        // Collect IP address with fallbacks for different proxy configurations
-        const ip_address = req.ip || 
-                          req.connection.remoteAddress || 
-                          req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
-                          req.headers['x-real-ip'] ||
-                          'unknown';
+        // Collect IP address with comprehensive fallbacks for proxy configurations
+        const possibleIPs = {
+            req_ip: req.ip,
+            connection_remote: req.connection?.remoteAddress,
+            x_forwarded_for: req.headers['x-forwarded-for'],
+            x_real_ip: req.headers['x-real-ip'],
+            x_client_ip: req.headers['x-client-ip'],
+            cf_connecting_ip: req.headers['cf-connecting-ip'] // Cloudflare
+        };
+        
+        // Primary IP with intelligent fallback
+        let ip_address = req.ip || 
+                        req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+                        req.headers['x-real-ip'] ||
+                        req.headers['x-client-ip'] ||
+                        req.headers['cf-connecting-ip'] ||
+                        req.connection?.remoteAddress ||
+                        'unknown';
+        
+        // Clean up IPv6-wrapped IPv4 addresses (::ffff:192.168.1.1 -> 192.168.1.1)
+        if (ip_address.startsWith('::ffff:')) {
+            ip_address = ip_address.substring(7);
+        }
         
         // Collect user agent
         const user_agent = req.headers['user-agent'] || 'unknown';
@@ -2043,7 +2064,9 @@ app.post('/api/public/signatures', async (req, res) => {
             signer_email, 
             signer_name,
             ip_address,
+            ip_sources: possibleIPs,
             timezone,
+            user_agent: user_agent.substring(0, 50) + '...',
             has_document_hash: !!document_hash,
             has_browser_fingerprint: !!browser_fingerprint
         });

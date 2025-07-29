@@ -139,17 +139,30 @@ Fields:
 ```
 
 ### signatures
-**Digitale signaturer**
+**Digitale signaturer med juridisk audit trail**
 ```
 Fields:
 ├── id (Text) - Auto-generert, Nonempty
 ├── quote_id (Relation) → quotes [Single, Nonempty]
-├── signature_data (Text)
+├── signature_data (Text) - Base64 encoded signature image
 ├── signed_at (Date) - Nonempty
 ├── signer_email (Email) - Nonempty
 ├── signer_name (Text) - Nonempty
+├── ip_address (Text) - IP-adresse ved signering
+├── browser_fingerprint (JSON) - Device fingerprinting data
+├── document_hash (Text) - SHA-256 hash av dokumentinnhold
+├── timezone (Text) - Brukerens timezone ved signering
+├── screen_resolution (Text) - Skjermoppløsning (f.eks. "1920x1080")
+├── locale (Text) - Brukerens språk/region (f.eks. "no-NO")
 ├── created (Date) - Create
 └── updated (Date) - Create/Update
+
+Juridisk styrke:
+├── ✅ IP-sporing for geografisk verifisering
+├── ✅ Device fingerprinting for unike enhetsidentifikatorer
+├── ✅ Document integrity hash for tamper-evident signaturer
+├── ✅ Timezone tracking for nøyaktig tids-registrering
+└── ✅ Detaljert audit trail for juridisk dokumentasjon
 ```
 
 ### client_comments

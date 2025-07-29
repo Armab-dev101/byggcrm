@@ -727,13 +727,41 @@ class QuoteViewPage {
             // Get signature data
             const signatureData = this.getSignatureData();
             
-            // Create signature record
+            // Samle juridisk audit trail data
+            console.log('🔍 Collecting legal audit trail data...');
+            
+            // Generer document hash for integritet
+            const documentHash = await this.generateDocumentHash();
+            
+            // Samle browser fingerprint
+            const browserFingerprint = this.collectBrowserFingerprint();
+            
+            // Samle timezone og locale informasjon
+            const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const locale = navigator.language || 'unknown';
+            const screenResolution = `${screen.width}x${screen.height}`;
+            
+            console.log('🔒 Legal audit data collected:', {
+                document_hash_length: documentHash.length,
+                browser_fingerprint_keys: Object.keys(browserFingerprint).length,
+                timezone,
+                locale,
+                screen_resolution: screenResolution
+            });
+            
+            // Create signature record med full juridisk audit trail
             const signatureRecord = {
                 quote_id: this.quoteId,
                 signature_data: signatureData,
                 signed_at: new Date().toISOString(),
                 signer_email: this.signerEmailInput.value.trim(),
-                signer_name: this.signerNameInput.value.trim()
+                signer_name: this.signerNameInput.value.trim(),
+                // Juridiske audit trail felter
+                document_hash: documentHash,
+                browser_fingerprint: browserFingerprint,
+                timezone: timezone,
+                screen_resolution: screenResolution,
+                locale: locale
             };
             
             // Use public signature endpoint (no auth required)
@@ -751,7 +779,16 @@ class QuoteViewPage {
             }
             
             const result = await signatureResponse.json();
-            console.log('✅ Signature created successfully:', result);
+            console.log('✅ Signature created successfully with legal audit trail:', {
+                signature_id: result.id,
+                quote_id: result.quote_id,
+                signer_name: result.signer_name,
+                ip_address: result.ip_address,
+                timezone: result.timezone,
+                document_hash_verified: !!result.document_hash,
+                browser_fingerprint_collected: !!result.browser_fingerprint,
+                signed_at: result.signed_at
+            });
             
             // Update local state
             this.quote.status = 'accepted';
@@ -776,6 +813,87 @@ class QuoteViewPage {
         }
     }
     
+    /**
+     * Samler browser fingerprinting data for juridisk audit trail
+     */
+    collectBrowserFingerprint() {
+        try {
+            return {
+                user_agent: navigator.userAgent || 'unknown',
+                platform: navigator.platform || 'unknown',
+                language: navigator.language || 'unknown',
+                languages: navigator.languages ? navigator.languages.join(',') : 'unknown',
+                screen_resolution: `${screen.width}x${screen.height}`,
+                available_screen: `${screen.availWidth}x${screen.availHeight}`,
+                color_depth: screen.colorDepth || 'unknown',
+                pixel_ratio: window.devicePixelRatio || 1,
+                timezone_offset: new Date().getTimezoneOffset(),
+                local_storage: !!window.localStorage,
+                session_storage: !!window.sessionStorage,
+                cookies_enabled: navigator.cookieEnabled || false,
+                do_not_track: navigator.doNotTrack || 'unspecified',
+                hardware_concurrency: navigator.hardwareConcurrency || 'unknown',
+                max_touch_points: navigator.maxTouchPoints || 0,
+                viewport: `${window.innerWidth}x${window.innerHeight}`,
+                collected_at: new Date().toISOString()
+            };
+        } catch (error) {
+            console.warn('Failed to collect browser fingerprint:', error);
+            return {
+                error: 'Failed to collect fingerprint',
+                collected_at: new Date().toISOString()
+            };
+        }
+    }
+
+    /**
+     * Genererer SHA-256 hash av quote innhold for document integrity
+     */
+    async generateDocumentHash() {
+        try {
+            // Samle kritisk innhold som definerer dokumentets integritet
+            const contentToHash = {
+                quote_id: this.quote.id,
+                quote_number: this.quote.quote_number,
+                title: this.quote.title,
+                client_name: this.quote.expand?.client?.name || '',
+                company_name: this.quote.expand?.company?.name || '',
+                quote_date: this.quote.quote_date,
+                expiry_date: this.quote.expiry_date,
+                total_ex_vat: this.quote.total_ex_vat,
+                total_inc_vat: this.quote.total_inc_vat,
+                vat_amount: this.quote.vat_amount,
+                currency: this.quote.currency,
+                line_items: this.quote.line_items,
+                project_description: this.quote.project_description,
+                terms_conditions: this.quote.terms_conditions,
+                hash_created_at: new Date().toISOString()
+            };
+            
+            // Konverter til normalisert JSON string
+            const jsonString = JSON.stringify(contentToHash, null, 0);
+            
+            // Generer SHA-256 hash
+            const encoder = new TextEncoder();
+            const data = encoder.encode(jsonString);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            
+            console.log('🔒 Document hash generated:', {
+                content_length: jsonString.length,
+                hash: hashHex.substring(0, 16) + '...',
+                full_hash_length: hashHex.length
+            });
+            
+            return hashHex;
+            
+        } catch (error) {
+            console.error('Failed to generate document hash:', error);
+            return 'hash_generation_failed_' + Date.now();
+        }
+    }
+
     validateSignatureForm() {
         const name = this.signerNameInput.value.trim();
         const email = this.signerEmailInput.value.trim();

@@ -2015,13 +2015,47 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
 // Public signature creation endpoint (no auth required)
 app.post('/api/public/signatures', async (req, res) => {
     try {
-        const { quote_id, signature_data, signed_at, signer_email, signer_name } = req.body;
+        const { 
+            quote_id, 
+            signature_data, 
+            signed_at, 
+            signer_email, 
+            signer_name,
+            document_hash,
+            browser_fingerprint,
+            timezone,
+            screen_resolution,
+            locale
+        } = req.body;
         
-        console.log('✍️ Public signature creation:', { quote_id, signer_email, signer_name });
+        // Collect IP address with fallbacks for different proxy configurations
+        const ip_address = req.ip || 
+                          req.connection.remoteAddress || 
+                          req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+                          req.headers['x-real-ip'] ||
+                          'unknown';
+        
+        // Collect user agent
+        const user_agent = req.headers['user-agent'] || 'unknown';
+        
+        console.log('✍️ Public signature creation with audit trail:', { 
+            quote_id, 
+            signer_email, 
+            signer_name,
+            ip_address,
+            timezone,
+            has_document_hash: !!document_hash,
+            has_browser_fingerprint: !!browser_fingerprint
+        });
         
         // Validate required fields
         if (!quote_id || !signature_data || !signer_email || !signer_name) {
-            return res.status(400).json({ error: 'Missing required fields' });
+            return res.status(400).json({ error: 'Missing required fields: quote_id, signature_data, signer_email, signer_name' });
+        }
+        
+        // Validate juridiske felter for audit trail
+        if (!document_hash || !browser_fingerprint || !timezone) {
+            console.warn('⚠️ Missing legal audit fields:', { document_hash: !!document_hash, browser_fingerprint: !!browser_fingerprint, timezone: !!timezone });
         }
         
         // Get admin token for signature creation
@@ -2066,20 +2100,32 @@ app.post('/api/public/signatures', async (req, res) => {
             console.warn('⚠️ Could not check existing signatures, continuing:', signatureCheckError.message);
         }
         
-        // Create signature record
+        // Create signature record with full audit trail
         const signatureRecord = {
             quote_id,
             signature_data,
             signed_at: signed_at || new Date().toISOString(),
             signer_email,
-            signer_name
+            signer_name,
+            // Juridiske audit trail felter
+            ip_address,
+            browser_fingerprint: browser_fingerprint || {},
+            document_hash: document_hash || '',
+            timezone: timezone || '',
+            screen_resolution: screen_resolution || '',
+            locale: locale || ''
         };
         
-        console.log('📝 Creating signature record:', {
+        console.log('📝 Creating signature record with audit trail:', {
             quote_id: quote_id,
             signer_email: signer_email,
             signer_name: signer_name,
-            has_signature_data: !!signature_data
+            ip_address: ip_address,
+            timezone: timezone,
+            locale: locale,
+            has_signature_data: !!signature_data,
+            has_document_hash: !!document_hash,
+            fingerprint_keys: browser_fingerprint ? Object.keys(browser_fingerprint).length : 0
         });
         
         const signatureResponse = await makePocketBaseRequest('/api/collections/signatures/records', {
@@ -2088,10 +2134,15 @@ app.post('/api/public/signatures', async (req, res) => {
         }, adminToken);
         
         const signature = await signatureResponse.json();
-        console.log('✅ Signature created successfully:', {
+        console.log('✅ Signature created successfully with audit trail:', {
             signature_id: signature.id,
             quote_id: signature.quote_id || quote_id,
-            signer_name: signature.signer_name
+            signer_name: signature.signer_name,
+            signer_email: signature.signer_email,
+            ip_address: signature.ip_address,
+            timezone: signature.timezone,
+            document_hash_length: signature.document_hash?.length || 0,
+            signed_at: signature.signed_at
         });
         
         // Update quote status to accepted

@@ -173,6 +173,7 @@ class ProductsPage {
                 cost_price: parseFloat(productData.cost_price) || 0,
                 markup_value: parseFloat(productData.markup_value) || 0,
                 vat_rate: parseFloat(productData.vat_rate) || 25,
+                unit_type: productData.unit_type || 'hours',
                 price: finalPrice
             };
             
@@ -184,6 +185,8 @@ class ProductsPage {
             delete dataToUpdate.updated;
             delete dataToUpdate.expand;
             delete dataToUpdate.company;
+            
+            console.log('Updating product with data:', dataToUpdate);
             
             await window.apiClient.updateRecord('products', productId, dataToUpdate);
             
@@ -425,10 +428,12 @@ class ProductsPage {
     async saveEdit() {
         if (!this.editingProductId) return;
         
+        console.log('Saving edit with editableProduct:', this.editableProduct);
         await this.updateProduct(this.editingProductId, this.editableProduct);
     }
     
     updateEditableProduct(field, value) {
+        console.log(`Updating editableProduct field '${field}' to '${value}'`);
         this.editableProduct[field] = value;
         
         // If it's a price-related field, recalculate and update display
@@ -848,6 +853,7 @@ class ProductsPage {
         });
         
         document.getElementById('new-product-unit-type')?.addEventListener('change', (e) => {
+            console.log(`Setting newProduct unit_type to '${e.target.value}'`);
             this.newProduct.unit_type = e.target.value;
         });
         

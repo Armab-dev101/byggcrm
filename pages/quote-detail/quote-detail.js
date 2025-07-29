@@ -2880,10 +2880,8 @@ class QuoteDetailPage {
             if (input) {
                 input.disabled = !enabled;
                 if (!enabled) {
-                    input.style.opacity = '0.6';
                     input.style.pointerEvents = 'none';
                 } else {
-                    input.style.opacity = '';
                     input.style.pointerEvents = '';
                 }
             }
@@ -2905,10 +2903,8 @@ class QuoteDetailPage {
             if (button) {
                 button.disabled = !enabled;
                 if (!enabled) {
-                    button.style.opacity = '0.6';
                     button.style.pointerEvents = 'none';
                 } else {
-                    button.style.opacity = '';
                     button.style.pointerEvents = '';
                 }
             }
@@ -2921,10 +2917,8 @@ class QuoteDetailPage {
         lineItemControls.forEach(control => {
             if (control) {
                 if (!enabled) {
-                    control.style.opacity = '0.6';
                     control.style.pointerEvents = 'none';
                 } else {
-                    control.style.opacity = '';
                     control.style.pointerEvents = '';
                 }
             }
@@ -2936,10 +2930,8 @@ class QuoteDetailPage {
             if (btn) {
                 btn.disabled = !enabled;
                 if (!enabled) {
-                    btn.style.opacity = '0.6';
                     btn.style.pointerEvents = 'none';
                 } else {
-                    btn.style.opacity = '';
                     btn.style.pointerEvents = '';
                 }
             }
@@ -2950,10 +2942,8 @@ class QuoteDetailPage {
         fileControls.forEach(control => {
             if (control) {
                 if (!enabled) {
-                    control.style.opacity = '0.6';
                     control.style.pointerEvents = 'none';
                 } else {
-                    control.style.opacity = '';
                     control.style.pointerEvents = '';
                 }
             }
@@ -2964,10 +2954,8 @@ class QuoteDetailPage {
         if (productSearch) {
             productSearch.disabled = !enabled;
             if (!enabled) {
-                productSearch.style.opacity = '0.6';
                 productSearch.style.pointerEvents = 'none';
             } else {
-                productSearch.style.opacity = '';
                 productSearch.style.pointerEvents = '';
             }
         }
@@ -2976,22 +2964,18 @@ class QuoteDetailPage {
         if (this.customerDropdown) {
             if (!enabled) {
                 this.customerDropdown.style.pointerEvents = 'none';
-                this.customerDropdown.style.opacity = '0.6';
                 // Force close dropdown when disabled
                 this.customerDropdown.style.display = 'none';
             } else {
                 this.customerDropdown.style.pointerEvents = '';
-                this.customerDropdown.style.opacity = '';
             }
         }
         
         // Dropdown icon
         if (this.dropdownIcon) {
             if (!enabled) {
-                this.dropdownIcon.style.opacity = '0.6';
                 this.dropdownIcon.style.pointerEvents = 'none';
             } else {
-                this.dropdownIcon.style.opacity = '';
                 this.dropdownIcon.style.pointerEvents = '';
             }
         }
@@ -3000,10 +2984,8 @@ class QuoteDetailPage {
         const clientSelectContainer = document.querySelector('.client-select-container');
         if (clientSelectContainer) {
             if (!enabled) {
-                clientSelectContainer.style.opacity = '0.6';
                 clientSelectContainer.style.pointerEvents = 'none';
             } else {
-                clientSelectContainer.style.opacity = '';
                 clientSelectContainer.style.pointerEvents = '';
             }
         }
@@ -3069,11 +3051,9 @@ class QuoteDetailPage {
         if (previewBtn2) {
             if (canEdit) {
                 previewBtn2.disabled = false;
-                previewBtn2.style.opacity = '';
                 previewBtn2.style.pointerEvents = '';
             } else {
                 previewBtn2.disabled = true;
-                previewBtn2.style.opacity = '0.6';
                 previewBtn2.style.pointerEvents = 'none';
             }
         }
@@ -3081,11 +3061,9 @@ class QuoteDetailPage {
         if (deleteBtnFooter) {
             if (canEdit) {
                 deleteBtnFooter.disabled = false;
-                deleteBtnFooter.style.opacity = '';
                 deleteBtnFooter.style.pointerEvents = '';
             } else {
                 deleteBtnFooter.disabled = true;
-                deleteBtnFooter.style.opacity = '0.6';
                 deleteBtnFooter.style.pointerEvents = 'none';
             }
         }

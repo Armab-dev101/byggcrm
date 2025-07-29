@@ -146,10 +146,7 @@ class ProductsPage {
                 company: companyId
             };
             
-            console.log('Saving product with data:', JSON.stringify(productData, null, 2));
-            
-            const result = await window.apiClient.createRecord('products', productData);
-            console.log('PocketBase create result:', result);
+            await window.apiClient.createRecord('products', productData);
             
             // Reset form and refresh data
             this.resetNewProductForm();
@@ -187,10 +184,10 @@ class ProductsPage {
             delete dataToUpdate.expand;
             delete dataToUpdate.company;
             
-            console.log('Updating product with data:', JSON.stringify(dataToUpdate, null, 2));
+            // Remove typo field if it exists (legacy data cleanup)
+            delete dataToUpdate.unti_type;
             
-            const result = await window.apiClient.updateRecord('products', productId, dataToUpdate);
-            console.log('PocketBase update result:', result);
+            await window.apiClient.updateRecord('products', productId, dataToUpdate);
             
             // Update local data
             const productIndex = this.products.findIndex(p => p.id === productId);
@@ -430,12 +427,10 @@ class ProductsPage {
     async saveEdit() {
         if (!this.editingProductId) return;
         
-        console.log('Saving edit with editableProduct:', this.editableProduct);
         await this.updateProduct(this.editingProductId, this.editableProduct);
     }
     
     updateEditableProduct(field, value) {
-        console.log(`Updating editableProduct field '${field}' to '${value}'`);
         this.editableProduct[field] = value;
         
         // If it's a price-related field, recalculate and update display
@@ -855,7 +850,6 @@ class ProductsPage {
         });
         
         document.getElementById('new-product-unit-type')?.addEventListener('change', (e) => {
-            console.log(`Setting newProduct unit_type to '${e.target.value}'`);
             this.newProduct.unit_type = e.target.value;
         });
         

@@ -64,11 +64,18 @@ class QuoteViewPage {
             console.log('🔧 Loading quote content for preview...');
             await this.loadQuoteForPreview();
             
-            // Check if GDPR consent was previously given
+            // Check if quote is already signed first
+            const isAlreadySigned = await this.checkSignatureStatus();
+            
+            // Check if GDPR consent was previously given OR if quote is already signed
             const hasGdprConsent = this.checkGdprConsent();
             
-            if (hasGdprConsent) {
-                console.log('🛡️ GDPR consent already given, quote fully accessible');
+            if (hasGdprConsent || isAlreadySigned) {
+                if (isAlreadySigned) {
+                    console.log('🛡️ Quote is signed - no GDPR consent needed');
+                } else {
+                    console.log('🛡️ GDPR consent already given, quote fully accessible');
+                }
                 // Content already loaded above, just enable interaction
                 this.enableFullQuoteAccess();
             } else {
@@ -359,9 +366,7 @@ class QuoteViewPage {
             // Update company email in GDPR overlay if it's still visible
             this.setCompanyEmailInGdpr();
             
-            // Check if quote is already signed
-            await this.checkSignatureStatus();
-            
+            // Note: checkSignatureStatus() is now called earlier in init()
             // Note: We skip marking quote as "viewed" for public access
             // since it requires authentication
             

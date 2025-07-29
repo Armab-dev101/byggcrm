@@ -109,9 +109,6 @@ class QuoteDetailPage {
             console.log('Quote ID extracted from URL:', this.quoteId);
             console.log('Client ID for preloading:', this.preloadClientId);
             
-            // Set default dates
-            await this.setDefaultDates();
-            
                     // Initialize event listeners
         this.initEventListeners();
         
@@ -121,9 +118,12 @@ class QuoteDetailPage {
         // Initialize preview functionality
         this.initPreviewFunctionality();
             
-            // Fetch data
+            // Fetch data (this ensures authentication is complete)
             await this.fetchClients();
             await this.fetchProducts();
+            
+            // Set default dates AFTER authentication is complete
+            await this.setDefaultDates();
             
             if (this.quoteId) {
                 await this.fetchQuote();
@@ -152,9 +152,16 @@ class QuoteDetailPage {
         
         console.log('🔧 setDefaultDates: Starting to set default dates...');
         
+        // Wait a bit if user is not authenticated yet (should not happen after moving this call)
+        let currentUser = window.authManager.getUser();
+        if (!currentUser) {
+            console.log('🔧 setDefaultDates: User not authenticated yet, waiting...');
+            await new Promise(resolve => setTimeout(resolve, 100));
+            currentUser = window.authManager.getUser();
+        }
+        
         try {
             // Get current user with company expansion to load expiry time setting
-            const currentUser = window.authManager.getUser();
             console.log('🔧 setDefaultDates: Current user:', currentUser);
             
             if (currentUser && currentUser.company && currentUser.company.length > 0) {

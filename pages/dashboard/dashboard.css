@@ -535,21 +535,7 @@
 
 /* All filter styles moved to shared/css/components.css for global consistency */
 
-.filter-bar .filter-group label {
-    color: var(--text-gray);
-    font-weight: 500;
-    margin-bottom: 0;
-    font-size: 0.85rem;
-}
-
-/* Filter input styling moved to shared/css/components.css for consistency */
-
-.filter-label {
-    font-size: 0.85rem;
-    color: var(--text-gray);
-    font-weight: 500;
-    margin-bottom: 0;
-}
+/* Filter label styling moved to shared/css/components.css for consistency */
 
 .filter-buttons {
     display: flex;

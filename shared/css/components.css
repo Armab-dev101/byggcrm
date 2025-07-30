@@ -92,6 +92,16 @@
     opacity: 0.7;
 }
 
+/* Filter input standardization - ensures all filter inputs look identical */
+.filter-card .input,
+.filter-bar .filter-group .input,
+.filter-group .input {
+    padding: 6px 10px;
+    height: 32px;
+    font-size: 0.9rem;
+    width: 100%;
+}
+
 /* =====================================================
    END FILTER CARD STYLES
    ===================================================== */

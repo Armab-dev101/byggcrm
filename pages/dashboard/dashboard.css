@@ -527,9 +527,6 @@
 
 /* All filter styles moved to shared/css/components.css for consistency */
 
-.filter-actions {
-}
-
 .active-filters {
     display: flex;
     gap: 8px;

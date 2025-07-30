@@ -1622,6 +1622,64 @@ app.get('/api/admin/companies/:companyId/quotes', async (req, res) => {
     }
 });
 
+// Admin single quote endpoint
+app.get('/api/admin/quotes/:quoteId', async (req, res) => {
+    try {
+        const { quoteId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin quote access granted to:', userData.record.email, 'for quote:', quoteId);
+        
+        // Use admin token to get quote
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const queryParams = new URLSearchParams(req.query);
+        
+        const quoteResponse = await fetch(`${PB_URL}/api/collections/quotes/records/${quoteId}?${queryParams.toString()}`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!quoteResponse.ok) {
+            const errorData = await quoteResponse.text();
+            console.error('❌ PocketBase quote fetch error:', errorData);
+            if (quoteResponse.status === 404) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
+            return res.status(500).json({ error: 'Failed to fetch quote' });
+        }
+        
+        const quoteData = await quoteResponse.json();
+        console.log('✅ Admin quote fetch successful for:', quoteId);
+        res.json(quoteData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin quote endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch quote: ' + error.message });
+    }
+});
+
 app.get('/api/admin/companies/:companyId', async (req, res) => {
     try {
         const { companyId } = req.params;

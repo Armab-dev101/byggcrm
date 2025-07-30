@@ -174,6 +174,13 @@ class ApiClient {
                 return result;
             }
             
+            if (collection === 'quotes' && this.isAdminUser()) {
+                console.log(`API: Using admin endpoint for quote ${id}`);
+                const result = await this.get(`/api/admin/quotes/${id}`, params);
+                console.log(`API: Successfully got admin quote ${id}:`, result);
+                return result;
+            }
+            
             const result = await this.get(`/api/collections/${collection}/${id}`, params);
             console.log(`API: Successfully got record ${collection}/${id}:`, result);
             return result;

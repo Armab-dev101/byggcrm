@@ -534,7 +534,6 @@
    ======================================== */
 
 /* All filter styles moved to shared/css/components.css for global consistency */
-}
 
 .filter-bar .filter-group label {
     color: var(--text-gray);

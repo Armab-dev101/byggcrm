@@ -1726,6 +1726,65 @@ app.get('/api/admin/clients/:clientId', async (req, res) => {
     }
 });
 
+// Admin client update endpoint - allow admin users to update any client by ID
+app.patch('/api/admin/clients/:clientId', async (req, res) => {
+    try {
+        const { clientId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin client update access granted to:', userData.record.email, 'for client:', clientId);
+        
+        // Use admin token to update client
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records/${clientId}`, {
+            method: 'PATCH',
+            headers: {
+                'Authorization': `Bearer ${adminToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(req.body)
+        });
+        
+        if (!clientResponse.ok) {
+            if (clientResponse.status === 404) {
+                return res.status(404).json({ error: 'Client not found' });
+            }
+            const errorData = await clientResponse.text();
+            console.error('❌ PocketBase client update error:', errorData);
+            return res.status(500).json({ error: 'Failed to update client' });
+        }
+        
+        const updatedClientData = await clientResponse.json();
+        console.log('✅ Admin client update successful for:', clientId);
+        res.json(updatedClientData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin client update endpoint:', error);
+        res.status(500).json({ error: 'Failed to update client: ' + error.message });
+    }
+});
+
 // Collection endpoints (generic CRUD)
 app.get('/api/collections/:collection', async (req, res) => {
     try {

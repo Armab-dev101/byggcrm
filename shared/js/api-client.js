@@ -188,7 +188,23 @@ class ApiClient {
     }
 
     async updateRecord(collection, id, data) {
-        return this.patch(`/api/collections/${collection}/${id}`, data);
+        console.log(`API: Updating record ${collection}/${id} with data:`, data);
+        try {
+            // For admin users updating clients, use admin endpoint
+            if (collection === 'clients' && this.isAdminUser()) {
+                console.log(`API: Using admin endpoint for updating client ${id}`);
+                const result = await this.patch(`/api/admin/clients/${id}`, data);
+                console.log(`API: Successfully updated admin client ${id}:`, result);
+                return result;
+            }
+            
+            const result = await this.patch(`/api/collections/${collection}/${id}`, data);
+            console.log(`API: Successfully updated record ${collection}/${id}:`, result);
+            return result;
+        } catch (error) {
+            console.error(`API: Failed to update record ${collection}/${id}:`, error);
+            throw error;
+        }
     }
 
     async deleteRecord(collection, id) {

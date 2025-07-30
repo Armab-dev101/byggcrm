@@ -402,10 +402,20 @@ class ClientDetailPage {
     toggleInfoItem(itemId, value, renderCallback) {
         const item = document.getElementById(itemId);
         if (value) {
+            // Use timeout to allow smooth transition
             item.style.display = 'flex';
+            setTimeout(() => {
+                item.style.opacity = '1';
+                item.style.maxHeight = '100px';
+            }, 10);
             if (renderCallback) renderCallback();
         } else {
-            item.style.display = 'none';
+            // Smooth hide transition
+            item.style.opacity = '0';
+            item.style.maxHeight = '0';
+            setTimeout(() => {
+                item.style.display = 'none';
+            }, 300);
         }
     }
     

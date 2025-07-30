@@ -123,6 +123,16 @@ class MenuComponent {
         this.updateCompanySelectorUI();
         this.updateMenuLinks();
         
+        // Dispatch custom event for other components (like admin.js)
+        const companyChangeEvent = new CustomEvent('companySelectionChanged', {
+            detail: {
+                companyId: company ? company.id : null,
+                company: company
+            }
+        });
+        window.dispatchEvent(companyChangeEvent);
+        console.log('📢 Dispatched company selection event');
+        
         // Navigate to current page with company filter
         this.navigateWithCompany();
     }

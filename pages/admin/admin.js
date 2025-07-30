@@ -78,24 +78,17 @@ class AdminDashboard {
     initEventListeners() {
         console.log('🎧 Setting up event listeners...');
         
-        // Company selector
-        const companySelector = document.getElementById('company-selector');
-        if (companySelector) {
-            companySelector.addEventListener('change', (e) => {
-                this.switchCompany(e.target.value);
-            });
-        }
+        // Listen for company changes from menu.js company selector
+        window.addEventListener('companySelectionChanged', (event) => {
+            console.log('🏢 Admin: Company changed via menu selector:', event.detail);
+            const companyId = event.detail.companyId || 'all';
+            this.switchCompany(companyId);
+        });
         
         // Browser navigation (back/forward buttons)
         window.addEventListener('popstate', (event) => {
             console.log('🔙 Browser navigation detected');
             this.parseURL();
-            
-            // Update company selector without triggering change event
-            const selector = document.getElementById('company-selector');
-            if (selector) {
-                selector.value = this.selectedCompany;
-            }
             
             // Update dashboard for new company selection
             this.updateDashboardForCompany();
@@ -1277,6 +1270,15 @@ class AdminDashboard {
         }
         
         console.log('🔗 Parsed URL - Selected company:', this.selectedCompany);
+        
+        // Update selectedCompanyData if we have companies loaded
+        if (this.companies && this.companies.length > 0) {
+            if (this.selectedCompany === 'all') {
+                this.selectedCompanyData = null;
+            } else {
+                this.selectedCompanyData = this.companies.find(c => c.id === this.selectedCompany);
+            }
+        }
     }
     
     updateURL() {

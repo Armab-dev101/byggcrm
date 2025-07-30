@@ -525,32 +525,9 @@
 
 /* Filter styles moved to shared/css/components.css for consistency */
 
-.filter-card .sidebar-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--text-white);
-    margin: 0;
-    display: flex;
-    align-items: center;
-}
-
-.sidebar-icon {
-    margin-right: 8px;
-    color: var(--light-purple);
-}
-
-.separator-line {
-    height: 1px;
-    background: var(--border-dark);
-    margin: 0 24px;
-}
+/* All filter styles moved to shared/css/components.css for consistency */
 
 .filter-actions {
-    display: flex;
-    gap: 8px;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 24px 20px;
 }
 
 .active-filters {

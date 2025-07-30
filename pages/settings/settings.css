@@ -385,40 +385,76 @@
 }
 
 [data-theme="light"] .toolbar-btn {
-    background: #ffffff;
-    border-color: #d1d5db;
-    color: #374151;
+    background: var(--light-purple);
+    border-color: var(--light-purple);
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .toolbar-btn i {
-    color: #374151 !important;
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .toolbar-btn:hover {
-    background: #f3f4f6;
-    color: #111827;
+    background: var(--dark-purple);
+    border-color: var(--dark-purple);
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .toolbar-btn:hover i {
-    color: #111827 !important;
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .toolbar-btn.active {
-    background: var(--light-purple);
-    color: #ffffff;
-    border-color: var(--light-purple);
+    background: var(--dark-purple);
+    border-color: var(--dark-purple);
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .toolbar-btn.active i {
-    color: #ffffff !important;
+    color: #FFFFFF !important;
+}
+
+/* Dark mode rich editor content */
+.rich-editor-content {
+    color: var(--text-white);
+    background: var(--section-bg);
+    border: 1px solid var(--border-light);
+    border-top: none;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
+    padding: 12px 16px;
+    min-height: 120px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rich-editor-content:focus {
+    border-color: var(--light-purple);
+    box-shadow: 0 0 0 2px rgba(166, 77, 121, 0.2);
+}
+
+.rich-editor-content:empty:before {
+    content: attr(data-placeholder);
+    color: var(--text-gray);
+    pointer-events: none;
 }
 
 [data-theme="light"] .rich-editor-content {
     color: #111827;
+    background: #ffffff;
+    border-color: #d1d5db;
 }
 
 [data-theme="light"] .rich-editor-content:focus {
     background: #f9fafb;
+    border-color: var(--dark-purple);
+    box-shadow: 0 0 0 2px rgba(116, 28, 71, 0.2);
+}
+
+[data-theme="light"] .rich-editor-content:empty:before {
+    color: #9ca3af;
 }
 
 [data-theme="light"] .settings-actions {

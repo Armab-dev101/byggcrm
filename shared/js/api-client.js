@@ -190,14 +190,10 @@ class ApiClient {
 
     // Admin methods for company data access
     async getCompanyClients(companyId, params = {}) {
-        console.log('🔧 getCompanyClients called:', { companyId, params, isAdmin: this.isAdminUser() });
         if (!this.isAdminUser()) {
             throw new Error('Admin access required for company clients');
         }
-        console.log('🔧 Making request to:', `/api/admin/companies/${companyId}/clients`);
-        const result = await this.get(`/api/admin/companies/${companyId}/clients`, params);
-        console.log('🔧 getCompanyClients result:', result);
-        return result;
+        return this.get(`/api/admin/companies/${companyId}/clients`, params);
     }
 
     async getCompanyQuotes(companyId, params = {}) {

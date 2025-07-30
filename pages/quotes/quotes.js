@@ -26,9 +26,20 @@ class QuotesPage {
         this.init();
     }
     
-    init() {
-        this.initializeEventListeners();
-        this.loadQuotes();
+    async init() {
+        try {
+            // Wait for authentication to complete first
+            console.log('🔧 Quotes: Waiting for authentication...');
+            await window.authManager.checkAuth();
+            console.log('🔧 Quotes: Authentication complete, loading quotes...');
+            
+            this.initializeEventListeners();
+            await this.loadQuotes();
+        } catch (error) {
+            console.error('Failed to initialize quotes page:', error);
+            this.initializeEventListeners();
+            // Show empty state or error
+        }
     }
     
     // ========================================

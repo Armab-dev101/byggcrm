@@ -527,10 +527,7 @@
 
 /* All filter styles moved to shared/css/components.css for consistency */
 
-.active-filters {
-    display: flex;
-    gap: 8px;
-}
+/* active-filters style moved to shared/css/components.css for consistency */
 
 /* ========================================
    ENHANCED ACTIVITY FILTERS - PHASE 2

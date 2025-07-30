@@ -11,6 +11,22 @@
     display: block !important;
 }
 
+/* Ensure company options don't leak outside dropdown */
+.company-options {
+    display: block;
+}
+
+/* Debug: ensure dropdown container is properly positioned */
+.company-selector {
+    position: relative;
+    z-index: 10;
+}
+
+.company-dropdown {
+    position: relative;
+    z-index: 10;
+}
+
 /* ========================================
    ADMIN HEADER
    ======================================== */

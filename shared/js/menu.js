@@ -331,6 +331,12 @@ class MenuComponent {
 
         if (!companyBtn || !companyDropdown) return;
 
+        // Ensure dropdown starts closed
+        this.dropdownOpen = false;
+        companyDropdown.classList.remove('dropdown-open');
+        companyBtn.classList.remove('dropdown-open');
+        console.log('🔒 Company dropdown initialized as closed');
+
         // Toggle dropdown
         companyBtn.addEventListener('click', (e) => {
             e.preventDefault();

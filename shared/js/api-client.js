@@ -124,12 +124,26 @@ class ApiClient {
 
     // Collection methods
     async getRecords(collection, params = {}) {
+        // For admin users accessing companies, use admin endpoint  
+        if (collection === 'companies' && this.isAdminUser()) {
+            console.log(`API: Using admin endpoint for companies list`);
+            return this.get(`/api/admin/companies`, params);
+        }
+        
         return this.get(`/api/collections/${collection}`, params);
     }
 
     async getRecord(collection, id, params = {}) {
         console.log(`API: Getting record ${collection}/${id} with params:`, params);
         try {
+            // For admin users accessing companies, use admin endpoint
+            if (collection === 'companies' && this.isAdminUser()) {
+                console.log(`API: Using admin endpoint for company ${id}`);
+                const result = await this.get(`/api/admin/companies/${id}`, params);
+                console.log(`API: Successfully got admin company ${id}:`, result);
+                return result;
+            }
+            
             const result = await this.get(`/api/collections/${collection}/${id}`, params);
             console.log(`API: Successfully got record ${collection}/${id}:`, result);
             return result;
@@ -149,6 +163,28 @@ class ApiClient {
 
     async deleteRecord(collection, id) {
         return this.delete(`/api/collections/${collection}/${id}`);
+    }
+
+    // Admin methods for company data access
+    async getCompanyClients(companyId, params = {}) {
+        if (!this.isAdminUser()) {
+            throw new Error('Admin access required for company clients');
+        }
+        return this.get(`/api/admin/companies/${companyId}/clients`, params);
+    }
+
+    async getCompanyQuotes(companyId, params = {}) {
+        if (!this.isAdminUser()) {
+            throw new Error('Admin access required for company quotes');
+        }
+        return this.get(`/api/admin/companies/${companyId}/quotes`, params);
+    }
+
+    // Check if current user is admin
+    isAdminUser() {
+        const user = window.authManager?.getUser();
+        const adminRoles = ['admin', 'superadmin', 'csm'];
+        return user && adminRoles.includes(user.user_type);
     }
 
     // Utility methods

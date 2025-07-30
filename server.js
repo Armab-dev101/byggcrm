@@ -415,6 +415,8 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
     }
 }
 
+
+
 /**
  * Send post-client-creation webhook/API call
  * @param {object} client - The created client object
@@ -659,6 +661,7 @@ app.post('/api/auth/register', async (req, res) => {
                     } catch (linkError) {
                         console.warn('⚠️  Error linking user to company:', linkError);
                     }
+
                 } else {
                     const error = await companyResponse.text();
                     console.error('❌ Company creation failed:', error);
@@ -1511,6 +1514,160 @@ app.patch('/api/admin/users/:id', async (req, res) => {
     } catch (error) {
         console.error('❌ Error updating user:', error);
         res.status(500).json({ error: 'Failed to update user: ' + error.message });
+    }
+});
+
+// Admin company data endpoints - give admin users access to all company-related data
+app.get('/api/admin/companies/:companyId/clients', async (req, res) => {
+    try {
+        const { companyId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin company clients access granted to:', userData.record.email, 'for company:', companyId);
+        
+        // Use admin token to get company clients
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const queryParams = new URLSearchParams(req.query);
+        queryParams.set('filter', `company="${companyId}"`);
+        
+        const clientsResponse = await fetch(`${PB_URL}/api/collections/clients/records?${queryParams.toString()}`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!clientsResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch company clients' });
+        }
+        
+        const clientsData = await clientsResponse.json();
+        res.json(clientsData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin company clients endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch company clients: ' + error.message });
+    }
+});
+
+app.get('/api/admin/companies/:companyId/quotes', async (req, res) => {
+    try {
+        const { companyId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin company quotes access granted to:', userData.record.email, 'for company:', companyId);
+        
+        // Use admin token to get company quotes
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const queryParams = new URLSearchParams(req.query);
+        queryParams.set('filter', `company="${companyId}"`);
+        
+        const quotesResponse = await fetch(`${PB_URL}/api/collections/quotes/records?${queryParams.toString()}`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!quotesResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch company quotes' });
+        }
+        
+        const quotesData = await quotesResponse.json();
+        res.json(quotesData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin company quotes endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch company quotes: ' + error.message });
+    }
+});
+
+app.get('/api/admin/companies/:companyId', async (req, res) => {
+    try {
+        const { companyId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin company detail access granted to:', userData.record.email, 'for company:', companyId);
+        
+        // Use admin token to get company details
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records/${companyId}`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!companyResponse.ok) {
+            return res.status(500).json({ error: 'Failed to fetch company details' });
+        }
+        
+        const companyData = await companyResponse.json();
+        res.json(companyData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin company detail endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch company details: ' + error.message });
     }
 });
 

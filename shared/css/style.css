@@ -779,6 +779,27 @@ button:disabled, .button:disabled {
   color: #FFFFFF !important; /* Always white icons on hover for all button variants in light mode */
 }
 
+/* Light mode override for icon buttons */
+[data-theme="light"] .btn-icon-small {
+  background: var(--light-purple);
+  border: 1px solid var(--light-purple);
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-icon-small:hover {
+  background: var(--dark-purple);
+  color: #FFFFFF !important;
+  border-color: var(--dark-purple);
+}
+
+[data-theme="light"] .btn-icon-small i {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-icon-small:hover i {
+  color: #FFFFFF !important;
+}
+
 /* Light mode override for legend buttons - use dark text */
 [data-theme="light"] .legend-btn {
   color: var(--text-white) !important; /* Use dark text in light mode */
@@ -3001,9 +3022,9 @@ tbody tr:hover {
 } */
 
 .btn-icon-small {
-  background: transparent;
-  border: 1px solid var(--border-dark);
-  color: var(--light-purple) !important;
+  background: var(--light-purple);
+  border: 1px solid var(--light-purple);
+  color: #FFFFFF !important;
   padding: 6px 8px;
   border-radius: var(--border-radius-sm);
   cursor: pointer;
@@ -3012,9 +3033,17 @@ tbody tr:hover {
 }
 
 .btn-icon-small:hover {
-  background: var(--light-purple);
+  background: var(--dark-purple);
   color: #FFFFFF !important;
-  border-color: var(--light-purple);
+  border-color: var(--dark-purple);
+}
+
+.btn-icon-small i {
+  color: #FFFFFF !important;
+}
+
+.btn-icon-small:hover i {
+  color: #FFFFFF !important;
 }
 
 .comment-edit-form {

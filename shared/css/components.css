@@ -197,9 +197,9 @@
 
 /* Icon Buttons */
 .btn-icon-small {
-  background: transparent;
-  border: 1px solid var(--border-dark);
-  color: var(--text-gray);
+  background: var(--light-purple);
+  border: 1px solid var(--light-purple);
+  color: #FFFFFF !important;
   padding: 6px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
@@ -208,8 +208,16 @@
 
 .btn-icon-small:hover {
   background: var(--dark-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border-color: var(--dark-purple);
+}
+
+.btn-icon-small i {
+  color: #FFFFFF !important;
+}
+
+.btn-icon-small:hover i {
+  color: #FFFFFF !important;
 }
 
 /* ========================================

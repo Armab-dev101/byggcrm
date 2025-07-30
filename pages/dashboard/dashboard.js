@@ -1033,14 +1033,24 @@ class DashboardPage {
         // Activity type badge
         if (this.activityFilter) {
             const typeLabels = {
-                'clients': 'Client Activities',
-                'quotes': 'Quote Activities', 
-                'comments': 'Comments'
+                'new-client': 'New Client Created',
+                'client-created': 'Client Created',
+                'new-quote': 'New Quote Created',
+                'quote-created': 'Quote Created',
+                'quote-sent': 'Quote Sent',
+                'quote-viewed': 'Quote Viewed',
+                'quote-accepted': 'Quote Accepted',
+                'quote-rejected': 'Quote Rejected',
+                'quote-expired': 'Quote Expired',
+                'quote-signed': 'Quote Signed',
+                'signature-created': 'Signature Created',
+                'new-comment': 'New Comment',
+                'comment-added': 'Comment Added'
             };
             badges.push(`
                 <span class="status-badge" data-filter="type">
                     <i class="fas fa-tag"></i>
-                    ${typeLabels[this.activityFilter]}
+                    ${typeLabels[this.activityFilter] || this.activityFilter}
                     <i class="fas fa-times" onclick="window.dashboardPage.clearFilter('type')"></i>
                 </span>
             `);
@@ -1225,14 +1235,8 @@ class DashboardPage {
         
         // 2. Filter by activity type
         if (this.activityFilter) {
-            const filterMap = {
-                'clients': ['new-client', 'client-created'],
-                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-signed', 'quote-rejected', 'quote-expired', 'signature-created'],
-                'comments': ['new-comment', 'comment-added']
-            };
-            
-            const allowedTypes = filterMap[this.activityFilter] || [];
-            filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
+            // Support direct activity type filtering (no more grouping)
+            filtered = filtered.filter(activity => activity.type === this.activityFilter);
         }
         
         // 3. Filter by time period

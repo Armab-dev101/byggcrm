@@ -901,14 +901,8 @@ class AdminDashboard {
         
         // 2. Filter by activity type
         if (this.activityFilter) {
-            const filterMap = {
-                'clients': ['new-client', 'client-created'],
-                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired'],
-                'comments': ['new-comment', 'comment-added']
-            };
-            
-            const allowedTypes = filterMap[this.activityFilter] || [];
-            filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
+            // Support direct activity type filtering (no more grouping)
+            filtered = filtered.filter(activity => activity.type === this.activityFilter);
         }
         
         // 3. Filter by time period

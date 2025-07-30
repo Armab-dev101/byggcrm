@@ -1,4 +1,25 @@
 /* =====================================================
+   STANDARDIZED PAGE HEADER - USED ON ALL PAGES
+   ===================================================== */
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.page-header h1 {
+    margin-bottom: 4px;
+}
+
+.page-header p {
+    margin: 0;
+}
+
+/* =====================================================
    STANDARDIZED FILTER CARD STYLES - USED ON ALL PAGES
    ===================================================== */
 

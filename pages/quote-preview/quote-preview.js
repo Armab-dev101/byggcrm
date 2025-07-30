@@ -27,7 +27,7 @@ class QuotePreviewPage {
             
             // Wait for authentication
             console.log('🔧 QuotePreview: Waiting for authentication...');
-            await this.waitForAuthentication();
+            await window.authManager.checkAuth();
             console.log('🔧 QuotePreview: Authentication ready');
             
             // Get quote ID from URL
@@ -64,30 +64,7 @@ class QuotePreviewPage {
         }
     }
     
-    async waitForAuthentication() {
-        return new Promise((resolve, reject) => {
-            let attempts = 0;
-            const maxAttempts = 50; // 5 seconds timeout
-            
-            const checkAuth = () => {
-                attempts++;
-                
-                // isAuthenticated is a property, not a function
-                if (window.authManager && window.authManager.isAuthenticated === true) {
-                    console.log('🔧 QuotePreview: Authentication confirmed');
-                    resolve();
-                } else if (attempts >= maxAttempts) {
-                    console.error('🔧 QuotePreview: Authentication timeout');
-                    console.log('🔧 QuotePreview: authManager exists:', !!window.authManager);
-                    console.log('🔧 QuotePreview: isAuthenticated value:', window.authManager?.isAuthenticated);
-                    reject(new Error('Authentication timeout. Please log in again.'));
-                } else {
-                    setTimeout(checkAuth, 100);
-                }
-            };
-            checkAuth();
-        });
-    }
+
     
     getQuoteIdFromUrl() {
         const urlParams = new URLSearchParams(window.location.search);

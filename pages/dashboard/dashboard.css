@@ -530,44 +530,10 @@
 /* active-filters style moved to shared/css/components.css for consistency */
 
 /* ========================================
-   ENHANCED ACTIVITY FILTERS - PHASE 2
+   ENHANCED ACTIVITY FILTERS - PHASE 2 - MOVED TO COMPONENTS.CSS
    ======================================== */
 
-/* Activity Filters Layout */
-.activity-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 24px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--border-dark);
-}
-
-.filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 200px;
-}
-
-/* Filter Bar Layout - matching clients.css exactly */
-.filter-bar {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-end;
-    margin-top: 0;
-    margin-bottom: 16px;
-    gap: 16px;
-    justify-content: space-between;
-    padding: 16px 24px 0;
-}
-
-.filter-bar .filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
+/* All filter styles moved to shared/css/components.css for global consistency */
 }
 
 .filter-bar .filter-group label {

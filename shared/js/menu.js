@@ -264,7 +264,6 @@ class MenuComponent {
                         </div>
                         <div class="company-options" id="company-options">
                             <div class="company-option company-option-all" data-company-id="">
-                                <i class="fas fa-globe"></i>
                                 <span>Alle Selskap</span>
                             </div>
                             <!-- Companies will be populated by JS -->
@@ -441,7 +440,6 @@ class MenuComponent {
             option.className = 'company-option';
             option.dataset.companyId = company.id;
             option.innerHTML = `
-                <i class="fas fa-building"></i>
                 <span>${company.name}</span>
             `;
             optionsContainer.appendChild(option);

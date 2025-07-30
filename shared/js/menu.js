@@ -341,7 +341,9 @@ class MenuComponent {
         
         if (dropdown && btn) {
             this.dropdownOpen = !this.dropdownOpen;
-            dropdown.style.display = this.dropdownOpen ? 'block' : 'none';
+            
+            // Use CSS classes instead of inline styles for better compatibility
+            dropdown.classList.toggle('dropdown-open', this.dropdownOpen);
             btn.classList.toggle('dropdown-open', this.dropdownOpen);
             
             // Focus search when opening
@@ -363,7 +365,7 @@ class MenuComponent {
         
         if (dropdown && btn) {
             this.dropdownOpen = false;
-            dropdown.style.display = 'none';
+            dropdown.classList.remove('dropdown-open');
             btn.classList.remove('dropdown-open');
         }
     }

@@ -2,6 +2,15 @@
    ADMIN DASHBOARD STYLES
    ======================================== */
 
+/* Fix for company selector dropdown being stuck open on admin page */
+.company-dropdown-menu {
+    display: none !important;
+}
+
+.company-dropdown-menu.dropdown-open {
+    display: block !important;
+}
+
 /* ========================================
    ADMIN HEADER
    ======================================== */

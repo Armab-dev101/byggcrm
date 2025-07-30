@@ -508,6 +508,10 @@ tr:hover td {
   display: none;
 }
 
+.company-dropdown-menu.dropdown-open {
+  display: block;
+}
+
 .company-search-container {
   position: relative;
   padding: 12px;

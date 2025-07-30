@@ -764,6 +764,150 @@ class ClientDetailPage {
             currency: 'NOK' 
         }).format(amount).replace('NOK', 'kr').replace(/\s+kr$/, ' kr');
     }
+    
+    // ========================================
+    // EDIT CUSTOMER METHODS
+    // ========================================
+    
+    toggleEdit() {
+        this.isEditing = !this.isEditing;
+        const viewMode = document.getElementById('customer-info-view');
+        const editMode = document.getElementById('customer-info-edit');
+        
+        if (this.isEditing) {
+            // Switch to edit mode - populate fields with current data
+            document.getElementById('edit-name').value = this.client.name || '';
+            document.getElementById('edit-status').value = this.client.status || 'new_lead';
+            document.getElementById('edit-phone').value = this.client.phone || '';
+            document.getElementById('edit-email').value = this.client.email || '';
+            document.getElementById('edit-address').value = this.client.address || '';
+            document.getElementById('edit-lead-source').value = this.client.lead_source || '';
+            
+            viewMode.style.display = 'none';
+            editMode.style.display = 'block';
+            
+            console.log('📝 Entered edit mode for client:', this.client.name);
+        } else {
+            // Switch back to view mode
+            viewMode.style.display = 'block';
+            editMode.style.display = 'none';
+            
+            console.log('👁️ Exited edit mode');
+        }
+    }
+    
+    async saveEdit() {
+        if (!this.isEditing) return;
+        
+        try {
+            // Get values from edit form
+            const updatedData = {
+                name: document.getElementById('edit-name').value.trim(),
+                status: document.getElementById('edit-status').value,
+                phone: document.getElementById('edit-phone').value.trim(),
+                email: document.getElementById('edit-email').value.trim(),
+                address: document.getElementById('edit-address').value.trim(),
+                lead_source: document.getElementById('edit-lead-source').value
+            };
+            
+            // Validate required fields
+            if (!updatedData.name) {
+                Utils.showNotification('Name is required', 'error');
+                return;
+            }
+            
+            console.log('💾 Saving client updates:', updatedData);
+            
+            // Update client via API
+            const updatedClient = await window.apiClient.updateRecord('clients', this.clientId, updatedData);
+            
+            // Update local state
+            this.client = { ...this.client, ...updatedClient };
+            
+            // Exit edit mode and re-render
+            this.toggleEdit();
+            this.renderClientInfo();
+            this.renderClientHeader();
+            
+            Utils.showNotification('Client updated successfully', 'success');
+            console.log('✅ Client updated successfully');
+            
+        } catch (error) {
+            console.error('❌ Failed to update client:', error);
+            Utils.showNotification('Failed to update client', 'error');
+        }
+    }
+    
+    toggleStatusDropdown() {
+        this.showStatusDropdown = !this.showStatusDropdown;
+        const dropdown = document.getElementById('status-dropdown');
+        
+        if (this.showStatusDropdown) {
+            // Populate status options
+            const optionsContainer = document.getElementById('status-options');
+            optionsContainer.innerHTML = this.statusOptions.map(option => `
+                <div class="status-option" data-status="${option.value}">
+                    <span class="status-badge ${this.getStatusClass(option.value)}">${option.label}</span>
+                </div>
+            `).join('');
+            
+            dropdown.style.display = 'block';
+        } else {
+            dropdown.style.display = 'none';
+        }
+    }
+    
+    async updateStatus(newStatus) {
+        try {
+            console.log('🔄 Updating client status to:', newStatus);
+            
+            // Update via API
+            const updatedClient = await window.apiClient.updateRecord('clients', this.clientId, {
+                status: newStatus
+            });
+            
+            // Update local state
+            this.client.status = newStatus;
+            
+            // Re-render status badge
+            this.renderClientInfo();
+            
+            // Hide dropdown
+            this.showStatusDropdown = false;
+            const dropdown = document.getElementById('status-dropdown');
+            dropdown.style.display = 'none';
+            
+            Utils.showNotification('Status updated successfully', 'success');
+            console.log('✅ Status updated successfully');
+            
+        } catch (error) {
+            console.error('❌ Failed to update status:', error);
+            Utils.showNotification('Failed to update status', 'error');
+        }
+    }
+    
+    async archiveClient() {
+        if (confirm('Are you sure you want to archive this client? This action can be undone.')) {
+            try {
+                console.log('🗄️ Archiving client:', this.client.name);
+                
+                await window.apiClient.updateRecord('clients', this.clientId, {
+                    archived: true
+                });
+                
+                Utils.showNotification('Client archived successfully', 'success');
+                
+                // Redirect to clients list after short delay
+                setTimeout(() => {
+                    window.location.href = '/clients/';
+                }, 1500);
+                
+            } catch (error) {
+                console.error('❌ Failed to archive client:', error);
+                Utils.showNotification('Failed to archive client', 'error');
+            }
+        }
+    }
 }
 
 // Initialize when DOM is loaded

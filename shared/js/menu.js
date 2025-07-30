@@ -97,6 +97,10 @@ class MenuComponent {
             if (company) {
                 this.selectedCompany = company;
                 console.log('🏢 Restored selected company:', company.name);
+                
+                // Update menu links and UI when company is restored
+                this.updateCompanySelectorUI();
+                this.updateMenuLinks();
             }
         }
     }
@@ -115,8 +119,9 @@ class MenuComponent {
             console.log('🏢 Cleared company selection');
         }
         
-        // Update UI
+        // Update UI and re-render menu with new company-aware URLs
         this.updateCompanySelectorUI();
+        this.updateMenuLinks();
         
         // Navigate to current page with company filter
         this.navigateWithCompany();
@@ -144,6 +149,36 @@ class MenuComponent {
                 selectedNameEl.textContent = 'Alle Selskap';
                 companyBtnEl?.classList.remove('company-selected');
             }
+        }
+    }
+
+    /**
+     * Update menu links with company-aware URLs
+     */
+    updateMenuLinks() {
+        const user = window.authManager.getUser();
+        const menuItems = this.getMenuItems(user);
+        const menuContainer = document.querySelector('.sidebar-menu');
+        
+        if (menuContainer) {
+            // Re-render menu items with updated URLs
+            const menuLinksHTML = menuItems.map(item => `
+                <a href="${this.getCompanyAwareUrl(item.href)}" class="${this.isActive(item.href) ? 'active' : ''}" ${item.adminOnly ? 'title="Admin Only"' : ''}>
+                    <i class="fas ${item.icon}"></i>
+                    <span>${item.text}</span>
+                </a>
+            `).join('');
+            
+            // Keep logout link
+            const logoutHTML = `
+                <a href="#" onclick="MenuComponent.logout(); return false;" class="logout-link">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Log Out</span>
+                </a>
+            `;
+            
+            menuContainer.innerHTML = menuLinksHTML + logoutHTML;
+            console.log('🔗 Updated menu links with company context');
         }
     }
 

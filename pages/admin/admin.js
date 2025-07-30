@@ -273,8 +273,8 @@ class AdminDashboard {
             // Load additional stats for each company
             await this.loadCompanyStats();
             
-            // Populate company selector dropdown
-            this.populateCompanySelector();
+            // Note: Company selector is now handled by menu.js
+            // this.populateCompanySelector(); // Disabled - conflicts with menu.js dropdown
             
             this.renderCompanies();
             
@@ -1294,20 +1294,10 @@ class AdminDashboard {
     
     // Company switching methods
     populateCompanySelector() {
-        console.log('🔄 Populating company selector...');
-        
-        const selector = document.getElementById('company-selector');
-        if (!selector) return;
-        
-        // Clear existing options except "All Companies"
-        selector.innerHTML = '<option value="all">🌐 All Companies</option>';
-        
-        // Add company options
-        this.companies.forEach(company => {
-            const option = document.createElement('option');
-            option.value = company.id;
-            option.textContent = `🏢 ${company.name}`;
-            selector.appendChild(option);
+        console.log('🔄 Company selector handled by menu.js - skipping admin.js selector');
+        // This method is disabled because menu.js now handles the company selector dropdown
+        // The old <select> based company selector has been replaced with a custom dropdown
+        return;
         });
         
         // Set selected value based on current state

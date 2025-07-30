@@ -159,11 +159,18 @@ class ApiClient {
     async getRecord(collection, id, params = {}) {
         console.log(`API: Getting record ${collection}/${id} with params:`, params);
         try {
-            // For admin users accessing companies, use admin endpoint
+            // For admin users accessing companies or clients, use admin endpoint
             if (collection === 'companies' && this.isAdminUser()) {
                 console.log(`API: Using admin endpoint for company ${id}`);
                 const result = await this.get(`/api/admin/companies/${id}`, params);
                 console.log(`API: Successfully got admin company ${id}:`, result);
+                return result;
+            }
+            
+            if (collection === 'clients' && this.isAdminUser()) {
+                console.log(`API: Using admin endpoint for client ${id}`);
+                const result = await this.get(`/api/admin/clients/${id}`, params);
+                console.log(`API: Successfully got admin client ${id}:`, result);
                 return result;
             }
             

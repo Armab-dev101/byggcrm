@@ -1671,6 +1671,61 @@ app.get('/api/admin/companies/:companyId', async (req, res) => {
     }
 });
 
+// Admin single client access endpoint - allow admin users to access any client by ID
+app.get('/api/admin/clients/:clientId', async (req, res) => {
+    try {
+        const { clientId } = req.params;
+        
+        // Check if user has admin access
+        const userToken = await getUserTokenFromRequest(req);
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        // Verify user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        
+        if (!adminRoles.includes(userData.record.user_type)) {
+            return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        console.log('🔐 Admin client detail access granted to:', userData.record.email, 'for client:', clientId);
+        
+        // Use admin token to get client details with all related data
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const queryParams = new URLSearchParams(req.query);
+        
+        const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records/${clientId}?${queryParams.toString()}`, {
+            headers: {
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!clientResponse.ok) {
+            if (clientResponse.status === 404) {
+                return res.status(404).json({ error: 'Client not found' });
+            }
+            return res.status(500).json({ error: 'Failed to fetch client details' });
+        }
+        
+        const clientData = await clientResponse.json();
+        res.json(clientData);
+        
+    } catch (error) {
+        console.error('❌ Error in admin client detail endpoint:', error);
+        res.status(500).json({ error: 'Failed to fetch client details: ' + error.message });
+    }
+});
+
 // Collection endpoints (generic CRUD)
 app.get('/api/collections/:collection', async (req, res) => {
     try {

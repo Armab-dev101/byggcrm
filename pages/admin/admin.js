@@ -196,7 +196,7 @@ class AdminDashboard {
             // Load CSMs for admin/superadmin users
             await this.loadCSMs();
             
-            // Validate selected company exists
+            // Validate selected company exists and update selectedCompanyData
             if (this.selectedCompany !== 'all') {
                 const companyExists = this.companies.find(c => c.id === this.selectedCompany);
                 if (!companyExists) {
@@ -204,7 +204,13 @@ class AdminDashboard {
                     this.selectedCompany = 'all';
                     this.selectedCompanyData = null;
                     this.updateURL();
+                } else {
+                    // Update selectedCompanyData with the found company
+                    this.selectedCompanyData = companyExists;
+                    console.log('✅ Selected company data loaded:', this.selectedCompanyData.name);
                 }
+            } else {
+                this.selectedCompanyData = null;
             }
             
             // Update UI for initial company selection

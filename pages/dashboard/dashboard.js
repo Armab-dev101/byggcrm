@@ -454,6 +454,14 @@ class DashboardPage {
         try {
             console.log('📱 Dashboard: Loading recent activity...');
             
+            // Check for company URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const selectedCompanyId = urlParams.get('company');
+            
+            if (selectedCompanyId) {
+                console.log('🏢 Dashboard: Company selected from URL:', selectedCompanyId);
+            }
+            
             // Check user role for proper access control
             const user = await window.apiClient.get('/api/auth/me');
             const adminRoles = ['superadmin', 'admin', 'csm'];
@@ -462,8 +470,12 @@ class DashboardPage {
             console.log('👤 Dashboard: User role:', user.user_type, 'Is admin:', isAdmin);
             
             let response;
-            if (isAdmin) {
-                // Admin users can use admin endpoint
+            if (isAdmin && selectedCompanyId) {
+                // Admin users with company selection - get specific company data
+                console.log('🔐 Dashboard: Using company-specific data for admin user');
+                response = await this.fetchCompanySpecificActivity(selectedCompanyId);
+            } else if (isAdmin) {
+                // Admin users without company selection - get all data
                 console.log('🔐 Dashboard: Using admin endpoint for admin user');
                 response = await window.apiClient.get('/api/admin/activity');
             } else {
@@ -705,6 +717,86 @@ class DashboardPage {
         }
     }
     
+    /**
+     * Fetch activity data for a specific company (for admin users with company selection)
+     */
+    async fetchCompanySpecificActivity(companyId) {
+        try {
+            console.log('🏢 Dashboard: Fetching activity for company:', companyId);
+            
+            // Build company filter for PocketBase
+            const companyFilter = `company="${companyId}"`;
+            
+            // Fetch data for specific company only
+            const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
+                window.apiClient.getRecords('clients', {
+                    filter: companyFilter,
+                    sort: '-created',
+                    perPage: 10,
+                    expand: 'company'
+                }),
+                window.apiClient.getRecords('quotes', {
+                    filter: companyFilter,
+                    sort: '-created', 
+                    perPage: 15,
+                    expand: 'client,company,created_by'
+                }),
+                // Comments need special filter since they're linked via client
+                this.fetchCompanyComments(companyId),
+                this.fetchCompanySignatures(companyId)
+            ]);
+            
+            return {
+                clients: { items: clientsResp.items || [] },
+                quotes: { items: quotesResp.items || [] },
+                comments: { items: commentsResp || [] },
+                signatures: { items: signaturesResp || [] }
+            };
+            
+        } catch (error) {
+            console.error('❌ Dashboard: Error fetching company-specific activity:', error);
+            return { clients: { items: [] }, quotes: { items: [] }, comments: { items: [] }, signatures: { items: [] } };
+        }
+    }
+    
+    /**
+     * Fetch comments for a specific company
+     */
+    async fetchCompanyComments(companyId) {
+        try {
+            const comments = await window.apiClient.getRecords('client_comments', {
+                filter: `client.company="${companyId}"`,
+                sort: '-created',
+                perPage: 10,
+                expand: 'client,author,client.company'
+            });
+            
+            return comments.items || [];
+        } catch (error) {
+            console.warn('⚠️ Dashboard: Error fetching company comments:', error);
+            return [];
+        }
+    }
+    
+    /**
+     * Fetch signatures for a specific company
+     */
+    async fetchCompanySignatures(companyId) {
+        try {
+            const signatures = await window.apiClient.getRecords('signatures', {
+                filter: `quote.company="${companyId}"`,
+                sort: '-created',
+                perPage: 10,
+                expand: 'quote,quote.client,quote.company'
+            });
+            
+            return signatures.items || [];
+        } catch (error) {
+            console.warn('⚠️ Dashboard: Error fetching company signatures:', error);
+            return [];
+        }
+    }
+
     /**
      * Fetch signatures for owner user's companies  
      * Signatures are linked via quote -> company, so we need to fetch quotes first

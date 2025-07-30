@@ -11,6 +11,12 @@ class MenuComponent {
             { icon: 'fa-box', text: 'Products', href: '/products' },
             { icon: 'fa-cog', text: 'Settings', href: '/settings' }
         ];
+        
+        // Company selector state
+        this.selectedCompany = null;
+        this.companies = [];
+        this.companiesLoaded = false;
+        this.dropdownOpen = false;
     }
 
     /**
@@ -40,6 +46,140 @@ class MenuComponent {
         return window.location.pathname;
     }
 
+    // ========================================
+    // COMPANY SELECTOR METHODS
+    // ========================================
+
+    /**
+     * Check if current user is admin/csm
+     */
+    isAdminUser() {
+        const user = window.authManager?.getUser();
+        const adminRoles = ['admin', 'superadmin', 'csm'];
+        return user && adminRoles.includes(user.user_type);
+    }
+
+    /**
+     * Load companies for admin users
+     */
+    async loadCompanies() {
+        if (!this.isAdminUser() || this.companiesLoaded) {
+            return;
+        }
+
+        try {
+            console.log('🏢 Loading companies for admin user...');
+            const response = await window.apiClient.getRecords('companies', {
+                sort: 'name',
+                perPage: 100
+            });
+            
+            this.companies = response.items || [];
+            this.companiesLoaded = true;
+            console.log('🏢 Loaded', this.companies.length, 'companies');
+            
+            // Load saved company selection
+            this.loadSelectedCompany();
+            
+        } catch (error) {
+            console.error('Failed to load companies:', error);
+            this.companies = [];
+        }
+    }
+
+    /**
+     * Get selected company from localStorage
+     */
+    loadSelectedCompany() {
+        const savedCompanyId = localStorage.getItem('admin_selected_company');
+        if (savedCompanyId && savedCompanyId !== 'null') {
+            const company = this.companies.find(c => c.id === savedCompanyId);
+            if (company) {
+                this.selectedCompany = company;
+                console.log('🏢 Restored selected company:', company.name);
+            }
+        }
+    }
+
+    /**
+     * Set selected company
+     */
+    setSelectedCompany(company) {
+        this.selectedCompany = company;
+        
+        if (company) {
+            localStorage.setItem('admin_selected_company', company.id);
+            console.log('🏢 Selected company:', company.name);
+        } else {
+            localStorage.removeItem('admin_selected_company');
+            console.log('🏢 Cleared company selection');
+        }
+        
+        // Update UI
+        this.updateCompanySelectorUI();
+        
+        // Navigate to current page with company filter
+        this.navigateWithCompany();
+    }
+
+    /**
+     * Get selected company
+     */
+    getSelectedCompany() {
+        return this.selectedCompany;
+    }
+
+    /**
+     * Update company selector UI
+     */
+    updateCompanySelectorUI() {
+        const selectedNameEl = document.getElementById('selected-company-name');
+        const companyBtnEl = document.getElementById('company-btn');
+        
+        if (selectedNameEl) {
+            if (this.selectedCompany) {
+                selectedNameEl.textContent = this.selectedCompany.name;
+                companyBtnEl?.classList.add('company-selected');
+            } else {
+                selectedNameEl.textContent = 'Alle Selskap';
+                companyBtnEl?.classList.remove('company-selected');
+            }
+        }
+    }
+
+    /**
+     * Navigate to current page with company context
+     */
+    navigateWithCompany() {
+        const currentPath = window.location.pathname;
+        const newUrl = this.getCompanyAwareUrl(currentPath);
+        
+        // Only navigate if URL actually changes
+        if (newUrl !== window.location.pathname + window.location.search) {
+            window.location.href = newUrl;
+        }
+    }
+
+    /**
+     * Get URL with company parameter if company is selected
+     */
+    getCompanyAwareUrl(basePath) {
+        if (!this.selectedCompany) {
+            return basePath;
+        }
+        
+        // For pages that support company filtering
+        const companyAwarePages = ['/clients', '/quotes', '/dashboard'];
+        const currentPage = basePath.split('/').filter(p => p).pop() || 'dashboard';
+        
+        if (companyAwarePages.some(page => basePath.includes(page))) {
+            const separator = basePath.includes('?') ? '&' : '?';
+            return `${basePath}${separator}company=${this.selectedCompany.id}`;
+        }
+        
+        return basePath;
+    }
+
     /**
      * Check if menu item is active
      */
@@ -62,6 +202,32 @@ class MenuComponent {
         const user = window.authManager.getUser();
         const currentPath = this.getCurrentPath();
         const menuItems = this.getMenuItems(user);
+        const showCompanySelector = this.isAdminUser();
+
+        const companySelectorHTML = showCompanySelector ? `
+            <div class="company-selector" id="company-selector">
+                <div class="company-dropdown">
+                    <button class="company-btn" id="company-btn" type="button">
+                        <i class="fas fa-building"></i>
+                        <span id="selected-company-name">Alle Selskap</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </button>
+                    <div class="company-dropdown-menu" id="company-dropdown-menu">
+                        <div class="company-search-container">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Søk selskap..." id="company-search" autocomplete="off">
+                        </div>
+                        <div class="company-options" id="company-options">
+                            <div class="company-option company-option-all" data-company-id="">
+                                <i class="fas fa-globe"></i>
+                                <span>Alle Selskap</span>
+                            </div>
+                            <!-- Companies will be populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        ` : '';
 
         const menuHTML = `
             <div class="sidebar">
@@ -69,9 +235,12 @@ class MenuComponent {
                     <div class="sidebar-title">
                         <img src="/assets/images/2.png" alt="ByggCRM" class="sidebar-logo" />
                     </div>
+                    
+                    ${companySelectorHTML}
+                    
                     <nav class="sidebar-menu">
                         ${menuItems.map(item => `
-                            <a href="${item.href}" class="${this.isActive(item.href) ? 'active' : ''}" ${item.adminOnly ? 'title="Admin Only"' : ''}>
+                            <a href="${this.getCompanyAwareUrl(item.href)}" class="${this.isActive(item.href) ? 'active' : ''}" ${item.adminOnly ? 'title="Admin Only"' : ''}>
                                 <i class="fas ${item.icon}"></i>
                                 <span>${item.text}</span>
                             </a>
@@ -107,6 +276,162 @@ class MenuComponent {
 
         menuContainer.innerHTML = await this.render();
         this.updateThemeIcon();
+        
+        // Initialize company selector for admin users
+        if (this.isAdminUser()) {
+            await this.loadCompanies();
+            this.initializeCompanySelector();
+            this.updateCompanySelectorUI();
+        }
+    }
+
+    /**
+     * Initialize company selector event listeners
+     */
+    initializeCompanySelector() {
+        const companyBtn = document.getElementById('company-btn');
+        const companyDropdown = document.getElementById('company-dropdown-menu');
+        const companySearch = document.getElementById('company-search');
+        const companyOptions = document.getElementById('company-options');
+
+        if (!companyBtn || !companyDropdown) return;
+
+        // Toggle dropdown
+        companyBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.toggleCompanyDropdown();
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.company-selector')) {
+                this.closeCompanyDropdown();
+            }
+        });
+
+        // Search functionality
+        if (companySearch) {
+            companySearch.addEventListener('input', (e) => {
+                this.filterCompanies(e.target.value);
+            });
+        }
+
+        // Populate company options
+        this.populateCompanyOptions();
+
+        // Company option click handlers
+        if (companyOptions) {
+            companyOptions.addEventListener('click', (e) => {
+                const option = e.target.closest('.company-option');
+                if (option) {
+                    const companyId = option.dataset.companyId;
+                    this.handleCompanySelection(companyId);
+                }
+            });
+        }
+    }
+
+    /**
+     * Toggle company dropdown
+     */
+    toggleCompanyDropdown() {
+        const dropdown = document.getElementById('company-dropdown-menu');
+        const btn = document.getElementById('company-btn');
+        
+        if (dropdown && btn) {
+            this.dropdownOpen = !this.dropdownOpen;
+            dropdown.style.display = this.dropdownOpen ? 'block' : 'none';
+            btn.classList.toggle('dropdown-open', this.dropdownOpen);
+            
+            // Focus search when opening
+            if (this.dropdownOpen) {
+                const search = document.getElementById('company-search');
+                if (search) {
+                    setTimeout(() => search.focus(), 100);
+                }
+            }
+        }
+    }
+
+    /**
+     * Close company dropdown
+     */
+    closeCompanyDropdown() {
+        const dropdown = document.getElementById('company-dropdown-menu');
+        const btn = document.getElementById('company-btn');
+        
+        if (dropdown && btn) {
+            this.dropdownOpen = false;
+            dropdown.style.display = 'none';
+            btn.classList.remove('dropdown-open');
+        }
+    }
+
+    /**
+     * Populate company options in dropdown
+     */
+    populateCompanyOptions() {
+        const optionsContainer = document.getElementById('company-options');
+        if (!optionsContainer) return;
+
+        // Clear existing options (except "Alle Selskap")
+        const allOption = optionsContainer.querySelector('.company-option-all');
+        optionsContainer.innerHTML = '';
+        if (allOption) {
+            optionsContainer.appendChild(allOption);
+        }
+
+        // Add company options
+        this.companies.forEach(company => {
+            const option = document.createElement('div');
+            option.className = 'company-option';
+            option.dataset.companyId = company.id;
+            option.innerHTML = `
+                <i class="fas fa-building"></i>
+                <span>${company.name}</span>
+            `;
+            optionsContainer.appendChild(option);
+        });
+    }
+
+    /**
+     * Filter companies based on search term
+     */
+    filterCompanies(searchTerm) {
+        const options = document.querySelectorAll('.company-option:not(.company-option-all)');
+        const allOption = document.querySelector('.company-option-all');
+        
+        searchTerm = searchTerm.toLowerCase();
+        
+        // Show/hide "Alle Selskap" option
+        if (allOption) {
+            allOption.style.display = 
+                'alle selskap'.includes(searchTerm) || searchTerm === '' ? 'flex' : 'none';
+        }
+        
+        // Filter company options
+        options.forEach(option => {
+            const companyName = option.textContent.toLowerCase();
+            option.style.display = companyName.includes(searchTerm) ? 'flex' : 'none';
+        });
+    }
+
+    /**
+     * Handle company selection
+     */
+    handleCompanySelection(companyId) {
+        if (companyId === '' || !companyId) {
+            // "Alle Selskap" selected
+            this.setSelectedCompany(null);
+        } else {
+            const company = this.companies.find(c => c.id === companyId);
+            if (company) {
+                this.setSelectedCompany(company);
+            }
+        }
+        
+        this.closeCompanyDropdown();
     }
 
     /**

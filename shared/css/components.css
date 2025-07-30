@@ -442,6 +442,132 @@ tr:hover td {
   color: #FFFFFF !important;
 }
 
+/* Company Selector Styles */
+.company-selector {
+  padding: 16px;
+  border-bottom: 1px solid #2B2A32;
+  position: relative;
+}
+
+.company-dropdown {
+  position: relative;
+}
+
+.company-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #2B2A32;
+  border: 1px solid #3D3D3D;
+  border-radius: 6px;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.company-btn:hover {
+  background: #3D3D3D;
+  border-color: #741C47;
+}
+
+.company-btn.company-selected {
+  background: rgba(116, 28, 71, 0.2);
+  border-color: #741C47;
+  color: #741C47;
+}
+
+.company-btn.dropdown-open {
+  border-color: #741C47;
+}
+
+.company-btn .dropdown-arrow {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.company-btn.dropdown-open .dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.company-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #2B2A32;
+  border: 1px solid #3D3D3D;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  margin-top: 4px;
+  max-height: 300px;
+  overflow: hidden;
+  display: none;
+}
+
+.company-search-container {
+  position: relative;
+  padding: 12px;
+  border-bottom: 1px solid #3D3D3D;
+}
+
+.company-search-container .fas {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #989898;
+}
+
+.company-search-container input {
+  width: 100%;
+  padding: 8px 12px 8px 32px;
+  border: 1px solid #3D3D3D;
+  border-radius: 4px;
+  background: #171820;
+  color: #FFFFFF;
+  font-size: 0.9rem;
+}
+
+.company-search-container input:focus {
+  outline: none;
+  border-color: #741C47;
+}
+
+.company-options {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.company-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: #FFFFFF;
+  transition: background-color 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.company-option:hover {
+  background: #3D3D3D;
+}
+
+.company-option-all {
+  border-bottom: 1px solid #3D3D3D;
+  font-weight: 500;
+}
+
+.company-option .fas {
+  color: #989898;
+  width: 16px;
+  text-align: center;
+}
+
 /* ========================================
    BADGES & TAGS
    ======================================== */

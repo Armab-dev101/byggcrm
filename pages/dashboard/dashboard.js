@@ -1125,19 +1125,10 @@ class DashboardPage {
         // Activity type badge
         if (this.activityFilter) {
             const typeLabels = {
-                'new-client': 'New Client Created',
-                'client-created': 'Client Created',
-                'new-quote': 'New Quote Created',
-                'quote-created': 'Quote Created',
-                'quote-sent': 'Quote Sent',
-                'quote-viewed': 'Quote Viewed',
-                'quote-accepted': 'Quote Accepted',
-                'quote-rejected': 'Quote Rejected',
-                'quote-expired': 'Quote Expired',
-                'quote-signed': 'Quote Signed',
-                'signature-created': 'Signature Created',
-                'new-comment': 'New Comment',
-                'comment-added': 'Comment Added'
+                'clients': 'Client Activities',
+                'quotes': 'Quote Activities',
+                'comments': 'Comment Activities',
+                'signatures': 'Signature Activities'
             };
             badges.push(`
                 <span class="status-badge" data-filter="type">
@@ -1327,8 +1318,16 @@ class DashboardPage {
         
         // 2. Filter by activity type
         if (this.activityFilter) {
-            // Support direct activity type filtering (no more grouping)
-            filtered = filtered.filter(activity => activity.type === this.activityFilter);
+            // Use grouped activity type filtering
+            const filterMap = {
+                'clients': ['new-client', 'client-created'],
+                'quotes': ['new-quote', 'quote-created', 'quote-sent', 'quote-viewed', 'quote-accepted', 'quote-rejected', 'quote-expired', 'quote-signed'],
+                'comments': ['new-comment', 'comment-added'],
+                'signatures': ['signature-created']
+            };
+            
+            const allowedTypes = filterMap[this.activityFilter] || [];
+            filtered = filtered.filter(activity => allowedTypes.includes(activity.type));
         }
         
         // 3. Filter by time period

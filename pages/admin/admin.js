@@ -1298,15 +1298,6 @@ class AdminDashboard {
         // This method is disabled because menu.js now handles the company selector dropdown
         // The old <select> based company selector has been replaced with a custom dropdown
         return;
-        });
-        
-        // Set selected value based on current state
-        selector.value = this.selectedCompany;
-        
-        // Find company data for selected company if not already set
-        if (this.selectedCompany !== 'all' && !this.selectedCompanyData) {
-            this.selectedCompanyData = this.companies.find(c => c.id === this.selectedCompany);
-        }
     }
     
     async switchCompany(companyId) {

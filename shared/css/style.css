@@ -2645,18 +2645,29 @@ th {
 }
 
 .activity-actions .btn-icon-small {
-  background: transparent;
-  border: none;
-  color: var(--text-gray);
+  background: var(--light-purple);
+  border: 1px solid var(--light-purple);
+  color: #FFFFFF !important;
   padding: 4px;
   border-radius: 4px;
   transition: all 0.2s ease;
 }
 
 .activity-actions .btn-icon-small:hover {
-  background: var(--border-dark);
-  color: var(--text-white);
+  background: var(--dark-purple);
+  color: #FFFFFF !important;
+  border-color: var(--dark-purple);
 }
+
+.activity-actions .btn-icon-small i {
+  color: #FFFFFF !important;
+}
+
+.activity-actions .btn-icon-small:hover i {
+  color: #FFFFFF !important;
+}
+
+/* Removed duplicate - already defined above with correct styling */
 
 /* Responsive adjustments for dashboard */
 @media (max-width: 768px) {
@@ -2694,9 +2705,9 @@ th {
    ACTIVITY FILTERS
    ======================================== */
 .filter-btn {
-  background: transparent;
-  border: 1px solid var(--border-dark);
-  color: var(--text-gray);
+  background: var(--light-purple);
+  border: 1px solid var(--light-purple);
+  color: #FFFFFF !important;
   padding: 6px 12px;
   border-radius: var(--border-radius-sm);
   cursor: pointer;
@@ -2709,47 +2720,85 @@ th {
 }
 
 .filter-btn:hover {
-  background: var(--border-dark);
-  color: var(--text-white);
-  border-color: var(--border-light);
+  background: var(--dark-purple);
+  color: #FFFFFF !important;
+  border-color: var(--dark-purple);
 }
 
 .filter-btn.active {
   background: var(--dark-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border-color: var(--dark-purple);
 }
 
 .filter-btn.active:hover {
   background: var(--light-purple);
+  color: #FFFFFF !important;
   border-color: var(--light-purple);
 }
 
 .filter-btn i {
+  color: #FFFFFF !important;
   font-size: 0.75rem;
+}
+
+.filter-btn:hover i {
+  color: #FFFFFF !important;
+}
 }
 
 /* Light mode specific styling for filter buttons */
 [data-theme="light"] .filter-btn {
-  color: #555555;
-  border-color: #A8ACB0;
+  background: var(--light-purple);
+  color: #FFFFFF !important;
+  border-color: var(--light-purple);
 }
 
 [data-theme="light"] .filter-btn:hover {
-  background: #F8F9FA;
-  color: #1A1A1A;
-  border-color: #95999D;
+  background: var(--dark-purple);
+  color: #FFFFFF !important;
+  border-color: var(--dark-purple);
 }
 
 [data-theme="light"] .filter-btn.active {
   background: var(--dark-purple);
-  color: var(--text-white);
+  color: #FFFFFF !important;
   border-color: var(--dark-purple);
 }
 
 [data-theme="light"] .filter-btn.active:hover {
   background: var(--light-purple);
+  color: #FFFFFF !important;
   border-color: var(--light-purple);
+}
+
+[data-theme="light"] .filter-btn i {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .filter-btn:hover i {
+  color: #FFFFFF !important;
+}
+
+/* Light mode override for activity actions */
+[data-theme="light"] .activity-actions .btn-icon-small {
+  background: var(--light-purple);
+  color: #FFFFFF !important;
+  border-color: var(--light-purple);
+}
+
+[data-theme="light"] .activity-actions .btn-icon-small:hover {
+  background: var(--dark-purple);
+  color: #FFFFFF !important;
+  border-color: var(--dark-purple);
+}
+
+[data-theme="light"] .activity-actions .btn-icon-small i {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .activity-actions .btn-icon-small:hover i {
+  color: #FFFFFF !important;
 }
 
 @media (max-width: 768px) {

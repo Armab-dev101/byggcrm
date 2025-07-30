@@ -794,9 +794,9 @@ tr:hover td {
    ACTION BUTTONS (used across multiple pages)
    ======================================== */
 .btn-action {
-    background: transparent;
-    border: 1px solid var(--border-light);
-    color: var(--text-gray);
+    background: var(--light-purple);
+    border: 1px solid var(--light-purple);
+    color: #FFFFFF !important;
     padding: 6px 14px;
     border-radius: 4px;
     font-size: 1rem;
@@ -809,8 +809,16 @@ tr:hover td {
 
 .btn-action:hover {
     background: var(--dark-purple);
-    color: var(--text-white);
+    color: #FFFFFF !important;
     border-color: var(--dark-purple);
+}
+
+.btn-action i {
+    color: #FFFFFF !important;
+}
+
+.btn-action:hover i {
+    color: #FFFFFF !important;
 }
 
 .btn-action.danger:hover {
@@ -820,13 +828,23 @@ tr:hover td {
 
 /* Light mode overrides for action buttons */
 [data-theme="light"] .btn-action {
-    color: #741C47;
+    background: var(--light-purple);
+    color: #FFFFFF !important;
+    border-color: var(--light-purple);
 }
 
 [data-theme="light"] .btn-action:hover {
-    background: #741C47;
-    color: #fff;
-    border-color: #741C47;
+    background: var(--dark-purple);
+    color: #FFFFFF !important;
+    border-color: var(--dark-purple);
+}
+
+[data-theme="light"] .btn-action i {
+    color: #FFFFFF !important;
+}
+
+[data-theme="light"] .btn-action:hover i {
+    color: #FFFFFF !important;
 }
 
 [data-theme="light"] .btn-action.danger {

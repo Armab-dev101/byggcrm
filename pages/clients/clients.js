@@ -68,12 +68,38 @@ class ClientsPage {
     
     async fetchClients() {
         try {
-            const response = await window.apiClient.getRecords('clients', {
-                filter: 'archived != true',
-                sort: '-created',
-                expand: 'company',
-                perPage: 500
-            });
+            // Check if there's a company parameter in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const companyId = urlParams.get('company');
+            
+            let response;
+            
+            // If admin user and company parameter, use admin endpoint for that company
+            if (companyId && window.apiClient.isAdminUser()) {
+                console.log('Admin user fetching clients for company:', companyId);
+                response = await window.apiClient.getCompanyClients(companyId, {
+                    filter: 'archived != true',
+                    sort: '-created',
+                    expand: 'company',
+                    perPage: 500
+                });
+            } else if (companyId) {
+                // Regular user with company filter - use existing filter
+                response = await window.apiClient.getRecords('clients', {
+                    filter: `archived != true && company="${companyId}"`,
+                    sort: '-created',
+                    expand: 'company',
+                    perPage: 500
+                });
+            } else {
+                // No company filter or admin viewing all
+                response = await window.apiClient.getRecords('clients', {
+                    filter: 'archived != true',
+                    sort: '-created',
+                    expand: 'company',
+                    perPage: 500
+                });
+            }
             
             this.clients = response.items || [];
         } catch (error) {

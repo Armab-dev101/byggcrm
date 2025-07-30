@@ -130,6 +130,29 @@ class ApiClient {
             return this.get(`/api/admin/companies`, params);
         }
         
+        // For admin users accessing clients or quotes with company filter, try admin token
+        if ((collection === 'clients' || collection === 'quotes') && this.isAdminUser() && params.filter && params.filter.includes('company=')) {
+            console.log(`API: Admin user accessing ${collection} with company filter, using admin-level access`);
+            
+            // Extract company ID from filter
+            const companyMatch = params.filter.match(/company="([^"]+)"/);
+            if (companyMatch) {
+                const companyId = companyMatch[1];
+                
+                if (collection === 'clients') {
+                    return this.getCompanyClients(companyId, {
+                        ...params,
+                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
+                    });
+                } else if (collection === 'quotes') {
+                    return this.getCompanyQuotes(companyId, {
+                        ...params,
+                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
+                    });
+                }
+            }
+        }
+        
         return this.get(`/api/collections/${collection}`, params);
     }
 

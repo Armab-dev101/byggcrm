@@ -39,12 +39,35 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
-            // Fetch quotes with client expansion (exclude archived quotes)
-            const response = await window.apiClient.getRecords('quotes', {
-                filter: 'archived != true',
-                sort: '-created',
-                expand: 'client'
-            });
+            // Check if there's a company parameter in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const companyId = urlParams.get('company');
+            
+            let response;
+            
+            // If admin user and company parameter, use admin endpoint for that company
+            if (companyId && window.apiClient.isAdminUser()) {
+                console.log('Admin user fetching quotes for company:', companyId);
+                response = await window.apiClient.getCompanyQuotes(companyId, {
+                    filter: 'archived != true',
+                    sort: '-created',
+                    expand: 'client,company'
+                });
+            } else if (companyId) {
+                // Regular user with company filter - use existing filter
+                response = await window.apiClient.getRecords('quotes', {
+                    filter: `archived != true && company="${companyId}"`,
+                    sort: '-created',
+                    expand: 'client,company'
+                });
+            } else {
+                // No company filter or admin viewing all - original behavior
+                response = await window.apiClient.getRecords('quotes', {
+                    filter: 'archived != true',
+                    sort: '-created',
+                    expand: 'client'
+                });
+            }
             
             this.quotes = response.items || [];
             console.log('Loaded quotes (excluding archived):', this.quotes);

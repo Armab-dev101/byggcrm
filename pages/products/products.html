@@ -55,18 +55,17 @@
                             <h1 class="fs-1-5">Products</h1>
                             <p class="fs-0-9 text-gray">Manage your product catalog and pricing</p>
                         </div>
+                        <!-- Hidden file input for import -->
+                        <input type="file" 
+                               id="csv-input" 
+                               accept=".csv" 
+                               class="hidden" 
+                               style="display: none;">
+                        
                         <div class="flex gap-16">
-                            <!-- Import Button -->
-                            <input type="file" 
-                                   id="csv-input" 
-                                   accept=".csv" 
-                                   class="hidden" 
-                                   style="display: none;">
                             <button class="btn btn-light" id="import-btn">
                                 <i class="fas fa-upload"></i> Import
                             </button>
-                            
-                            <!-- New Product Button -->
                             <button class="btn btn-dark" id="new-product-btn">
                                 <i class="fas fa-plus"></i> New Product
                             </button>

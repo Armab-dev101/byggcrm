@@ -6586,7 +6586,9 @@ table tbody tr:hover::before {
 }
 
 /* Ensure pasted content uses correct font */
-.rich-editor * {
+.rich-editor *,
+.rich-editor-content,
+.rich-editor-content * {
   font-family: inherit !important;
   color: var(--text-white) !important;
 }
@@ -6612,7 +6614,9 @@ table tbody tr:hover::before {
 [data-theme="light"] .rich-editor u,
 [data-theme="light"] .rich-editor li,
 [data-theme="light"] .rich-editor blockquote,
-[data-theme="light"] .rich-editor code {
+[data-theme="light"] .rich-editor code,
+[data-theme="light"] .rich-editor-content,
+[data-theme="light"] .rich-editor-content * {
   color: #000000 !important;
 }
 

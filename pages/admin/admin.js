@@ -966,6 +966,65 @@ class AdminDashboard {
     }
     
     /**
+     * Update active filters display and clear button visibility
+     */
+    updateActiveFilters() {
+        this.hasActiveFilters = !!(
+            this.searchFilter ||
+            this.activityFilter ||
+            this.timeFilter ||
+            this.companyFilter ||
+            this.userFilter
+        );
+        
+        const clearFiltersBtn = document.getElementById('clear-filters-btn');
+        if (clearFiltersBtn) {
+            clearFiltersBtn.classList.toggle('hidden', !this.hasActiveFilters);
+        }
+        
+        console.log('🔍 Active filters updated:', {
+            hasActiveFilters: this.hasActiveFilters,
+            searchFilter: this.searchFilter,
+            activityFilter: this.activityFilter,
+            timeFilter: this.timeFilter,
+            companyFilter: this.companyFilter,
+            userFilter: this.userFilter
+        });
+    }
+    
+    /**
+     * Clear all active filters
+     */
+    clearAllFilters() {
+        console.log('🧹 Clearing all filters...');
+        
+        this.searchFilter = '';
+        this.activityFilter = '';
+        this.timeFilter = '';
+        this.companyFilter = '';
+        this.userFilter = '';
+        
+        // Reset form elements
+        const searchInput = document.getElementById('activity-search-input');
+        if (searchInput) searchInput.value = '';
+        
+        const activityFilter = document.getElementById('activity-filter');
+        if (activityFilter) activityFilter.value = '';
+        
+        const timeFilter = document.getElementById('time-filter');
+        if (timeFilter) timeFilter.value = '';
+        
+        const companyFilter = document.getElementById('company-filter');
+        if (companyFilter) companyFilter.value = '';
+        
+        const userFilter = document.getElementById('user-filter');
+        if (userFilter) userFilter.value = '';
+        
+        this.updateActiveFilters();
+        this.filterActivities();
+    }
+    
+    /**
      * Phase 2: Toggle between compact and detailed view
      * Compact view shows smaller icons, less padding, and condensed information
      * Detailed view shows full-size elements with more spacing

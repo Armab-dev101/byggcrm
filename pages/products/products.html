@@ -55,34 +55,49 @@
                         <p class="fs-0-9 text-gray">Manage your product catalog and pricing</p>
                     </div>
 
-                    <!-- Search and Actions Bar -->
-                    <div class="mb-24">
-                        <div class="flex gap-16 mb-16" style="align-items: center;">
-                            <!-- Search Container -->
-                            <div class="search-container" style="flex: 1;">
-                                <i class="fas fa-search"></i>
+                    <!-- Search and Filter Bar -->
+                    <div class="filter-card mb-12">
+                        <div class="sidebar-header">
+                            <h4 class="sidebar-title">
+                                <i class="fas fa-search sidebar-icon"></i>
+                                Search & Filter Products
+                            </h4>
+                        </div>
+                        <!-- Separator line -->
+                        <div class="separator-line"></div>
+                        <!-- Filter bar -->
+                        <div class="filter-bar">
+                            <div class="filter-group">
+                                <label class="fs-0-85">Search</label>
                                 <input type="text" 
                                        placeholder="Search products..." 
-                                       class="search-input" 
+                                       class="input" 
                                        id="search-input">
                             </div>
+                        </div>
+                        
+                        <div class="filter-actions">
+                            <div class="flex gap-8">
+                                <!-- Import Button -->
+                                <input type="file" 
+                                       id="csv-input" 
+                                       accept=".csv" 
+                                       class="hidden" 
+                                       style="display: none;">
+                                <button class="btn btn-light" id="import-btn">
+                                    <i class="fas fa-upload"></i> Import
+                                </button>
+                                
+                                <!-- New Product Button -->
+                                <button class="btn btn-dark" id="new-product-btn">
+                                    <i class="fas fa-plus"></i> New Product
+                                </button>
+                            </div>
                             
-                            <!-- Import Button -->
-                            <input type="file" 
-                                   id="csv-input" 
-                                   accept=".csv" 
-                                   class="hidden" 
-                                   style="display: none;">
-                            <button class="btn btn-light" id="import-btn">
-                                <i class="fas fa-upload" style="margin-right: 8px;"></i>
-                                Import
-                            </button>
-                            
-                            <!-- New Product Button -->
-                            <button class="btn btn-dark" id="new-product-btn">
-                                <i class="fas fa-plus" style="margin-right: 8px;"></i>
-                                New Product
-                            </button>
+                            <!-- Active Filters Display -->
+                            <div class="active-filters" id="active-filters">
+                                <!-- Filter badges will be inserted here -->
+                            </div>
                         </div>
                     </div>
 

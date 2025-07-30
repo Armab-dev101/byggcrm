@@ -45,22 +45,24 @@
                 <div class="filter-card mb-12">
                     <div class="sidebar-header">
                         <h4 class="sidebar-title">
-                            <i class="fas fa-search" style="margin-right: 8px;"></i>
+                            <i class="fas fa-search sidebar-icon"></i>
                             Search & Filter Quotes
                         </h4>
                     </div>
+                    <!-- Separator line -->
                     <div class="separator-line"></div>
+                    <!-- Filter bar -->
                     <div class="filter-bar">
                         <!-- Search Field -->
                         <div class="filter-group">
                             <label class="fs-0-85">Search</label>
-                            <input type="text" placeholder="Search quotes..." id="search-input">
+                            <input type="text" placeholder="Search quotes..." id="search-input" class="input">
                         </div>
                         
                         <!-- Status Filter -->
                         <div class="filter-group">
                             <label class="fs-0-85">Status</label>
-                            <select id="status-filter">
+                            <select id="status-filter" class="input">
                                 <option value="">All Status</option>
                                 <option value="draft">Draft</option>
                                 <option value="sent">Sent</option>
@@ -72,7 +74,7 @@
                         <!-- Viewed Filter -->
                         <div class="filter-group">
                             <label class="fs-0-85">Viewed</label>
-                            <select id="viewed-filter">
+                            <select id="viewed-filter" class="input">
                                 <option value="">All</option>
                                 <option value="viewed">Viewed</option>
                                 <option value="not_viewed">Not viewed</option>
@@ -82,31 +84,39 @@
                         <!-- Date Range Filters -->
                         <div class="filter-group">
                             <label class="fs-0-85">From</label>
-                            <input type="date" id="date-from-filter">
+                            <input type="date" id="date-from-filter" class="input">
                         </div>
                         <div class="filter-group">
                             <label class="fs-0-85">To</label>
-                            <input type="date" id="date-to-filter">
+                            <input type="date" id="date-to-filter" class="input">
                         </div>
                     </div>
                     
-                    <!-- Active Filters Display -->
-                    <div id="active-filters" class="active-filters" style="display: none;">
-                        <span id="status-badge" class="status-badge" style="display: none;">
-                            <i class="fas fa-flag"></i>
-                            <span id="status-label"></span>
-                            <i class="fas fa-times" id="clear-status"></i>
-                        </span>
-                        <span id="viewed-badge" class="status-badge" style="display: none;">
-                            <i class="fas fa-eye"></i>
-                            <span id="viewed-label"></span>
-                            <i class="fas fa-times" id="clear-viewed"></i>
-                        </span>
-                        <span id="date-badge" class="status-badge" style="display: none;">
-                            <i class="fas fa-calendar"></i>
-                            <span id="date-label"></span>
-                            <i class="fas fa-times" id="clear-date"></i>
-                        </span>
+                    <div class="filter-actions">
+                        <div class="flex gap-8">
+                            <button class="btn btn-light hidden" id="clear-filters-btn">
+                                <i class="fas fa-times"></i> Clear
+                            </button>
+                        </div>
+                        
+                        <!-- Active Filters Display -->
+                        <div class="active-filters" id="active-filters">
+                            <span id="status-badge" class="status-badge" style="display: none;">
+                                <i class="fas fa-flag"></i>
+                                <span id="status-label"></span>
+                                <i class="fas fa-times" id="clear-status"></i>
+                            </span>
+                            <span id="viewed-badge" class="status-badge" style="display: none;">
+                                <i class="fas fa-eye"></i>
+                                <span id="viewed-label"></span>
+                                <i class="fas fa-times" id="clear-viewed"></i>
+                            </span>
+                            <span id="date-badge" class="status-badge" style="display: none;">
+                                <i class="fas fa-calendar"></i>
+                                <span id="date-label"></span>
+                                <i class="fas fa-times" id="clear-date"></i>
+                            </span>
+                        </div>
                     </div>
                 </div>
 

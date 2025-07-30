@@ -41,7 +41,12 @@ class ProductsPage {
     
     async init() {
         try {
-            // Fetch products data
+            // Wait for authentication to complete first
+            console.log('🔧 Products: Waiting for authentication...');
+            await window.authManager.checkAuth();
+            console.log('🔧 Products: Authentication complete, fetching products...');
+            
+            // Fetch products data after auth is ready
             await this.fetchProducts();
             
             // Initialize event listeners

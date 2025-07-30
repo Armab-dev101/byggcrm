@@ -37,6 +37,11 @@ class ClientDetailPage {
     
     async init() {
         try {
+            // Wait for authentication to complete first
+            console.log('🔧 ClientDetail: Waiting for authentication...');
+            await window.authManager.checkAuth();
+            console.log('🔧 ClientDetail: Authentication complete');
+            
             // Get client ID from URL - support both path and query parameters
             this.clientId = this.getClientIdFromURL();
             
@@ -45,7 +50,7 @@ class ClientDetailPage {
                 return;
             }
             
-            // Fetch all data
+            // Fetch all data after auth is ready
             await this.fetchClient();
             await this.fetchComments();
             await this.fetchQuotes();

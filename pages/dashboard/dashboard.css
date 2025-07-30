@@ -523,19 +523,7 @@
    FILTER CARD - MATCHING CLIENTS/QUOTES DESIGN
    ======================================== */
 
-.filter-card {
-    background: var(--card-bg);
-    border-radius: var(--border-radius);
-    padding: 0;
-    margin-bottom: 24px;
-    border: 1px solid var(--border-dark);
-}
-
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    padding: 20px 24px 16px;
-}
+/* Filter styles moved to shared/css/components.css for consistency */
 
 .filter-card .sidebar-title {
     font-size: 1.1rem;

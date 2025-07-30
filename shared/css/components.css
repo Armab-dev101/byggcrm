@@ -1,3 +1,101 @@
+/* =====================================================
+   STANDARDIZED FILTER CARD STYLES - USED ON ALL PAGES
+   ===================================================== */
+
+.filter-card {
+    background: var(--card-bg);
+    border-radius: var(--border-radius);
+    padding: 0;
+    margin-bottom: 24px;
+    border: 1px solid var(--border-dark);
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    padding: 20px 24px 16px;
+}
+
+.filter-card .sidebar-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.sidebar-icon {
+    margin-right: 8px;
+    color: var(--light-purple);
+}
+
+.separator-line {
+    height: 1px;
+    background: var(--border-dark);
+    margin: 0 24px;
+}
+
+.filter-bar {
+    display: flex;
+    gap: 16px;
+    padding: 16px 24px;
+    flex-wrap: wrap;
+    align-items: end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 140px;
+}
+
+.filter-group label {
+    font-size: 0.85rem;
+    color: var(--text-gray);
+    font-weight: 500;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 24px 20px;
+    flex-wrap: wrap;
+}
+
+.active-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.status-badge {
+    background: var(--light-purple);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.status-badge i.fas.fa-times {
+    cursor: pointer;
+    margin-left: 4px;
+}
+
+.status-badge i.fas.fa-times:hover {
+    opacity: 0.7;
+}
+
+/* =====================================================
+   END FILTER CARD STYLES
+   ===================================================== */
+
 /* ========================================
    UI COMPONENTS
    ======================================== */

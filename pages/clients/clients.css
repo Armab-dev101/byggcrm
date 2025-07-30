@@ -21,21 +21,8 @@
    ADVANCED FILTER SYSTEM
    ======================================== */
 
-.filter-card {
-    background: var(--card-bg);
-    border-radius: var(--border-radius);
-    padding: 0;
-    margin-bottom: 24px;
-    border: 1px solid var(--border-dark);
-}
+/* Filter styles moved to shared/css/components.css for consistency */
 
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    padding: 20px 24px 16px;
-}
-
-.filter-card .sidebar-title,
 .add-client-form .sidebar-title {
     font-size: 1.1rem;
     font-weight: 600;
@@ -43,17 +30,6 @@
     margin: 0;
     display: flex;
     align-items: center;
-}
-
-.sidebar-icon {
-    margin-right: 8px;
-    color: var(--light-purple);
-}
-
-.separator-line {
-    height: 1px;
-    background: var(--border-dark);
-    margin: 0 24px;
 }
 
 .filter-bar {

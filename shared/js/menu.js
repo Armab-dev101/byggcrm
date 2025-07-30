@@ -204,7 +204,7 @@ class MenuComponent {
         }
         
         // For pages that support company filtering
-        const companyAwarePages = ['/clients', '/quotes', '/dashboard'];
+        const companyAwarePages = ['/clients', '/quotes', '/dashboard', '/admin'];
         const currentPage = basePath.split('/').filter(p => p).pop() || 'dashboard';
         
         if (companyAwarePages.some(page => basePath.includes(page))) {

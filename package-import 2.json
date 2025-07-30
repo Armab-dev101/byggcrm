@@ -1,0 +1,17 @@
+{
+  "name": "byggcrm-client-import",
+  "version": "1.0.0",
+  "description": "Client import script for ByggCRM from Excel/CSV data",
+  "main": "import-clients.js",
+  "scripts": {
+    "preview": "node import-clients.js",
+    "import": "node import-to-pocketbase.js"
+  },
+  "dependencies": {
+    "node-fetch": "^2.6.7"
+  },
+  "devDependencies": {},
+  "keywords": ["import", "csv", "clients", "pocketbase"],
+  "author": "ByggCRM Team",
+  "license": "MIT"
+} 

@@ -1,0 +1,331 @@
+/* Playground Page Styles */
+
+.playground-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px;
+    background: var(--body-bg);
+    min-height: 100vh;
+}
+
+.playground-header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding: 32px;
+    background: var(--table-bg);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-light);
+}
+
+.playground-header h1 {
+    margin: 0 0 16px 0;
+    color: var(--text-primary);
+    font-size: 2.5rem;
+}
+
+.playground-header p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+}
+
+.playground-section {
+    margin-bottom: 48px;
+}
+
+.playground-section h2 {
+    color: var(--text-primary);
+    margin-bottom: 24px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border-light);
+    font-size: 1.5rem;
+}
+
+.demo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+    margin-bottom: 32px;
+}
+
+.demo-card {
+    background: var(--table-bg);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    padding: 24px;
+    position: relative;
+}
+
+.demo-card h3 {
+    margin: 0 0 16px 0;
+    color: var(--text-primary);
+    font-size: 1.2rem;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.demo-card h1, .demo-card h2, .demo-card h3, 
+.demo-card h4, .demo-card h5, .demo-card h6 {
+    margin: 8px 0;
+}
+
+.demo-card p {
+    margin: 8px 0;
+}
+
+.demo-card button {
+    margin: 4px 8px 4px 0;
+}
+
+.demo-card .form-group {
+    margin-bottom: 16px;
+}
+
+.demo-card label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* Color Swatches */
+.color-swatch {
+    padding: 16px;
+    margin: 8px 0;
+    border-radius: var(--border-radius);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 500;
+}
+
+.color-swatch code {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9rem;
+}
+
+/* Icon Grid */
+.icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 16px;
+}
+
+.icon-item {
+    text-align: center;
+    padding: 16px;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+}
+
+.icon-item:hover {
+    background: var(--border-light);
+}
+
+.icon-item i {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+    display: block;
+}
+
+.icon-item span {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: monospace;
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-draft {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.status-sent {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-accepted {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-archived {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Tables */
+.demo-card .table {
+    font-size: 0.9rem;
+}
+
+.demo-card .table th,
+.demo-card .table td {
+    padding: 8px 12px;
+}
+
+/* Forms */
+.demo-card .input {
+    margin-bottom: 0;
+}
+
+/* Error Container Example */
+.error-container {
+    text-align: center;
+    padding: 32px;
+    border: 2px dashed var(--border-light);
+    border-radius: var(--border-radius);
+    background: var(--body-bg);
+}
+
+.error-icon {
+    font-size: 3rem;
+    color: #f59e0b;
+    margin-bottom: 16px;
+    display: block;
+}
+
+/* Stats Example */
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-white);
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-gray);
+    font-weight: 500;
+}
+
+/* Navigation */
+.playground-nav {
+    text-align: center;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 2px solid var(--border-light);
+}
+
+/* Card Component Example */
+.demo-card .card {
+    background: var(--body-bg);
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    margin: 16px 0;
+}
+
+.demo-card .card-header {
+    padding: 16px;
+    background: var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+}
+
+.demo-card .card-header h4 {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.demo-card .card-body {
+    padding: 16px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .playground-container {
+        padding: 16px;
+    }
+    
+    .demo-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .playground-header {
+        padding: 24px 16px;
+    }
+    
+    .playground-header h1 {
+        font-size: 2rem;
+    }
+    
+    .icon-grid {
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        gap: 12px;
+    }
+    
+    .demo-card {
+        padding: 16px;
+    }
+}
+
+/* Helper Text */
+.demo-card::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    background: var(--light-purple);
+    border-radius: 0 var(--border-radius) 0 4px;
+}
+
+/* Text Utilities for Demo */
+.text-small {
+    font-size: 0.85rem;
+}
+
+.text-large {
+    font-size: 1.2rem;
+}
+
+.text-bold {
+    font-weight: 700;
+}
+
+/* Button spacing in demo */
+.demo-card .btn + .btn {
+    margin-left: 8px;
+}
+
+/* Legend button example styling */
+.legend-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--table-bg);
+    border: 2px solid var(--border-dark);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.legend-btn:hover {
+    background: var(--border-light);
+    transform: translateY(-1px);
+} 

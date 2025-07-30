@@ -1,0 +1,585 @@
+/* Products Page Styles - Based on Old Specification */
+
+/* ========================================
+   SEARCH AND ACTIONS BAR
+   ======================================== */
+
+/* .search-container styles already exist in shared/css/components.css */
+
+.search-input {
+    width: 100%;
+    padding: 8px 12px 8px 36px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    color: var(--text-white);
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--light-purple);
+}
+
+.search-input::placeholder {
+    color: var(--text-gray);
+}
+
+/* .hidden utility moved to shared/css/components.css */
+
+/* ========================================
+   ADD PRODUCT FORM
+   ======================================== */
+
+.add-product-form {
+    margin-bottom: 24px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+/* Compact add form grid */
+.add-form-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+/* Compact styling for add form */
+.add-product-form .form-field {
+    gap: 4px;
+}
+
+.add-product-form .form-field label {
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+
+.add-product-form .input {
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    height: auto;
+}
+
+.add-product-form .input-with-suffix input {
+    padding-right: 30px;
+}
+
+.add-product-form .input-with-suffix span {
+    right: 10px;
+    font-size: 0.85rem;
+}
+
+.add-product-form .markup-btn {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    min-width: 28px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-field-full {
+    grid-column: 1 / -1;
+}
+
+.form-field label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Input with suffix (kr, %) */
+.input-with-suffix {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-with-suffix input {
+    flex: 1;
+    padding-right: 40px;
+}
+
+.input-with-suffix span {
+    position: absolute;
+    right: 12px;
+    color: var(--text-gray);
+    font-size: 0.9rem;
+    pointer-events: none;
+}
+
+/* Markup container with toggle */
+.markup-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.markup-container input {
+    flex: 1;
+}
+
+.markup-toggle {
+    display: flex;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    background: var(--card-bg);
+}
+
+.markup-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 12px;
+    color: var(--text-gray);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-width: 32px;
+}
+
+.markup-btn:hover {
+    background: var(--table-hover-bg);
+    color: #FFFFFF; /* Always white text on hover for better visibility */
+}
+
+.markup-btn.active {
+    background: var(--light-purple);
+    color: #FFFFFF; /* Always white text for better contrast on purple background */
+}
+
+/* ========================================
+   PRICE BREAKDOWN CARD
+   ======================================== */
+
+.price-breakdown-card {
+    /* Let theme-based --section-bg variable handle the background color */
+}
+
+.price-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.price-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.price-label {
+    font-size: 0.75rem;
+    color: var(--text-gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+}
+
+.price-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-white);
+}
+
+.price-final {
+    font-size: 1.1rem;
+    color: var(--light-purple) !important;
+}
+
+/* Form Actions */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-dark);
+}
+
+/* Compact form actions for add form */
+.add-product-form .form-actions .btn {
+    padding: 8px 16px;
+    font-size: 0.9rem;
+}
+
+/* ========================================
+   PRODUCTS TABLE
+   ======================================== */
+
+.products-table-container {
+    overflow: hidden;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.2fr 1fr;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 16px;
+}
+
+.products-table-header {
+    background: var(--table-hover-bg);
+    font-weight: 600;
+    color: var(--text-white);
+    border-bottom: 1px solid var(--border-dark);
+    cursor: pointer;
+}
+
+.products-table-header > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: color 0.2s ease;
+}
+
+.products-table-header > div:hover {
+    color: var(--light-purple);
+}
+
+.sort-icon {
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin-left: 4px;
+}
+
+.products-table-body {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.product-row {
+    border-bottom: 1px solid var(--border-dark);
+    transition: background-color 0.2s ease;
+    cursor: pointer;
+    position: relative;
+}
+
+.product-row:hover {
+    background-color: var(--table-hover-bg);
+}
+
+.product-row.editing {
+    background-color: var(--section-bg);
+}
+
+/* Product Row Content */
+.product-name {
+    font-weight: 500;
+    color: var(--text-white);
+    margin-bottom: 2px;
+}
+
+.product-description {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+}
+
+.product-cost,
+.product-price {
+    font-weight: 600;
+    color: var(--text-white);
+}
+
+.product-markup {
+    color: var(--text-blue);
+    font-weight: 500;
+}
+
+.markup-type {
+    font-size: 0.8rem;
+    color: var(--text-gray);
+    margin-left: 2px;
+}
+
+/* ========================================
+   INLINE EDIT FORM
+   ======================================== */
+
+.inline-edit-form {
+    padding: 12px 16px;
+    background: var(--section-bg);
+    border-top: 1px solid var(--border-dark);
+    animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.inline-edit-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    align-items: end;
+}
+
+.inline-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Compact form fields for inline editing */
+.inline-edit-form .form-field {
+    gap: 4px;
+}
+
+.inline-edit-form .form-field label {
+    font-size: 0.75rem;
+    margin-bottom: 2px;
+}
+
+.inline-edit-form .input {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    height: auto;
+}
+
+.inline-edit-form .input-with-suffix input {
+    padding-right: 30px;
+}
+
+.inline-edit-form .input-with-suffix span {
+    right: 8px;
+    font-size: 0.8rem;
+}
+
+.inline-edit-form .markup-container input {
+    margin-right: 4px;
+}
+
+.inline-edit-form .markup-btn {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    min-width: 24px;
+}
+
+/* Compact buttons */
+.inline-edit-actions .btn {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+}
+
+.inline-edit-actions .btn i {
+    margin-right: 4px;
+}
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+/* .empty-state styles moved to shared/css/components.css */
+
+/* ========================================
+   LOADING AND ERROR STATES
+   ======================================== */
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.loading-spinner {
+    text-align: center;
+    color: var(--text-white);
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--border-dark);
+    border-top: 4px solid var(--light-purple);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.error-state {
+    padding: 32px;
+}
+
+/* ========================================
+   SORTING INDICATORS
+   ======================================== */
+
+.sort-asc .sort-icon {
+    transform: rotate(180deg);
+    color: var(--light-purple);
+    opacity: 1;
+}
+
+.sort-desc .sort-icon {
+    color: var(--light-purple);
+    opacity: 1;
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+@media (max-width: 1200px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .add-form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    
+    .price-breakdown-grid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .flex.gap-16 {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .search-container {
+        margin-bottom: 12px;
+    }
+    
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    
+    .add-form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    
+    .price-breakdown-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    
+    .products-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .products-table-header {
+        display: none;
+    }
+    
+    .product-row {
+        display: block;
+        padding: 16px;
+    }
+    
+    .product-row > div {
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .product-row > div:before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--text-gray);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-right: 8px;
+    }
+    
+    .products-col-name:before {
+        content: "Name";
+    }
+    
+    .products-col-cost:before {
+        content: "Cost Price";
+    }
+    
+    .products-col-markup:before {
+        content: "Markup";
+    }
+    
+    .products-col-price:before {
+        content: "Price";
+    }
+    
+    .inline-edit-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 16px;
+    }
+    
+    .add-product-form .card {
+        margin: 0 -8px 24px;
+        border-radius: 0;
+    }
+    
+    .add-form-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .price-breakdown-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .inline-edit-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    
+    .inline-edit-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+}
+
+/* Page-specific utilities remain in shared/css/components.css */ 

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Playground - ByggCRM</title>
+    <link rel="stylesheet" href="../../shared/css/variables.css">
+    <link rel="stylesheet" href="../../shared/css/global.css">
+    <link rel="stylesheet" href="../../shared/css/components.css">
+    <link rel="stylesheet" href="../../shared/css/style.css">
+    <link rel="stylesheet" href="playground.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="playground-container">
+        <!-- Header -->
+        <div class="playground-header">
+            <h1>🎨 Design Playground</h1>
+            <p>Visual reference for all components, typography, colors, and design elements</p>
+        </div>
+
+        <!-- Typography Section -->
+        <section class="playground-section">
+            <h2>📝 Typography</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Headings</h3>
+                    <h1>H1 Heading</h1>
+                    <h2>H2 Heading</h2>
+                    <h3>H3 Heading</h3>
+                    <h4>H4 Heading</h4>
+                    <h5>H5 Heading</h5>
+                    <h6>H6 Heading</h6>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Body Text</h3>
+                    <p>Regular paragraph text with normal weight and size.</p>
+                    <p class="text-small">Small text for secondary information.</p>
+                    <p class="text-large">Large text for emphasis.</p>
+                    <p class="text-bold">Bold text for importance.</p>
+                    <p class="text-gray">Gray text for subtle information.</p>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Text Colors</h3>
+                    <p class="text-primary">Primary text color</p>
+                    <p class="text-secondary">Secondary text color</p>
+                    <p class="text-gray">Gray text color</p>
+                    <p class="text-white" style="background: #333; padding: 8px;">White text color</p>
+                    <p class="text-success">Success text color</p>
+                    <p class="text-warning">Warning text color</p>
+                    <p class="text-danger">Danger text color</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Buttons Section -->
+        <section class="playground-section">
+            <h2>🔘 Buttons</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Primary Buttons</h3>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Primary Button
+                    </button>
+                    <button class="btn btn-primary" disabled>
+                        <i class="fas fa-loading"></i> Disabled Primary
+                    </button>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Secondary Buttons</h3>
+                    <button class="btn btn-secondary">
+                        <i class="fas fa-edit"></i> Secondary Button
+                    </button>
+                    <button class="btn btn-light">
+                        <i class="fas fa-arrow-left"></i> Light Button
+                    </button>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Action Buttons</h3>
+                    <button class="btn btn-success">
+                        <i class="fas fa-check"></i> Success
+                    </button>
+                    <button class="btn btn-warning">
+                        <i class="fas fa-exclamation"></i> Warning
+                    </button>
+                    <button class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Danger
+                    </button>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Custom Action Buttons</h3>
+                    <button class="btn btn-action">
+                        <i class="fas fa-eye"></i> View
+                    </button>
+                    <button class="btn btn-action btn-call">
+                        <i class="fas fa-phone"></i> Call
+                    </button>
+                    <button class="btn btn-action btn-email">
+                        <i class="fas fa-envelope"></i> Email
+                    </button>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Button Sizes</h3>
+                    <button class="btn btn-primary">Standard (6px 14px)</button>
+                    <button class="legend-btn">Legend Button Style</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form Elements Section -->
+        <section class="playground-section">
+            <h2>📝 Form Elements</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Input Fields</h3>
+                    <div class="form-group">
+                        <label for="demo-input">Standard Input</label>
+                        <input type="text" id="demo-input" class="input" placeholder="Enter text here">
+                    </div>
+                    <div class="form-group">
+                        <label for="demo-textarea">Textarea</label>
+                        <textarea id="demo-textarea" class="input" placeholder="Enter longer text here"></textarea>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Select & Options</h3>
+                    <div class="form-group">
+                        <label for="demo-select">Select Dropdown</label>
+                        <select id="demo-select" class="input">
+                            <option>Option 1</option>
+                            <option>Option 2</option>
+                            <option>Option 3</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Checkboxes & Radio</h3>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox"> Checkbox option
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="radio" name="demo-radio"> Radio option 1
+                        </label>
+                        <label>
+                            <input type="radio" name="demo-radio"> Radio option 2
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status & States Section -->
+        <section class="playground-section">
+            <h2>📊 Status & States</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Error States</h3>
+                    <div class="error-container">
+                        <i class="fas fa-exclamation-triangle error-icon"></i>
+                        <h3>Error Title</h3>
+                        <p class="text-gray">Error message description</p>
+                        <button class="btn btn-primary mt-16">
+                            <i class="fas fa-redo"></i> Retry
+                        </button>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Dashboard Stats</h3>
+                    <div style="background: var(--table-bg); padding: 16px; border-radius: 8px;">
+                        <div class="stat-value">42</div>
+                        <div class="stat-label">Total Items</div>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Status Badges</h3>
+                    <span class="status-badge status-draft">Draft</span>
+                    <span class="status-badge status-sent">Sent</span>
+                    <span class="status-badge status-accepted">Accepted</span>
+                    <span class="status-badge status-archived">Archived</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Layout Elements Section -->
+        <section class="playground-section">
+            <h2>📐 Layout Elements</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Cards</h3>
+                    <div class="card">
+                        <div class="card-header">
+                            <h4>Card Title</h4>
+                        </div>
+                        <div class="card-body">
+                            <p>Card content goes here with some example text.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Tables</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Header 1</th>
+                                <th>Header 2</th>
+                                <th>Header 3</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Row 1, Col 1</td>
+                                <td>Row 1, Col 2</td>
+                                <td>Row 1, Col 3</td>
+                            </tr>
+                            <tr>
+                                <td>Row 2, Col 1</td>
+                                <td>Row 2, Col 2</td>
+                                <td>Row 2, Col 3</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Spacing Utilities</h3>
+                    <div class="mb-8">Margin bottom 8px</div>
+                    <div class="mb-16">Margin bottom 16px</div>
+                    <div class="mt-16">Margin top 16px</div>
+                    <div class="p-16" style="background: #f3f4f6;">Padding 16px</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Colors Section -->
+        <section class="playground-section">
+            <h2>🎨 Color Palette</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Primary Colors</h3>
+                    <div class="color-swatch" style="background: var(--light-purple);">
+                        <span>Light Purple</span>
+                        <code>var(--light-purple)</code>
+                    </div>
+                    <div class="color-swatch" style="background: var(--dark-purple);">
+                        <span>Dark Purple</span>
+                        <code>var(--dark-purple)</code>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Background Colors</h3>
+                    <div class="color-swatch" style="background: var(--body-bg);">
+                        <span>Body Background</span>
+                        <code>var(--body-bg)</code>
+                    </div>
+                    <div class="color-swatch" style="background: var(--table-bg);">
+                        <span>Table Background</span>
+                        <code>var(--table-bg)</code>
+                    </div>
+                </div>
+
+                <div class="demo-card">
+                    <h3>Border Colors</h3>
+                    <div class="color-swatch" style="background: var(--border-light); color: #333;">
+                        <span>Light Border</span>
+                        <code>var(--border-light)</code>
+                    </div>
+                    <div class="color-swatch" style="background: var(--border-dark);">
+                        <span>Dark Border</span>
+                        <code>var(--border-dark)</code>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Icons Section -->
+        <section class="playground-section">
+            <h2>🔤 Icons</h2>
+            
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <h3>Common Icons</h3>
+                    <div class="icon-grid">
+                        <div class="icon-item">
+                            <i class="fas fa-plus"></i>
+                            <span>fa-plus</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-edit"></i>
+                            <span>fa-edit</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-trash"></i>
+                            <span>fa-trash</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-eye"></i>
+                            <span>fa-eye</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-phone"></i>
+                            <span>fa-phone</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>fa-envelope</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-download"></i>
+                            <span>fa-download</span>
+                        </div>
+                        <div class="icon-item">
+                            <i class="fas fa-redo"></i>
+                            <span>fa-redo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigation -->
+        <div class="playground-nav">
+            <a href="/dashboard/" class="btn btn-light">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</body>
+</html> 

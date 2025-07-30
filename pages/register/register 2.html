@@ -1,0 +1,168 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - ByggCRM</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme_color') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/pages/register/register.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-card">
+            <div class="register-header">
+                <h1>ByggCRM</h1>
+                <p>Create your account</p>
+            </div>
+
+            <form id="register-form" class="register-form">
+                <h2>Sign Up</h2>
+                
+                <!-- Personal Information -->
+                <div class="form-section">
+                    <h3>Personal Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="password">Password *</label>
+                            <input type="password" id="password" name="password" required>
+                            <small>Minimum 8 characters</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="passwordConfirm">Confirm Password *</label>
+                            <input type="password" id="passwordConfirm" name="passwordConfirm" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="website">Website</label>
+                        <input type="url" id="website" name="website" placeholder="https://">
+                    </div>
+                </div>
+                
+                <!-- Company Information -->
+                <div class="form-section">
+                    <h3>Company Information</h3>
+                    
+                    <div class="form-group">
+                        <label for="companyName">Company Name *</label>
+                        <input type="text" id="companyName" name="companyName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="orgNumber">Organization Number</label>
+                        <input type="text" id="orgNumber" name="orgNumber">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="companyAddress">Company Address</label>
+                        <input type="text" id="companyAddress" name="companyAddress">
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="postalCode">Postal Code</label>
+                            <input type="text" id="postalCode" name="postalCode">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="city">City</label>
+                            <input type="text" id="city" name="city">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Settings -->
+                <div class="form-section">
+                    <h3>Default Settings</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="language">Language</label>
+                            <select id="language" name="language">
+                                <option value="norwegian">Norsk</option>
+                                <option value="english">English</option>
+                                <option value="swedish">Svenska</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="currency">Currency</label>
+                            <select id="currency" name="currency">
+                                <option value="NOK">NOK</option>
+                                <option value="SEK">SEK</option>
+                                <option value="DKK">DKK</option>
+                                <option value="EUR">EUR</option>
+                                <option value="USD">USD</option>
+                                <option value="GB">GBP</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="default_vat">Default VAT (%)</label>
+                            <input type="number" id="default_vat" name="default_vat" value="25" min="0" max="100">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="theme_color">Theme</label>
+                            <select id="theme_color" name="theme_color">
+                                <option value="system default">System Default</option>
+                                <option value="dark">Dark</option>
+                                <option value="light">Light</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="standardExpiryDays">Quote Expiry (days)</label>
+                        <input type="number" id="standardExpiryDays" name="standardExpiryDays" value="30" min="1" max="365">
+                        <small>This will be used for your company settings</small>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
+                    <span id="btn-text">Create Account</span>
+                    <span id="btn-loading" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i> Creating account...
+                    </span>
+                </button>
+                
+                <div id="error-message" class="error-message" style="display: none;"></div>
+                <div id="success-message" class="success-message" style="display: none;"></div>
+            </form>
+            
+            <div class="register-footer">
+                <p>Already have an account? <a href="/login">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/shared/js/api-client.js"></script>
+    <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/pages/register/register.js"></script>
+</body>
+</html> 

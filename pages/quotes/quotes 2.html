@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotes - ByggCRM</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme_color') || 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/shared/css/style.css">
+    <link rel="stylesheet" href="/pages/quotes/quotes.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div id="menu-container"></div>
+        <main class="main-content">
+            <div class="container container-center max-w-1400 p-8-8">
+                <!-- Page Header -->
+                <div class="page-header mb-24">
+                    <div>
+                        <h1 class="fs-1-5">Quotes</h1>
+                        <p class="fs-0-9 text-gray">Manage your quotes and proposals</p>
+                    </div>
+                    <div class="flex gap-16">
+                        <button class="btn btn-dark" id="create-quote-btn">
+                            <i class="fas fa-plus"></i> New Quote
+                        </button>
+                        <button class="btn btn-light" id="archive-quotes-btn">
+                            <i class="fas fa-archive"></i> Archive
+                        </button>
+                    </div>
+                </div>
+
+
+
+                <!-- Advanced Filter Bar -->
+                <div class="filter-card mb-12">
+                    <div class="sidebar-header">
+                        <h4 class="sidebar-title">
+                            <i class="fas fa-search" style="margin-right: 8px;"></i>
+                            Search & Filter Quotes
+                        </h4>
+                    </div>
+                    <div class="separator-line"></div>
+                    <div class="filter-bar">
+                        <!-- Search Field -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Search</label>
+                            <input type="text" placeholder="Search quotes..." id="search-input">
+                        </div>
+                        
+                        <!-- Status Filter -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Status</label>
+                            <select id="status-filter">
+                                <option value="">All Status</option>
+                                <option value="draft">Draft</option>
+                                <option value="sent">Sent</option>
+                                <option value="accepted">Accepted</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Viewed Filter -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">Viewed</label>
+                            <select id="viewed-filter">
+                                <option value="">All</option>
+                                <option value="viewed">Viewed</option>
+                                <option value="not_viewed">Not viewed</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Date Range Filters -->
+                        <div class="filter-group">
+                            <label class="fs-0-85">From</label>
+                            <input type="date" id="date-from-filter">
+                        </div>
+                        <div class="filter-group">
+                            <label class="fs-0-85">To</label>
+                            <input type="date" id="date-to-filter">
+                        </div>
+                    </div>
+                    
+                    <!-- Active Filters Display -->
+                    <div id="active-filters" class="active-filters" style="display: none;">
+                        <span id="status-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-flag"></i>
+                            <span id="status-label"></span>
+                            <i class="fas fa-times" id="clear-status"></i>
+                        </span>
+                        <span id="viewed-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-eye"></i>
+                            <span id="viewed-label"></span>
+                            <i class="fas fa-times" id="clear-viewed"></i>
+                        </span>
+                        <span id="date-badge" class="status-badge" style="display: none;">
+                            <i class="fas fa-calendar"></i>
+                            <span id="date-label"></span>
+                            <i class="fas fa-times" id="clear-date"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Quotes Table -->
+                <div class="card">
+                    <div class="quote-list-container">
+                        <!-- Header -->
+                        <div class="quote-list-header quote-grid">
+                            <div class="sortable-header" data-sort="title">
+                                Title
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="client">
+                                Client
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="status">
+                                Status
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="amount">
+                                Amount
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div class="sortable-header" data-sort="date">
+                                Date Created
+                                <i class="fas fa-sort"></i>
+                            </div>
+                            <div>Actions</div>
+                        </div>
+                        
+                        <!-- Rows -->
+                        <div class="quote-list-body" id="quotes-table-body">
+                            <!-- Quotes will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="card" style="display: none;">
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice"></i>
+                        <h3>No Quotes Found</h3>
+                        <p>Create your first quote to get started</p>
+                        <button class="btn btn-primary" id="create-first-quote">
+                            <i class="fas fa-plus"></i> Create Quote
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/shared/js/api-client.js"></script>
+    <script src="/shared/js/auth.js"></script>
+    <script src="/shared/js/utils.js"></script>
+    <script src="/shared/js/menu.js"></script>
+    <script src="/pages/quotes/quotes.js?v=2.3"></script>
+</body>
+</html> 

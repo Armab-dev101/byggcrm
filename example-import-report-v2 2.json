@@ -1,0 +1,88 @@
+{
+  "timestamp": "2025-07-27T10:30:45.123Z",
+  "summary": {
+    "totalClientsProcessed": 8,
+    "successfulClients": 8,
+    "failedClients": 0,
+    "clientSuccessRate": "100.00",
+    "totalCommentsProcessed": 13,
+    "successfulComments": 13,
+    "failedComments": 0,
+    "commentSuccessRate": "100.00"
+  },
+  "importedClients": [
+    {
+      "original": {
+        "name": "Per Hansen",
+        "phone": "91234567",
+        "email": "per.hansen@gmail.com",
+        "status": "new_lead",
+        "mondayId": "ITEM_001"
+      },
+      "imported": {
+        "id": "pb_client_001",
+        "name": "Per Hansen",
+        "phone": "91234567",
+        "email": "per.hansen@gmail.com",
+        "status": "new_lead",
+        "company": "company_rogaland_123",
+        "created": "2024-01-15T00:00:00.000Z"
+      }
+    },
+    {
+      "original": {
+        "name": "Anne Larsen",
+        "phone": "98765432",
+        "email": "anne.larsen@hotmail.com",
+        "status": "inspection_booked",
+        "mondayId": "ITEM_002"
+      },
+      "imported": {
+        "id": "pb_client_002",
+        "name": "Anne Larsen",
+        "phone": "98765432",
+        "email": "anne.larsen@hotmail.com",
+        "status": "inspection_booked",
+        "company": "company_rogaland_123",
+        "created": "2024-01-20T00:00:00.000Z"
+      }
+    }
+  ],
+  "importedComments": [
+    {
+      "clientName": "Per Hansen",
+      "comment": "[John Admin]: Kunde ringte og ba om befaring. Virker interessert i baderomsrenovering.",
+      "user": "John Admin",
+      "imported": {
+        "id": "pb_comment_001",
+        "client": "pb_client_001",
+        "comment": "[John Admin]: Kunde ringte og ba om befaring. Virker interessert i baderomsrenovering.",
+        "created": "2024-01-15T09:30:00.000Z"
+      }
+    },
+    {
+      "clientName": "Per Hansen", 
+      "comment": "[Sarah Sales]: Sendt informasjon på e-post om våre tjenester og priser.",
+      "user": "Sarah Sales",
+      "imported": {
+        "id": "pb_comment_002",
+        "client": "pb_client_001",
+        "comment": "[Sarah Sales]: Sendt informasjon på e-post om våre tjenester og priser.",
+        "created": "2024-01-16T13:15:00.000Z"
+      }
+    },
+    {
+      "clientName": "Anne Larsen",
+      "comment": "[John Admin]: Befaring booket for 25. januar kl 13:00. Kunde ønsker komplett kjøkkenrenovering.",
+      "user": "John Admin",
+      "imported": {
+        "id": "pb_comment_003",
+        "client": "pb_client_002", 
+        "comment": "[John Admin]: Befaring booket for 25. januar kl 13:00. Kunde ønsker komplett kjøkkenrenovering.",
+        "created": "2024-01-20T08:00:00.000Z"
+      }
+    }
+  ],
+  "failedClients": [],
+  "failedComments": []
+} 

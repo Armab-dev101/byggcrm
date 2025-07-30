@@ -1,0 +1,323 @@
+/* ========================================
+   BYGGCRM TYPOGRAPHY GUIDE & STANDARDS
+   ======================================== 
+   
+   Dette er en referanse-mal for all typografi i ByggCRM.
+   Bruk denne som guide når du designer nye komponenter.
+   
+   Basert på eksisterende patterns fra systemet vårt.
+   
+   ======================================== */
+
+/* ========================================
+   HOVEDFONT & SIZING SYSTEM
+   ======================================== */
+
+/*
+Font Family:
+- Primær: 'Poppins' (importert fra Google Fonts)
+- Fallback: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif
+
+Font Weights:
+- 300 (light) - Brukes til body tekst
+- 400 (normal) - Standard tekst
+- 500 (medium) - Knapper, labels
+- 600 (semibold) - Headings
+- 700 (bold) - Emphasis
+
+Font Sizes (eksisterende system):
+- .fs-2: 2rem (32px) - Store headings
+- .fs-1-5: 1.625rem (26px) - H1
+- .fs-1-3: 1.375rem (22px) - H2  
+- .fs-1-15: 1.25rem (20px) - H3
+- .fs-1: 1.125rem (18px) - H4
+- .fs-0-9: 1rem (16px) - Normal tekst
+- .fs-0-85: 0.85rem (13.6px) - Small tekst
+- .fs-0-8: 0.9rem (14.4px) - Form tekst
+- .fs-0-7: 0.8rem (12.8px) - Caption tekst
+*/
+
+/* ========================================
+   HEADING STYLES
+   ======================================== */
+
+/*
+USAGE:
+<h1 class="heading-page">Quote Details</h1>
+<h2 class="heading-section">Line Items</h2>
+<h3 class="heading-component">Item Details</h3>
+*/
+
+.heading-hero {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 2rem;              /* 32px */
+  font-weight: 700;             /* Bold */
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text-white);
+}
+
+.heading-page {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1.625rem;          /* 26px */
+  font-weight: 600;             /* Semibold */
+  line-height: 1.2;
+  color: var(--text-white);
+}
+
+.heading-section {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1.375rem;          /* 22px */
+  font-weight: 600;             /* Semibold */
+  line-height: 1.2;
+  color: var(--text-white);
+}
+
+.heading-component {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1.25rem;           /* 20px */
+  font-weight: 600;             /* Semibold */
+  line-height: 1.2;
+  color: var(--text-white);
+}
+
+.heading-small {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1.125rem;          /* 18px */
+  font-weight: 600;             /* Semibold */
+  line-height: 1.2;
+  color: var(--text-white);
+}
+
+/* ========================================
+   BODY TEXT STYLES
+   ======================================== */
+
+/*
+USAGE:
+<p class="text-body">Main content text</p>
+<p class="text-body-large">Important description</p>
+<p class="text-caption">Created 2 hours ago</p>
+*/
+
+.text-body {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.9rem;            /* 14.4px */
+  font-weight: 300;             /* Light */
+  line-height: 1.5;
+  color: var(--text-white);
+}
+
+.text-body-large {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1rem;              /* 16px */
+  font-weight: 300;             /* Light */
+  line-height: 1.5;
+  color: var(--text-white);
+}
+
+.text-body-small {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.85rem;           /* 13.6px */
+  font-weight: 300;             /* Light */
+  line-height: 1.4;
+  color: var(--text-gray);
+}
+
+.text-caption {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.8rem;            /* 12.8px */
+  font-weight: 400;             /* Normal */
+  line-height: 1.4;
+  color: var(--text-gray);
+}
+
+.text-fine {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.75rem;           /* 12px */
+  font-weight: 400;             /* Normal */
+  line-height: 1.3;
+  color: var(--text-gray);
+}
+
+/* ========================================
+   FORM & UI LABELS
+   ======================================== */
+
+/*
+USAGE:
+<label class="label-form">Client Name</label>
+<span class="label-section">SETTINGS</span>
+<span class="label-status">Draft</span>
+*/
+
+.label-form {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.85rem;           /* 13.6px */
+  font-weight: 500;             /* Medium */
+  line-height: 1.4;
+  color: var(--text-white);
+}
+
+.label-section {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.8rem;            /* 12.8px */
+  font-weight: 500;             /* Medium */
+  line-height: 1.4;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-gray);
+}
+
+.label-status {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.75rem;           /* 12px */
+  font-weight: 500;             /* Medium */
+  line-height: 1;
+  letter-spacing: 0.025em;
+  color: #ffffff;
+}
+
+/* ========================================
+   BUTTON TEXT STYLES
+   ======================================== */
+
+/*
+USAGE:
+<button class="btn text-button-primary">Save Draft</button>
+<button class="btn text-button-large">Accept Quote</button>
+*/
+
+.text-button-primary {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 0.85rem;           /* 13.6px */
+  font-weight: 500;             /* Medium */
+  line-height: 1;
+  color: #ffffff;
+}
+
+.text-button-large {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 1rem;              /* 16px */
+  font-weight: 600;             /* Semibold */
+  line-height: 1;
+  color: #ffffff;
+}
+
+/* ========================================
+   LINK STYLES
+   ======================================== */
+
+/*
+USAGE:
+<a href="#" class="link-primary">View Details</a>
+<a href="#" class="link-subtle">Edit</a>
+*/
+
+.link-primary {
+  color: var(--light-purple);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link-primary:hover {
+  color: var(--dark-purple);
+}
+
+.link-subtle {
+  color: var(--text-gray);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link-subtle:hover {
+  color: var(--text-white);
+}
+
+/* ========================================
+   RESPONSIVE ADJUSTMENTS
+   ======================================== */
+
+/* Mobile (under 768px) */
+@media (max-width: 768px) {
+  .heading-hero { font-size: 1.625rem; }      /* 26px */
+  .heading-page { font-size: 1.375rem; }      /* 22px */
+  .heading-section { font-size: 1.25rem; }    /* 20px */
+  .text-body-large { font-size: 0.9rem; }     /* 14.4px */
+}
+
+/* ========================================
+   USAGE GUIDELINES
+   ======================================== */
+
+/*
+
+FARGEBRUK:
+- Mørk tema (standard): Hvit tekst (var(--text-white)) på mørk bakgrunn
+- Lys tema: Mørk tekst på lys bakgrunn (CSS variables håndterer automatisk)
+- Sekundær tekst: var(--text-gray) for mindre viktig informasjon
+- Links: var(--light-purple) som hoverfarge til var(--dark-purple)
+
+HIERARKI:
+1. heading-hero (32px) - Kun for landing pages
+2. heading-page (26px) - Page titles som "Quote Details"  
+3. heading-section (22px) - Major sections som "Line Items"
+4. heading-component (20px) - Card headers, form sections
+5. heading-small (18px) - Minor headings
+6. text-body-large (16px) - Important descriptions
+7. text-body (14.4px) - Standard body text
+8. text-body-small (13.6px) - Secondary information
+9. text-caption (12.8px) - Timestamps, metadata
+10. text-fine (12px) - Legal text, disclaimers
+
+BEST PRACTICES:
+1. Bruk semantic heading classes istedenfor direkte font-size
+2. Font-weight 300 for body text, 500 for UI elements, 600 for headings
+3. Line-height 1.2 for headings, 1.4-1.5 for body text
+4. Test i både light og dark theme
+5. Sørg for at tekst er leselig på mobile (minimum 14px)
+6. Bruk letter-spacing på uppercase labels (0.5px)
+7. Hold linjelengde mellom 45-75 karakterer for lesbarhet
+
+EKSEMPLER:
+
+Page Header:
+<h1 class="heading-page">Quote Details</h1>
+
+Section Header:
+<h2 class="heading-section">Line Items</h2>
+
+Card Header:
+<h3 class="heading-component">Client Information</h3>
+
+Main Content:
+<p class="text-body">This is the primary content text that users will read.</p>
+
+Important Description:
+<p class="text-body-large">This is more important content that needs emphasis.</p>
+
+Form Label:
+<label class="label-form">Client Name</label>
+
+Section Label:
+<span class="label-section">PERSONAL DETAILS</span>
+
+Status Badge:
+<span class="label-status">Draft</span>
+
+Metadata:
+<p class="text-caption">Created 2 hours ago by John Doe</p>
+
+Primary Link:
+<a href="#" class="link-primary">View full details</a>
+
+Secondary Link:
+<a href="#" class="link-subtle">Edit</a>
+
+Button Text:
+<button class="btn text-button-primary">Save Draft</button>
+
+CTA Button:
+<button class="btn text-button-large">Accept Quote</button>
+
+*/ 

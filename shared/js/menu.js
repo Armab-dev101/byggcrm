@@ -473,5 +473,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    // Wait for authentication before initializing menu (for admin features)
+    console.log('🏢 Menu: Waiting for authentication...');
+    await window.authManager.checkAuth();
+    console.log('🏢 Menu: Authentication complete, initializing menu...');
+    
     await window.menuComponent.init();
 }); 

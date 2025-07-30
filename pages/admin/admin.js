@@ -790,7 +790,7 @@ class AdminDashboard {
         if (companyFilter) {
             // Keep the "All Companies" option and add companies
             const currentValue = companyFilter.value;
-            companyFilter.innerHTML = '<option value="all">All Companies</option>';
+            companyFilter.innerHTML = '<option value="">All Companies</option>';
             
             Array.from(companies).sort().forEach(company => {
                 const option = document.createElement('option');
@@ -810,7 +810,7 @@ class AdminDashboard {
         if (userFilter) {
             // Keep the "All Users" option and add users
             const currentValue = userFilter.value;
-            userFilter.innerHTML = '<option value="all">All Users</option>';
+            userFilter.innerHTML = '<option value="">All Users</option>';
             
             Array.from(users).sort().forEach(user => {
                 const option = document.createElement('option');
@@ -935,14 +935,18 @@ class AdminDashboard {
         }
         
         // 4. Filter by company
-        if (this.companyFilter) {
-            filtered = filtered.filter(activity => activity.companyId === this.companyFilter);
+        if (this.companyFilter && this.companyFilter !== 'all') {
+            // Support both company name and companyId filtering
+            filtered = filtered.filter(activity => 
+                activity.companyId === this.companyFilter || 
+                activity.company === this.companyFilter
+            );
         }
         
         // 5. Filter by user
-        if (this.userFilter) {
+        if (this.userFilter && this.userFilter !== 'all') {
             filtered = filtered.filter(activity => 
-                activity.user.toLowerCase().includes(this.userFilter.toLowerCase())
+                activity.user && activity.user.toLowerCase().includes(this.userFilter.toLowerCase())
             );
         }
         

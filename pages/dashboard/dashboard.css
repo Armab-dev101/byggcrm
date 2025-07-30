@@ -768,9 +768,7 @@
         gap: 16px;
     }
     
-    .filter-group {
-        min-width: 100%;
-    }
+    /* filter-group styles moved to shared/css/components.css */
     
     .filter-buttons {
         justify-content: center;

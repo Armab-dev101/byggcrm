@@ -72,17 +72,41 @@ class ClientsPage {
             const urlParams = new URLSearchParams(window.location.search);
             const companyId = urlParams.get('company');
             
+            // DEBUG: Log current user and admin status
+            const currentUser = window.authManager?.getUser();
+            const isAdmin = window.apiClient.isAdminUser();
+            console.log('🔍 DEBUG fetchClients:', {
+                companyId,
+                currentUser: currentUser ? { id: currentUser.id, email: currentUser.email, user_type: currentUser.user_type } : null,
+                isAdmin,
+                hasAuthManager: !!window.authManager,
+                hasApiClient: !!window.apiClient
+            });
+            
             let response;
             
             // If admin user and company parameter, use admin endpoint for that company
-            if (companyId && window.apiClient.isAdminUser()) {
-                console.log('Admin user fetching clients for company:', companyId);
-                response = await window.apiClient.getCompanyClients(companyId, {
-                    filter: 'archived != true',
-                    sort: '-created',
-                    expand: 'company',
-                    perPage: 500
-                });
+            if (companyId && isAdmin) {
+                console.log('🔧 Admin user fetching clients for company:', companyId);
+                try {
+                    response = await window.apiClient.getCompanyClients(companyId, {
+                        filter: 'archived != true',
+                        sort: '-created',
+                        expand: 'company',
+                        perPage: 500
+                    });
+                    console.log('🔧 Admin endpoint response:', response);
+                } catch (adminError) {
+                    console.error('🔧 Admin endpoint failed:', adminError);
+                    // Fallback to regular endpoint
+                    console.log('🔧 Falling back to regular endpoint with filter');
+                    response = await window.apiClient.getRecords('clients', {
+                        filter: `archived != true && company="${companyId}"`,
+                        sort: '-created',
+                        expand: 'company',
+                        perPage: 500
+                    });
+                }
             } else if (companyId) {
                 // Regular user with company filter - use existing filter
                 response = await window.apiClient.getRecords('clients', {

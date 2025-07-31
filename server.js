@@ -1421,6 +1421,13 @@ app.get('/api/debug/admin-status', async (req, res) => {
         
         const testData = await testResp.json();
         
+        // Also test with archived filter
+        const nonArchivedResp = await fetch(`${PB_URL}/api/collections/quotes/records?perPage=1&filter=archived != true`, {
+            headers: { 'Authorization': `Bearer ${testToken}` }
+        });
+        
+        const nonArchivedData = await nonArchivedResp.json();
+        
         res.json({
             status: 'success',
             adminEmail: adminEmail,
@@ -1429,7 +1436,9 @@ app.get('/api/debug/admin-status', async (req, res) => {
             testRequestStatus: testResp.status,
             testRequestOk: testResp.ok,
             quotesFound: testData.items?.length || 0,
-            totalQuotes: testData.totalItems || 0
+            totalQuotes: testData.totalItems || 0,
+            nonArchivedQuotes: nonArchivedData.totalItems || 0,
+            archivedQuotes: (testData.totalItems || 0) - (nonArchivedData.totalItems || 0)
         });
         
     } catch (error) {

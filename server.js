@@ -1428,6 +1428,14 @@ app.get('/api/debug/admin-status', async (req, res) => {
         
         const nonArchivedData = await nonArchivedResp.json();
         
+        // Test clients collection 
+        const clientsResp = await fetch(`${PB_URL}/api/collections/clients/records?perPage=5&filter=status != "archived"`, {
+            headers: { 'Authorization': `Bearer ${testToken}` }
+        });
+        
+        const clientsData = await clientsResp.json();
+        console.log('🔍 Debug: Clients test response:', clientsResp.status, clientsData);
+        
         res.json({
             status: 'success',
             adminEmail: adminEmail,
@@ -1438,7 +1446,10 @@ app.get('/api/debug/admin-status', async (req, res) => {
             quotesFound: testData.items?.length || 0,
             totalQuotes: testData.totalItems || 0,
             nonArchivedQuotes: nonArchivedData.totalItems || 0,
-            archivedQuotes: (testData.totalItems || 0) - (nonArchivedData.totalItems || 0)
+            archivedQuotes: (testData.totalItems || 0) - (nonArchivedData.totalItems || 0),
+            clientsRequestStatus: clientsResp.status,
+            clientsFound: clientsData.items?.length || 0,
+            totalClients: clientsData.totalItems || 0
         });
         
     } catch (error) {

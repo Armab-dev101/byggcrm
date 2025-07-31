@@ -3627,16 +3627,10 @@ class QuoteDetailPage {
             backToEditBtn.addEventListener('click', () => this.togglePreviewMode());
         }
         
-        // Print button
+        // PDF download button (was print button)
         const printBtn = document.getElementById('print-quote-btn');
         if (printBtn) {
-            printBtn.addEventListener('click', () => this.printQuote());
-        }
-        
-        // PDF download button
-        const downloadPdfBtn = document.getElementById('download-pdf-btn');
-        if (downloadPdfBtn) {
-            downloadPdfBtn.addEventListener('click', () => this.downloadPdf());
+            printBtn.addEventListener('click', () => this.downloadPdf());
         }
         
 
@@ -4088,11 +4082,7 @@ class QuoteDetailPage {
         return this.clients.find(client => client.id === this.customerSelect.value);
     }
     
-    printQuote() {
-        console.log('🔧 Printing quote');
-        window.print();
-    }
-    
+
     async downloadPdf() {
         try {
             console.log('📄 Downloading PDF for quote:', this.quoteId);
@@ -4103,7 +4093,7 @@ class QuoteDetailPage {
             }
             
             // Show loading state on button
-            const downloadBtn = document.getElementById('download-pdf-btn');
+            const downloadBtn = document.getElementById('print-quote-btn');
             if (downloadBtn) {
                 downloadBtn.disabled = true;
                 downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
@@ -4144,7 +4134,7 @@ class QuoteDetailPage {
             this.showError('Failed to download PDF: ' + error.message);
         } finally {
             // Reset button state
-            const downloadBtn = document.getElementById('download-pdf-btn');
+            const downloadBtn = document.getElementById('print-quote-btn');
             if (downloadBtn) {
                 downloadBtn.disabled = false;
                 downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF';

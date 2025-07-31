@@ -318,15 +318,15 @@ class QuotePreviewPage {
             sendQuoteBtnBottom.addEventListener('click', () => this.sendQuote());
         }
         
-        // PDF Download buttons
-        const downloadPdfBtnTop = document.getElementById('download-pdf-btn-top');
-        if (downloadPdfBtnTop) {
-            downloadPdfBtnTop.addEventListener('click', () => this.downloadPdf());
+        // PDF Download buttons (was print buttons)
+        const printBtnTop = document.getElementById('print-quote-btn-top');
+        if (printBtnTop) {
+            printBtnTop.addEventListener('click', () => this.downloadPdf());
         }
         
-        const downloadPdfBtnBottom = document.getElementById('download-pdf-btn-bottom');
-        if (downloadPdfBtnBottom) {
-            downloadPdfBtnBottom.addEventListener('click', () => this.downloadPdf());
+        const printBtnBottom = document.getElementById('print-quote-btn-bottom');
+        if (printBtnBottom) {
+            printBtnBottom.addEventListener('click', () => this.downloadPdf());
         }
     }
     
@@ -975,10 +975,10 @@ class QuotePreviewPage {
             }
             
             // Show loading state on buttons
-            const downloadBtnTop = document.getElementById('download-pdf-btn-top');
-            const downloadBtnBottom = document.getElementById('download-pdf-btn-bottom');
+            const printBtnTop = document.getElementById('print-quote-btn-top');
+            const printBtnBottom = document.getElementById('print-quote-btn-bottom');
             
-            [downloadBtnTop, downloadBtnBottom].forEach(btn => {
+            [printBtnTop, printBtnBottom].forEach(btn => {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
@@ -1020,10 +1020,10 @@ class QuotePreviewPage {
             this.showError('Failed to download PDF: ' + error.message);
         } finally {
             // Reset button states
-            const downloadBtnTop = document.getElementById('download-pdf-btn-top');
-            const downloadBtnBottom = document.getElementById('download-pdf-btn-bottom');
+            const printBtnTop = document.getElementById('print-quote-btn-top');
+            const printBtnBottom = document.getElementById('print-quote-btn-bottom');
             
-            [downloadBtnTop, downloadBtnBottom].forEach(btn => {
+            [printBtnTop, printBtnBottom].forEach(btn => {
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF';

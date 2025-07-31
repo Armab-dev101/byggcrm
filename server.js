@@ -1379,6 +1379,60 @@ app.get('/api/admin/activity', async (req, res) => {
     }
 });
 
+// Debug endpoint to test client collection access
+app.get('/api/debug/test-clients', async (req, res) => {
+    try {
+        console.log('🔍 Debug test-clients: Starting client collection test');
+        
+        // Get user token and check user role
+        let userToken = await getUserTokenFromRequest(req);
+        console.log('🔍 Debug test-clients: User token exists:', !!userToken);
+        
+        if (!userToken) {
+            return res.json({ error: 'No user token found' });
+        }
+        
+        // Check user role
+        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+            method: 'POST'
+        }, userToken);
+        
+        const userData = await userResponse.json();
+        const adminRoles = ['superadmin', 'admin', 'csm'];
+        const isAdmin = adminRoles.includes(userData.record.user_type);
+        
+        console.log('🔍 Debug test-clients: User role:', userData.record.user_type, 'isAdmin:', isAdmin);
+        
+        // Test user token on clients
+        const clientsWithUserToken = await makePocketBaseRequest('/api/collections/clients/records?perPage=5&filter=status != "archived"', {}, userToken);
+        const clientsUserData = await clientsWithUserToken.json();
+        
+        // Test admin token on clients
+        const adminToken = await getAdminToken();
+        const clientsWithAdminToken = await makePocketBaseRequest('/api/collections/clients/records?perPage=5&filter=status != "archived"', {}, adminToken);
+        const clientsAdminData = await clientsWithAdminToken.json();
+        
+        res.json({
+            userType: userData.record.user_type,
+            isAdmin: isAdmin,
+            userTokenTest: {
+                status: clientsWithUserToken.status,
+                itemsFound: clientsUserData.items?.length || 0,
+                totalItems: clientsUserData.totalItems || 0
+            },
+            adminTokenTest: {
+                status: clientsWithAdminToken.status,
+                itemsFound: clientsAdminData.items?.length || 0,
+                totalItems: clientsAdminData.totalItems || 0
+            }
+        });
+        
+    } catch (error) {
+        console.error('🔍 Debug test-clients error:', error);
+        res.json({ error: error.message });
+    }
+});
+
 // Debug endpoint to check admin configuration
 app.get('/api/debug/admin-status', async (req, res) => {
     try {

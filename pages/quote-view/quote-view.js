@@ -20,6 +20,7 @@ class QuoteViewPage {
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
         this.withdrawnState = document.getElementById('withdrawn-state');
+        this.expiredState = document.getElementById('expired-state');
         this.quoteContent = document.getElementById('quote-content');
         this.errorMessage = document.getElementById('error-message');
         
@@ -368,6 +369,13 @@ class QuoteViewPage {
             if (this.quote.status === 'draft') {
                 console.log('🔧 Quote is in draft status - showing withdrawn message');
                 this.showWithdrawn();
+                return;
+            }
+            
+            // Check if quote has expired
+            if (this.isQuoteExpired(this.quote)) {
+                console.log('🔧 Quote has expired - showing expired message');
+                this.showExpired();
                 return;
             }
             
@@ -1212,6 +1220,7 @@ class QuoteViewPage {
         if (this.errorMessage) this.errorMessage.textContent = message;
         if (this.errorState) this.errorState.style.display = 'block';
         if (this.withdrawnState) this.withdrawnState.style.display = 'none';
+        if (this.expiredState) this.expiredState.style.display = 'none';
         if (this.quoteContent) this.quoteContent.style.display = 'none';
     }
     
@@ -1248,9 +1257,95 @@ class QuoteViewPage {
         }
     }
     
+    /**
+     * Check if a quote has expired based on its expiry_date
+     * @param {Object} quote - The quote object with expiry_date
+     * @returns {boolean} - True if quote has expired
+     */
+    isQuoteExpired(quote) {
+        if (!quote || !quote.expiry_date) {
+            return false; // No expiry date means it doesn't expire
+        }
+        
+        const now = new Date();
+        const expiryDate = new Date(quote.expiry_date);
+        
+        // Set time to end of day for expiry date (23:59:59)
+        expiryDate.setHours(23, 59, 59, 999);
+        
+        const isExpired = now > expiryDate;
+        console.log('🔧 Quote expiry check:', {
+            now: now.toISOString(),
+            expiryDate: expiryDate.toISOString(),
+            isExpired: isExpired
+        });
+        
+        return isExpired;
+    }
+    
+    showExpired() {
+        console.log('🔧 Showing expired state for expired quote');
+        this.hideLoading();
+        
+        // Update contact email and expiry date in expired message
+        this.setExpiredContactEmail();
+        this.setExpiredDate();
+        
+        // Show expired state, hide others
+        if (this.expiredState) this.expiredState.style.display = 'block';
+        if (this.errorState) this.errorState.style.display = 'none';
+        if (this.withdrawnState) this.withdrawnState.style.display = 'none';
+        if (this.quoteContent) this.quoteContent.style.display = 'none';
+        
+        // Hide GDPR overlay if showing
+        this.hideGdprConsentOverlay();
+    }
+    
+    setExpiredContactEmail() {
+        const contactEmailElement = document.getElementById('expired-contact-email');
+        const emailBtnElement = document.getElementById('expired-email-btn');
+        
+        if (contactEmailElement) {
+            let email = 'support@byggvekst.no'; // fallback
+            
+            if (this.quote?.expand?.company?.company_email) {
+                email = this.quote.expand.company.company_email;
+            } else if (this.quote?.expand?.created_by?.email) {
+                email = this.quote.expand.created_by.email;
+            }
+            
+            contactEmailElement.textContent = email;
+            
+            // Update email button href
+            if (emailBtnElement) {
+                const subject = `Request for Updated Quote - ${this.quote.quote_number || 'Quote'}`;
+                const body = `Hello,\n\nI would like to request an updated quote for the project: ${this.quote.title || 'Project'}\n\nThe original quote (${this.quote.quote_number || 'Quote'}) has expired and I would like to proceed with current pricing.\n\nThank you.`;
+                emailBtnElement.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            }
+            
+            console.log('🔧 Contact email set in expired message:', email);
+        }
+    }
+    
+    setExpiredDate() {
+        const expiredDateElement = document.getElementById('expired-date');
+        
+        if (expiredDateElement && this.quote?.expiry_date) {
+            const expiryDate = new Date(this.quote.expiry_date);
+            const formattedDate = expiryDate.toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+            expiredDateElement.textContent = formattedDate;
+            console.log('🔧 Expiry date set in expired message:', formattedDate);
+        }
+    }
+    
     hideLoading() {
         if (this.loadingState) this.loadingState.style.display = 'none';
         if (this.withdrawnState) this.withdrawnState.style.display = 'none';
+        if (this.expiredState) this.expiredState.style.display = 'none';
         if (this.quoteContent) this.quoteContent.style.display = 'block';
         
         // Resize canvas after content is shown to ensure proper dimensions

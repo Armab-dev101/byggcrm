@@ -28,29 +28,29 @@ class AuthManager {
             try {
                 console.log('🔧 Auth.js: Starting authentication check');
                 
-                // First check if we have user data in localStorage
-                const storedUser = localStorage.getItem('crm_user');
-                const storedToken = localStorage.getItem('crm_token');
-                
-                console.log('🔧 Auth.js: Stored user:', !!storedUser, 'Stored token:', !!storedToken);
-                
-                if (storedUser && storedToken) {
-                    // Use stored data if available
-                    this.user = JSON.parse(storedUser);
-                    this.isAuthenticated = true;
-                    console.log('🔄 Using stored authentication data');
-                    return true;
-                }
-                
-                console.log('🔧 Auth.js: No stored data, checking with server...');
-                // Otherwise check with server
+                // ALWAYS check with server first to avoid session conflicts
+                console.log('🔧 Auth.js: Validating authentication with server...');
                 const user = await window.apiClient.getCurrentUser();
+                
+                // Server authentication successful
                 this.user = user;
                 this.isAuthenticated = true;
-                console.log('🔧 Auth.js: Server authentication successful');
+                console.log('🔧 Auth.js: Server authentication successful for:', user.email);
+                
+                // Update localStorage with fresh data
+                const storedRemember = localStorage.getItem('crm_remember') === 'true';
+                if (storedRemember) {
+                    localStorage.setItem('crm_user', JSON.stringify(user));
+                    console.log('🔄 Updated localStorage with fresh user data');
+                }
+                
                 return true;
             } catch (error) {
-                console.error('🔧 Auth.js: Authentication check failed:', error);
+                console.error('🔧 Auth.js: Server authentication failed:', error);
+                
+                // Clear potentially stale localStorage data
+                this.clearStoredAuth();
+                
                 this.user = null;
                 this.isAuthenticated = false;
                 return false;
@@ -193,6 +193,19 @@ class AuthManager {
         } catch (error) {
             throw error;
         }
+    }
+
+    /**
+     * Clear stored authentication data
+     * Used when authentication fails or user logs out
+     */
+    clearStoredAuth() {
+        console.log('🧹 Auth.js: Clearing stored authentication data');
+        localStorage.removeItem('crm_user');
+        localStorage.removeItem('crm_token');
+        // Keep remember preference and email for convenience
+        // localStorage.removeItem('crm_remember');
+        // localStorage.removeItem('crm_email');
     }
 }
 

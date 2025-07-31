@@ -23,15 +23,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     /**
      * Check if user already has a session
+     * Enhanced to handle session conflicts and stale data
      */
     async function checkExistingSession() {
         try {
+            console.log('🔍 Login: Checking existing session...');
             const isAuth = await window.authManager.checkAuth();
+            
             if (isAuth) {
+                console.log('✅ Login: Valid session found, redirecting to dashboard');
                 // Redirect to dashboard if already authenticated
                 window.location.href = '/dashboard';
+            } else {
+                console.log('🚫 Login: No valid session found');
             }
         } catch (error) {
+            console.warn('⚠️ Login: Session check failed:', error.message);
+            
+            // If auth check fails, ensure localStorage is clean
+            if (window.authManager && window.authManager.clearStoredAuth) {
+                window.authManager.clearStoredAuth();
+                console.log('🧹 Login: Cleared potentially stale auth data');
+            }
+            
             // User not authenticated, stay on login page
         }
     }

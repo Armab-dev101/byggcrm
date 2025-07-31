@@ -38,8 +38,28 @@ class ApiClient {
 
             // Handle unauthorized responses
             if (response.status === 401) {
+                console.log('🚑 API Client: 401 Unauthorized response for:', url);
+                
                 // Don't redirect on auth endpoints
                 if (!url.includes('/api/auth/')) {
+                    console.log('🧹 API Client: Clearing stored auth data due to 401 error');
+                    
+                    // Clear potentially stale authentication data
+                    if (window.authManager) {
+                        window.authManager.clearStoredAuth();
+                    } else {
+                        // Fallback if authManager not available
+                        localStorage.removeItem('crm_user');
+                        localStorage.removeItem('crm_token');
+                    }
+                    
+                    // Reset auth state
+                    if (window.authManager) {
+                        window.authManager.user = null;
+                        window.authManager.isAuthenticated = false;
+                    }
+                    
+                    console.log('📍 API Client: Redirecting to login page');
                     // Redirect to login if not authenticated
                     window.location.href = '/login';
                     return;

@@ -120,13 +120,16 @@ class AuthManager {
             this.user = null;
             this.isAuthenticated = false;
             
-            // Clear all stored data
+            // Clear session data but preserve user preferences
             localStorage.removeItem('theme_color');
             localStorage.removeItem('crm_user');
             localStorage.removeItem('crm_token');
-            localStorage.removeItem('crm_remember');
-            localStorage.removeItem('crm_email');
+            // Keep remember preference and email for better UX
+            // localStorage.removeItem('crm_remember');
+            // localStorage.removeItem('crm_email');
             sessionStorage.clear();
+            
+            console.log('🚪 Auth.js: Logout completed, remember preferences preserved');
             
             // Redirect to login
             window.location.href = '/login';
@@ -197,15 +200,17 @@ class AuthManager {
 
     /**
      * Clear stored authentication data
-     * Used when authentication fails or user logs out
+     * Used when authentication fails (401 errors, session conflicts)
+     * Preserves remember preference and email for better user experience
      */
     clearStoredAuth() {
         console.log('🧹 Auth.js: Clearing stored authentication data');
         localStorage.removeItem('crm_user');
         localStorage.removeItem('crm_token');
-        // Keep remember preference and email for convenience
+        // Preserve remember preference and email for better UX
         // localStorage.removeItem('crm_remember');
         // localStorage.removeItem('crm_email');
+        console.log('📌 Auth.js: Remember preferences preserved');
     }
 }
 

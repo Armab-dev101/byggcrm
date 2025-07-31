@@ -184,50 +184,78 @@ class QuotesPage {
     }
     
     updateActiveFilters() {
+        // Get DOM elements with null-checks (badges might not be implemented in HTML)
         const activeFilters = document.getElementById('active-filters');
         const statusBadge = document.getElementById('status-badge');
         const viewedBadge = document.getElementById('viewed-badge');
         const dateBadge = document.getElementById('date-badge');
+        const clearFiltersBtn = document.getElementById('clear-filters-btn');
         
         let hasActiveFilters = false;
         
-        // Status filter badge
+        // Status filter badge (only if badge exists)
         if (this.statusFilter) {
-            statusBadge.style.display = 'inline-flex';
-            document.getElementById('status-label').textContent = this.getStatusLabel(this.statusFilter);
+            if (statusBadge) {
+                statusBadge.style.display = 'inline-flex';
+                const statusLabel = document.getElementById('status-label');
+                if (statusLabel) {
+                    statusLabel.textContent = this.getStatusLabel(this.statusFilter);
+                }
+            }
             hasActiveFilters = true;
-        } else {
+        } else if (statusBadge) {
             statusBadge.style.display = 'none';
         }
         
-        // Viewed filter badge
+        // Viewed filter badge (only if badge exists)
         if (this.viewedFilter) {
-            viewedBadge.style.display = 'inline-flex';
-            const label = this.viewedFilter === 'viewed' ? 'Viewed' : 'Not viewed';
-            document.getElementById('viewed-label').textContent = label;
+            if (viewedBadge) {
+                viewedBadge.style.display = 'inline-flex';
+                const viewedLabel = document.getElementById('viewed-label');
+                if (viewedLabel) {
+                    const label = this.viewedFilter === 'viewed' ? 'Viewed' : 'Not viewed';
+                    viewedLabel.textContent = label;
+                }
+            }
             hasActiveFilters = true;
-        } else {
+        } else if (viewedBadge) {
             viewedBadge.style.display = 'none';
         }
         
-        // Date filter badge
+        // Date filter badge (only if badge exists)
         if (this.dateFromFilter || this.dateToFilter) {
-            dateBadge.style.display = 'inline-flex';
-            let dateLabel = '';
-            if (this.dateFromFilter && this.dateToFilter) {
-                dateLabel = `${this.dateFromFilter} - ${this.dateToFilter}`;
-            } else if (this.dateFromFilter) {
-                dateLabel = `From ${this.dateFromFilter}`;
-            } else {
-                dateLabel = `To ${this.dateToFilter}`;
+            if (dateBadge) {
+                dateBadge.style.display = 'inline-flex';
+                const dateLabel = document.getElementById('date-label');
+                if (dateLabel) {
+                    let dateLabelText = '';
+                    if (this.dateFromFilter && this.dateToFilter) {
+                        dateLabelText = `${this.dateFromFilter} - ${this.dateToFilter}`;
+                    } else if (this.dateFromFilter) {
+                        dateLabelText = `From ${this.dateFromFilter}`;
+                    } else {
+                        dateLabelText = `To ${this.dateToFilter}`;
+                    }
+                    dateLabel.textContent = dateLabelText;
+                }
             }
-            document.getElementById('date-label').textContent = dateLabel;
             hasActiveFilters = true;
-        } else {
+        } else if (dateBadge) {
             dateBadge.style.display = 'none';
         }
         
-        activeFilters.style.display = hasActiveFilters ? 'flex' : 'none';
+        // Show/hide clear filters button (if it exists)
+        if (clearFiltersBtn) {
+            clearFiltersBtn.style.display = hasActiveFilters ? 'block' : 'none';
+            clearFiltersBtn.classList.toggle('hidden', !hasActiveFilters);
+        }
+        
+        // Show active filters container (if it exists)
+        if (activeFilters) {
+            activeFilters.style.display = hasActiveFilters ? 'flex' : 'none';
+        }
+        
+        console.log('🔧 Active filters updated:', { hasActiveFilters, statusFilter: this.statusFilter, viewedFilter: this.viewedFilter, dateFilters: [this.dateFromFilter, this.dateToFilter] });
     }
     
     clearFilters() {

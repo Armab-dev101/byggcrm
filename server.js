@@ -2275,6 +2275,147 @@ app.post('/api/quotes/:id/send-email', async (req, res) => {
     }
 });
 
+// Quote PDF generation endpoint
+app.get('/api/quotes/:id/pdf', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const userToken = await getUserTokenFromRequest(req);
+        
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        console.log('📄 Generating PDF for quote:', quoteId);
+        
+        // Check if we have puppeteer
+        const puppeteer = require('puppeteer');
+        
+        // Fetch quote to verify access and get basic info
+        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {}, userToken);
+        const quote = await response.json();
+        
+        console.log('📄 Quote found for PDF generation:', {
+            id: quote.id,
+            number: quote.quote_number,
+            title: quote.title,
+            status: quote.status
+        });
+        
+        // Generate base URL
+        const protocol = req.get('X-Forwarded-Proto') || req.protocol;
+        const host = req.get('X-Forwarded-Host') || req.get('host');
+        const baseUrl = `${protocol}://${host}`;
+        
+        // Build quote view URL with PDF parameter
+        const quoteUrl = `${baseUrl}/quote-view/${quoteId}/?pdf=true`;
+        
+        console.log('📄 Loading quote URL for PDF:', quoteUrl);
+        
+        // Launch puppeteer with optimized settings
+        const browser = await puppeteer.launch({
+            headless: 'new',
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--disable-gpu'
+            ]
+        });
+        
+        try {
+            const page = await browser.newPage();
+            
+            // Set viewport and user agent
+            await page.setViewport({ width: 1200, height: 800 });
+            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+            
+            // Navigate to quote page
+            await page.goto(quoteUrl, {
+                waitUntil: 'networkidle0',
+                timeout: 30000
+            });
+            
+            // Wait for quote content to load
+            await page.waitForSelector('#quote-content', { timeout: 10000 });
+            
+            // Hide elements not needed in PDF
+            await page.addStyleTag({
+                content: `
+                    @media print {
+                        .gdpr-consent-overlay,
+                        .customer-actions,
+                        .signature-section,
+                        #error-state,
+                        #loading-state,
+                        #withdrawn-state,
+                        #expired-state {
+                            display: none !important;
+                        }
+                        
+                        body {
+                            margin: 0;
+                            padding: 20px;
+                            background: white;
+                        }
+                        
+                        .quote-header {
+                            margin-bottom: 30px;
+                        }
+                        
+                        .line-items-table {
+                            page-break-inside: avoid;
+                            margin-bottom: 20px;
+                        }
+                        
+                        .quote-totals {
+                            page-break-inside: avoid;
+                        }
+                    }
+                `
+            });
+            
+            // Generate PDF
+            const pdf = await page.pdf({
+                format: 'A4',
+                printBackground: true,
+                margin: {
+                    top: '20mm',
+                    bottom: '20mm',
+                    left: '15mm',
+                    right: '15mm'
+                }
+            });
+            
+            console.log('✅ PDF generated successfully for quote:', quoteId);
+            
+            // Set response headers
+            res.contentType('application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+            
+            // Send PDF
+            res.send(pdf);
+            
+        } finally {
+            await browser.close();
+        }
+        
+    } catch (error) {
+        console.error('❌ Error generating PDF:', error);
+        
+        // Send more specific error messages
+        if (error.message.includes('timeout')) {
+            res.status(408).json({ error: 'PDF generation timed out. Please try again.' });
+        } else if (error.message.includes('not found')) {
+            res.status(404).json({ error: 'Quote not found.' });
+        } else {
+            res.status(500).json({ error: 'Failed to generate PDF: ' + error.message });
+        }
+    }
+});
+
 // Quote tracking endpoint
 app.post('/api/quotes/:id/track-open', async (req, res) => {
     try {

@@ -51,9 +51,19 @@ class QuoteViewPage {
             // Get quote ID from URL
             this.extractQuoteId();
             
+            // Check if this is PDF generation mode
+            this.isPdfMode = new URLSearchParams(window.location.search).get('pdf') === 'true';
+            console.log('📄 PDF mode:', this.isPdfMode);
+            
             if (!this.quoteId) {
                 this.showError('Invalid quote URL. Please check the link and try again.');
                 return;
+            }
+            
+            // Skip GDPR consent in PDF mode
+            if (this.isPdfMode) {
+                console.log('📄 PDF mode: Skipping GDPR consent overlay');
+                this.hideGdprConsentOverlay();
             }
             
             // Initialize signature pad
@@ -655,6 +665,45 @@ class QuoteViewPage {
         if (totalElement) {
             totalElement.textContent = this.formatCurrency(total);
         }
+        
+        // PDF mode optimizations
+        if (this.isPdfMode) {
+            this.optimizeForPdf();
+        }
+    }
+    
+    optimizeForPdf() {
+        console.log('📄 Optimizing quote view for PDF generation');
+        
+        // Hide elements not needed in PDF
+        const elementsToHide = [
+            '.gdpr-consent-overlay',
+            '.customer-actions',
+            '.signature-section',
+            '#error-state',
+            '#loading-state',
+            '#withdrawn-state',
+            '#expired-state'
+        ];
+        
+        elementsToHide.forEach(selector => {
+            const elements = document.querySelectorAll(selector);
+            elements.forEach(element => {
+                if (element) {
+                    element.style.display = 'none';
+                }
+            });
+        });
+        
+        // Add PDF-specific styling to body
+        document.body.classList.add('pdf-mode');
+        
+        // Ensure quote content is visible
+        if (this.quoteContent) {
+            this.quoteContent.style.display = 'block';
+        }
+        
+        console.log('📄 PDF optimization complete');
     }
 
     populateAttachments() {

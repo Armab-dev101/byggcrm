@@ -169,6 +169,92 @@
 }
 
 /* ========================================
+   PDF MODE OPTIMIZATION
+   ======================================== */
+.pdf-mode {
+    background: white !important;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.pdf-mode .quote-container {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pdf-mode .quote-header {
+    margin-bottom: 30px;
+    page-break-inside: avoid;
+}
+
+.pdf-mode .quote-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    page-break-inside: avoid;
+}
+
+.pdf-mode .line-items-table {
+    page-break-inside: avoid;
+    margin-bottom: 25px;
+    width: 100%;
+}
+
+.pdf-mode .line-items-table th,
+.pdf-mode .line-items-table td {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+}
+
+.pdf-mode .quote-totals {
+    page-break-inside: avoid;
+    margin-top: 20px;
+}
+
+.pdf-mode .project-description,
+.pdf-mode .terms-conditions {
+    page-break-inside: avoid;
+    margin: 20px 0;
+}
+
+/* Hide interactive elements in PDF */
+.pdf-mode .gdpr-consent-overlay,
+.pdf-mode .customer-actions,
+.pdf-mode .signature-section,
+.pdf-mode #error-state,
+.pdf-mode #loading-state,
+.pdf-mode #withdrawn-state,
+.pdf-mode #expired-state {
+    display: none !important;
+}
+
+/* Ensure text is print-friendly */
+.pdf-mode .text-primary {
+    color: #000 !important;
+}
+
+.pdf-mode .text-secondary {
+    color: #333 !important;
+}
+
+/* Company logo optimizations */
+.pdf-mode .company-logo img {
+    max-height: 60px;
+    max-width: 200px;
+}
+
+/* Responsive table for PDF */
+.pdf-mode .line-items-table {
+    font-size: 12px;
+}
+
+.pdf-mode .line-items-table .item-description {
+    max-width: 200px;
+    word-wrap: break-word;
+}
+
+/* ========================================
    CUSTOMER ACTIONS
    ======================================== */
 .customer-actions {

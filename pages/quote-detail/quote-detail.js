@@ -3633,6 +3633,12 @@ class QuoteDetailPage {
             printBtn.addEventListener('click', () => this.printQuote());
         }
         
+        // PDF download button
+        const downloadPdfBtn = document.getElementById('download-pdf-btn');
+        if (downloadPdfBtn) {
+            downloadPdfBtn.addEventListener('click', () => this.downloadPdf());
+        }
+        
 
     }
     
@@ -4085,6 +4091,65 @@ class QuoteDetailPage {
     printQuote() {
         console.log('🔧 Printing quote');
         window.print();
+    }
+    
+    async downloadPdf() {
+        try {
+            console.log('📄 Downloading PDF for quote:', this.quoteId);
+            
+            if (!this.quoteId) {
+                this.showError('No quote ID available for PDF download');
+                return;
+            }
+            
+            // Show loading state on button
+            const downloadBtn = document.getElementById('download-pdf-btn');
+            if (downloadBtn) {
+                downloadBtn.disabled = true;
+                downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+            }
+            
+            // Make request to PDF endpoint
+            const response = await fetch(`/api/quotes/${this.quoteId}/pdf`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to generate PDF');
+            }
+            
+            // Get PDF blob
+            const blob = await response.blob();
+            
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `quote-${this.quote?.quote_number || this.quoteId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            console.log('✅ PDF downloaded successfully');
+            
+        } catch (error) {
+            console.error('❌ Error downloading PDF:', error);
+            this.showError('Failed to download PDF: ' + error.message);
+        } finally {
+            // Reset button state
+            const downloadBtn = document.getElementById('download-pdf-btn');
+            if (downloadBtn) {
+                downloadBtn.disabled = false;
+                downloadBtn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF';
+            }
+        }
     }
     
 

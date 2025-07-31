@@ -1850,23 +1850,52 @@ app.get('/api/collections/:collection', async (req, res) => {
         const queryParams = new URLSearchParams(req.query).toString();
         const endpoint = `/api/collections/${collection}/records${queryParams ? '?' + queryParams : ''}`;
         
-        // Special handling for client_comments with expand=author
-        // Owner users need admin token to see admin/CSM author data
+        // Check if user is admin for special token handling
         let useAdminToken = false;
-        if (collection === 'client_comments' && req.query.expand && req.query.expand.includes('author')) {
-            useAdminToken = true;
-            console.log('🔄 Using admin token for client_comments with author expand');
+        let userToken = await getUserTokenFromRequest(req);
+        
+        if (userToken) {
+            try {
+                // Verify user role
+                const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
+                    method: 'POST'
+                }, userToken);
+                
+                const userData = await userResponse.json();
+                const adminRoles = ['superadmin', 'admin', 'csm'];
+                const isAdmin = adminRoles.includes(userData.record.user_type);
+                
+                // Use admin token for admin users accessing quotes/clients without company filter
+                // This allows them to see data from all companies
+                if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
+                    const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
+                    if (!hasCompanyFilter) {
+                        useAdminToken = true;
+                        console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
+                    }
+                }
+                
+                // Special handling for client_comments with expand=author
+                // Owner users need admin token to see admin/CSM author data
+                if (collection === 'client_comments' && req.query.expand && req.query.expand.includes('author')) {
+                    useAdminToken = true;
+                    console.log('🔄 Using admin token for client_comments with author expand');
+                }
+                
+            } catch (error) {
+                console.warn('Could not verify user role, proceeding with user token:', error.message);
+            }
         }
         
         let token;
         if (useAdminToken) {
             token = await getAdminToken();
         } else {
-        // Try to use user token first, fall back to admin token
-            token = await getUserTokenFromRequest(req);
+            // Try to use user token first, fall back to admin token
+            token = userToken;
         }
         
-        console.log('🔄 Fetching collection with', useAdminToken ? 'admin token (author expand)' : (token ? 'user token' : 'admin token'));
+        console.log('🔄 Fetching collection with', useAdminToken ? 'admin token' : (token ? 'user token' : 'admin token'));
         
         const response = await makePocketBaseRequest(endpoint, {}, token);
         const data = await response.json();

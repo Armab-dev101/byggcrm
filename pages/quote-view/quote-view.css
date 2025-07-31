@@ -28,6 +28,62 @@
 }
 
 /* ========================================
+   WITHDRAWN STATE
+   ======================================== */
+.withdrawn-state {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 20px;
+    min-height: 400px;
+}
+
+.withdrawn-state .card {
+    text-align: center;
+    max-width: 500px;
+    padding: 40px;
+}
+
+.withdrawn-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.withdrawn-icon {
+    font-size: 3rem;
+    color: var(--status-warning-bg);
+    margin-bottom: 10px;
+}
+
+.withdrawn-state h3 {
+    color: var(--text-primary);
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.withdrawn-state p {
+    color: var(--text-gray);
+    margin: 10px 0;
+    line-height: 1.6;
+}
+
+.withdrawn-contact {
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--gray-bg);
+    border-radius: var(--border-radius);
+    border-left: 4px solid var(--status-warning-bg);
+}
+
+.withdrawn-contact p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* ========================================
    CUSTOMER ACTIONS
    ======================================== */
 .customer-actions {

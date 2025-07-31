@@ -19,6 +19,7 @@ class QuoteViewPage {
         // DOM elements
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
+        this.withdrawnState = document.getElementById('withdrawn-state');
         this.quoteContent = document.getElementById('quote-content');
         this.errorMessage = document.getElementById('error-message');
         
@@ -362,6 +363,13 @@ class QuoteViewPage {
             
             this.quote = await response.json();
             console.log('🔧 Quote loaded:', this.quote);
+            
+            // Check if quote is in draft status (withdrawn for editing)
+            if (this.quote.status === 'draft') {
+                console.log('🔧 Quote is in draft status - showing withdrawn message');
+                this.showWithdrawn();
+                return;
+            }
             
             // Update company email in GDPR overlay if it's still visible
             this.setCompanyEmailInGdpr();
@@ -1203,11 +1211,46 @@ class QuoteViewPage {
         this.hideLoading();
         if (this.errorMessage) this.errorMessage.textContent = message;
         if (this.errorState) this.errorState.style.display = 'block';
+        if (this.withdrawnState) this.withdrawnState.style.display = 'none';
         if (this.quoteContent) this.quoteContent.style.display = 'none';
+    }
+    
+    showWithdrawn() {
+        console.log('🔧 Showing withdrawn state for draft quote');
+        this.hideLoading();
+        
+        // Update contact email in withdrawn message
+        this.setWithdrawnContactEmail();
+        
+        // Show withdrawn state, hide others
+        if (this.withdrawnState) this.withdrawnState.style.display = 'block';
+        if (this.errorState) this.errorState.style.display = 'none';
+        if (this.quoteContent) this.quoteContent.style.display = 'none';
+        
+        // Hide GDPR overlay if showing
+        this.hideGdprConsentOverlay();
+    }
+    
+    setWithdrawnContactEmail() {
+        const contactEmailElement = document.getElementById('withdrawn-contact-email');
+        
+        if (contactEmailElement) {
+            let email = 'support@byggvekst.no'; // fallback
+            
+            if (this.quote?.expand?.company?.company_email) {
+                email = this.quote.expand.company.company_email;
+            } else if (this.quote?.expand?.created_by?.email) {
+                email = this.quote.expand.created_by.email;
+            }
+            
+            contactEmailElement.textContent = email;
+            console.log('🔧 Contact email set in withdrawn message:', email);
+        }
     }
     
     hideLoading() {
         if (this.loadingState) this.loadingState.style.display = 'none';
+        if (this.withdrawnState) this.withdrawnState.style.display = 'none';
         if (this.quoteContent) this.quoteContent.style.display = 'block';
         
         // Resize canvas after content is shown to ensure proper dimensions

@@ -1977,15 +1977,18 @@ app.get('/api/collections/:collection', async (req, res) => {
                 const adminRoles = ['superadmin', 'admin', 'csm'];
                 const isAdmin = adminRoles.includes(userData.record.user_type);
                 
-                // Use admin token for admin users accessing quotes/clients without company filter
-                // This allows them to see data from all companies
-                if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
-                    const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
-                    if (!hasCompanyFilter) {
-                        useAdminToken = true;
-                        console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
-                    }
-                }
+                        // Use admin token for admin users accessing quotes/clients without company filter
+        // This allows them to see data from all companies
+        if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
+            const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
+            console.log(`🔍 Debug - isAdmin: ${isAdmin}, collection: ${collection}, filter: "${req.query.filter}", hasCompanyFilter: ${hasCompanyFilter}`);
+            if (!hasCompanyFilter) {
+                useAdminToken = true;
+                console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
+            } else {
+                console.log('🏢 Admin user has company filter, using user token');
+            }
+        }
                 
                 // Special handling for client_comments with expand=author
                 // Owner users need admin token to see admin/CSM author data

@@ -1312,8 +1312,16 @@ app.get('/api/admin/activity', async (req, res) => {
         // Use admin token to get ALL activity data
         const adminToken = await getAdminToken();
         if (!adminToken) {
-            return res.status(500).json({ error: 'Service temporarily unavailable' });
+            console.error('❌ Admin activity: No admin token available');
+            console.error('❌ Check ADMIN_EMAIL and ADMIN_PASSWORD environment variables');
+            console.error('❌ Ensure admin user exists in PocketBase');
+            return res.status(500).json({ 
+                error: 'Admin service unavailable - check server configuration',
+                details: 'Admin token could not be obtained'
+            });
         }
+        
+        console.log('✅ Admin activity: Admin token obtained successfully');
         
         // Load recent items from different collections with admin token (limited for performance)
         const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
@@ -1331,12 +1339,32 @@ app.get('/api/admin/activity', async (req, res) => {
             })
         ]);
         
+        // Check if any requests failed
+        if (!clientsResp.ok) {
+            console.error('❌ Admin activity: Clients fetch failed:', clientsResp.status, await clientsResp.text());
+        }
+        if (!quotesResp.ok) {
+            console.error('❌ Admin activity: Quotes fetch failed:', quotesResp.status, await quotesResp.text());
+        }
+        if (!commentsResp.ok) {
+            console.error('❌ Admin activity: Comments fetch failed:', commentsResp.status, await commentsResp.text());
+        }
+        if (!signaturesResp.ok) {
+            console.error('❌ Admin activity: Signatures fetch failed:', signaturesResp.status, await signaturesResp.text());
+        }
+        
         const [clients, quotes, comments, signatures] = await Promise.all([
-            clientsResp.json(),
-            quotesResp.json(),
-            commentsResp.json(),
-            signaturesResp.json()
+            clientsResp.ok ? clientsResp.json() : { items: [] },
+            quotesResp.ok ? quotesResp.json() : { items: [] },
+            commentsResp.ok ? commentsResp.json() : { items: [] },
+            signaturesResp.ok ? signaturesResp.json() : { items: [] }
         ]);
+        
+        console.log('📊 Admin activity data loaded:');
+        console.log(`  - Clients: ${clients.items?.length || 0}`);
+        console.log(`  - Quotes: ${quotes.items?.length || 0}`);
+        console.log(`  - Comments: ${comments.items?.length || 0}`);
+        console.log(`  - Signatures: ${signatures.items?.length || 0}`);
         
         res.json({
             clients: clients,
@@ -1348,6 +1376,70 @@ app.get('/api/admin/activity', async (req, res) => {
     } catch (error) {
         console.error('❌ Error in admin activity endpoint:', error);
         res.status(500).json({ error: 'Failed to fetch activity: ' + error.message });
+    }
+});
+
+// Debug endpoint to check admin configuration
+app.get('/api/debug/admin-status', async (req, res) => {
+    try {
+        const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
+        const hasAdminPassword = !!process.env.ADMIN_PASSWORD;
+        
+        console.log('🔍 Debug: Admin configuration check');
+        console.log('  - ADMIN_EMAIL:', adminEmail);
+        console.log('  - ADMIN_PASSWORD set:', hasAdminPassword);
+        console.log('  - PB_URL:', PB_URL);
+        
+        if (!hasAdminPassword) {
+            return res.json({
+                status: 'error',
+                issue: 'ADMIN_PASSWORD environment variable not set',
+                adminEmail: adminEmail,
+                pbUrl: PB_URL
+            });
+        }
+        
+        // Try to get admin token
+        console.log('🔄 Debug: Attempting to get admin token...');
+        const testToken = await getAdminToken();
+        
+        if (!testToken) {
+            return res.json({
+                status: 'error',
+                issue: 'Admin token could not be obtained',
+                adminEmail: adminEmail,
+                pbUrl: PB_URL,
+                suggestion: 'Check if admin user exists in PocketBase and password is correct'
+            });
+        }
+        
+        // Test the token by making a simple request
+        console.log('🔄 Debug: Testing admin token with simple request...');
+        const testResp = await fetch(`${PB_URL}/api/collections/quotes/records?perPage=1`, {
+            headers: { 'Authorization': `Bearer ${testToken}` }
+        });
+        
+        const testData = await testResp.json();
+        
+        res.json({
+            status: 'success',
+            adminEmail: adminEmail,
+            pbUrl: PB_URL,
+            tokenObtained: true,
+            testRequestStatus: testResp.status,
+            testRequestOk: testResp.ok,
+            quotesFound: testData.items?.length || 0,
+            totalQuotes: testData.totalItems || 0
+        });
+        
+    } catch (error) {
+        console.error('🔍 Debug admin status error:', error);
+        res.json({
+            status: 'error',
+            error: error.message,
+            adminEmail: process.env.ADMIN_EMAIL || 'post@byggvekst.no',
+            pbUrl: PB_URL
+        });
     }
 });
 

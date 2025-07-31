@@ -668,6 +668,48 @@ class QuoteDetailPage {
     
     async fetchClients(page = 1, perPage = 50) {
         try {
+            // If this is the first load, pre-load specific client if needed
+            if (page === 1) {
+                let clientToPreload = null;
+                
+                // Case 1: Existing quote - fetch quote's client
+                if (this.quoteId) {
+                    try {
+                        console.log('🔧 fetchClients: Fetching quote first to get client ID...');
+                        const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
+                            expand: 'client'
+                        });
+                        
+                        if (quote.client) {
+                            clientToPreload = quote.client;
+                            console.log('🔧 fetchClients: Will pre-load quote client:', clientToPreload);
+                        }
+                    } catch (error) {
+                        console.warn('🔧 fetchClients: Could not get quote client ID:', error);
+                    }
+                }
+                // Case 2: New quote with preload client (from client-detail page)
+                else if (this.preloadClientId) {
+                    clientToPreload = this.preloadClientId;
+                    console.log('🔧 fetchClients: Will pre-load client from URL:', clientToPreload);
+                }
+                
+                // Fetch the specific client if we have one to preload
+                if (clientToPreload) {
+                    try {
+                        const specificClient = await window.apiClient.getRecord('clients', clientToPreload);
+                        this.clients = [specificClient];
+                        console.log('🔧 fetchClients: Client pre-loaded:', specificClient.name);
+                    } catch (error) {
+                        console.warn('🔧 fetchClients: Could not pre-load specific client:', error);
+                        this.clients = [];
+                    }
+                } else {
+                    this.clients = [];
+                }
+            }
+            
+            // Fetch the regular list of clients
             const response = await window.apiClient.getRecords('clients', {
                 sort: 'name',
                 filter: 'status != "archived"',
@@ -676,8 +718,20 @@ class QuoteDetailPage {
             });
             
             if (page === 1) {
-                // First load - replace array
-                this.clients = response.items || [];
+                // First load - merge with pre-loaded client if any
+                const newClients = response.items || [];
+                
+                // If we have a pre-loaded client, merge without duplicates
+                if (this.clients.length > 0) {
+                    const preloadedClient = this.clients[0];
+                    // Remove the pre-loaded client from the new list if it exists
+                    const filteredNewClients = newClients.filter(client => client.id !== preloadedClient.id);
+                    // Combine: pre-loaded client first, then alphabetical list
+                    this.clients = [preloadedClient, ...filteredNewClients];
+                } else {
+                    this.clients = newClients;
+                }
+                
                 this.clientsPagination = {
                     page: page,
                     perPage: perPage,

@@ -583,29 +583,32 @@ class QuotesPage {
             });
         });
         
-        // Clear filter buttons
-        document.getElementById('clear-status').addEventListener('click', () => {
-            this.statusFilter = '';
-            document.getElementById('status-filter').value = '';
-            this.applyFilters();
-            this.renderQuotes();
-        });
-        
-        document.getElementById('clear-viewed').addEventListener('click', () => {
-            this.viewedFilter = '';
-            document.getElementById('viewed-filter').value = '';
-            this.applyFilters();
-            this.renderQuotes();
-        });
-        
-        document.getElementById('clear-date').addEventListener('click', () => {
-            this.dateFromFilter = '';
-            this.dateToFilter = '';
-            document.getElementById('date-from-filter').value = '';
-            document.getElementById('date-to-filter').value = '';
-            this.applyFilters();
-            this.renderQuotes();
-        });
+        // Clear all filters button (uses existing clear-filters-btn)
+        const clearFiltersBtn = document.getElementById('clear-filters-btn');
+        if (clearFiltersBtn) {
+            clearFiltersBtn.addEventListener('click', () => {
+                // Clear all filter values
+                this.statusFilter = '';
+                this.viewedFilter = '';
+                this.dateFromFilter = '';
+                this.dateToFilter = '';
+                
+                // Reset form inputs
+                const statusFilter = document.getElementById('status-filter');
+                const viewedFilter = document.getElementById('viewed-filter');
+                const dateFromFilter = document.getElementById('date-from-filter');
+                const dateToFilter = document.getElementById('date-to-filter');
+                
+                if (statusFilter) statusFilter.value = '';
+                if (viewedFilter) viewedFilter.value = '';
+                if (dateFromFilter) dateFromFilter.value = '';
+                if (dateToFilter) dateToFilter.value = '';
+                
+                // Update display
+                this.applyFilters();
+                this.renderQuotes();
+            });
+        }
         
         // Create quote buttons
         document.getElementById('create-quote-btn').addEventListener('click', () => {

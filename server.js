@@ -1379,144 +1379,6 @@ app.get('/api/admin/activity', async (req, res) => {
     }
 });
 
-// Debug endpoint to test client collection access
-app.get('/api/debug/test-clients', async (req, res) => {
-    try {
-        console.log('🔍 Debug test-clients: Starting client collection test');
-        
-        // Get user token and check user role
-        let userToken = await getUserTokenFromRequest(req);
-        console.log('🔍 Debug test-clients: User token exists:', !!userToken);
-        
-        if (!userToken) {
-            return res.json({ error: 'No user token found' });
-        }
-        
-        // Check user role
-        const userResponse = await makePocketBaseRequest('/api/collections/users/auth-refresh', {
-            method: 'POST'
-        }, userToken);
-        
-        const userData = await userResponse.json();
-        const adminRoles = ['superadmin', 'admin', 'csm'];
-        const isAdmin = adminRoles.includes(userData.record.user_type);
-        
-        console.log('🔍 Debug test-clients: User role:', userData.record.user_type, 'isAdmin:', isAdmin);
-        
-        // Test user token on clients
-        const clientsWithUserToken = await makePocketBaseRequest('/api/collections/clients/records?perPage=5&filter=status != "archived"', {}, userToken);
-        const clientsUserData = await clientsWithUserToken.json();
-        
-        // Test admin token on clients
-        const adminToken = await getAdminToken();
-        const clientsWithAdminToken = await makePocketBaseRequest('/api/collections/clients/records?perPage=5&filter=status != "archived"', {}, adminToken);
-        const clientsAdminData = await clientsWithAdminToken.json();
-        
-        res.json({
-            userType: userData.record.user_type,
-            isAdmin: isAdmin,
-            userTokenTest: {
-                status: clientsWithUserToken.status,
-                itemsFound: clientsUserData.items?.length || 0,
-                totalItems: clientsUserData.totalItems || 0
-            },
-            adminTokenTest: {
-                status: clientsWithAdminToken.status,
-                itemsFound: clientsAdminData.items?.length || 0,
-                totalItems: clientsAdminData.totalItems || 0
-            }
-        });
-        
-    } catch (error) {
-        console.error('🔍 Debug test-clients error:', error);
-        res.json({ error: error.message });
-    }
-});
-
-// Debug endpoint to check admin configuration
-app.get('/api/debug/admin-status', async (req, res) => {
-    try {
-        const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
-        const hasAdminPassword = !!process.env.ADMIN_PASSWORD;
-        
-        console.log('🔍 Debug: Admin configuration check');
-        console.log('  - ADMIN_EMAIL:', adminEmail);
-        console.log('  - ADMIN_PASSWORD set:', hasAdminPassword);
-        console.log('  - PB_URL:', PB_URL);
-        
-        if (!hasAdminPassword) {
-            return res.json({
-                status: 'error',
-                issue: 'ADMIN_PASSWORD environment variable not set',
-                adminEmail: adminEmail,
-                pbUrl: PB_URL
-            });
-        }
-        
-        // Try to get admin token
-        console.log('🔄 Debug: Attempting to get admin token...');
-        const testToken = await getAdminToken();
-        
-        if (!testToken) {
-            return res.json({
-                status: 'error',
-                issue: 'Admin token could not be obtained',
-                adminEmail: adminEmail,
-                pbUrl: PB_URL,
-                suggestion: 'Check if admin user exists in PocketBase and password is correct'
-            });
-        }
-        
-        // Test the token by making a simple request
-        console.log('🔄 Debug: Testing admin token with simple request...');
-        const testResp = await fetch(`${PB_URL}/api/collections/quotes/records?perPage=1`, {
-            headers: { 'Authorization': `Bearer ${testToken}` }
-        });
-        
-        const testData = await testResp.json();
-        
-        // Also test with archived filter
-        const nonArchivedResp = await fetch(`${PB_URL}/api/collections/quotes/records?perPage=1&filter=archived != true`, {
-            headers: { 'Authorization': `Bearer ${testToken}` }
-        });
-        
-        const nonArchivedData = await nonArchivedResp.json();
-        
-        // Test clients collection 
-        const clientsResp = await fetch(`${PB_URL}/api/collections/clients/records?perPage=5&filter=status != "archived"`, {
-            headers: { 'Authorization': `Bearer ${testToken}` }
-        });
-        
-        const clientsData = await clientsResp.json();
-        console.log('🔍 Debug: Clients test response:', clientsResp.status, clientsData);
-        
-        res.json({
-            status: 'success',
-            adminEmail: adminEmail,
-            pbUrl: PB_URL,
-            tokenObtained: true,
-            testRequestStatus: testResp.status,
-            testRequestOk: testResp.ok,
-            quotesFound: testData.items?.length || 0,
-            totalQuotes: testData.totalItems || 0,
-            nonArchivedQuotes: nonArchivedData.totalItems || 0,
-            archivedQuotes: (testData.totalItems || 0) - (nonArchivedData.totalItems || 0),
-            clientsRequestStatus: clientsResp.status,
-            clientsFound: clientsData.items?.length || 0,
-            totalClients: clientsData.totalItems || 0
-        });
-        
-    } catch (error) {
-        console.error('🔍 Debug admin status error:', error);
-        res.json({
-            status: 'error',
-            error: error.message,
-            adminEmail: process.env.ADMIN_EMAIL || 'post@byggvekst.no',
-            pbUrl: PB_URL
-        });
-    }
-});
-
 // Admin company stats endpoint
 app.get('/api/admin/company-stats/:companyId', async (req, res) => {
     try {
@@ -2035,12 +1897,9 @@ app.get('/api/collections/:collection', async (req, res) => {
         // This allows them to see data from all companies
         if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
             const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
-            console.log(`🔍 Debug - isAdmin: ${isAdmin}, collection: ${collection}, filter: "${req.query.filter}", hasCompanyFilter: ${hasCompanyFilter}`);
             if (!hasCompanyFilter) {
                 useAdminToken = true;
                 console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
-            } else {
-                console.log('🏢 Admin user has company filter, using user token');
             }
         }
                 

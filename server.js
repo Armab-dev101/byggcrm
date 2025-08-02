@@ -2317,9 +2317,10 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         
         console.log('📄 Loading quote URL for PDF:', quoteUrl);
         
-        // Launch puppeteer with optimized settings
+        // Launch puppeteer with optimized settings for Docker/Alpine
         const browser = await puppeteer.launch({
             headless: 'new',
+            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
             args: [
                 '--no-sandbox',
                 '--disable-setuid-sandbox',
@@ -2327,7 +2328,13 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 '--disable-accelerated-2d-canvas',
                 '--no-first-run',
                 '--no-zygote',
-                '--disable-gpu'
+                '--disable-gpu',
+                '--disable-extensions',
+                '--disable-background-timer-throttling',
+                '--disable-backgrounding-occluded-windows',
+                '--disable-renderer-backgrounding',
+                '--disable-features=TranslateUI',
+                '--disable-default-apps'
             ]
         });
         

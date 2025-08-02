@@ -47,13 +47,14 @@
     overflow: visible !important;
 }
 
-/* 2. Make metadata strip a separate rounded box */
+/* 2. Incorporate metadata strip into header */
 .metadata-strip {
-    background: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    border-radius: 12px !important;
-    margin: 0 0 24px 0 !important;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    background: #f1f3f4 !important;
+    border: none !important;
+    border-radius: 0 0 12px 12px !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-top: 1px solid #e5e7eb !important;
 }
 
 /* 3. Round top corners of acceptance/signature section */
@@ -74,12 +75,42 @@
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
+/* Special handling for project description section - remove outer box */
+#preview-project-section {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin-bottom: 16px !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Make project description content full width like the removed container */
+#preview-project-section .section-content {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    padding: 32px !important;
+    margin: 0 !important;
+}
+
 /* Special handling for header to keep its gradient but add border */
 .document-header {
     border: 1px solid #e5e7eb !important;
+    border-bottom: none !important;
     border-radius: 12px 12px 0 0 !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
     margin-bottom: 0 !important;
+}
+
+/* Create a combined header + metadata container */
+.document-header + .metadata-strip {
+    border: 1px solid #e5e7eb !important;
+    border-top: none !important;
+    border-radius: 0 0 12px 12px !important;
+    margin-bottom: 24px !important;
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
 /* ========================================

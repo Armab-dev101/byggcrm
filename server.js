@@ -2648,6 +2648,165 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
     }
 });
 
+// Admin PDF generation endpoint (requires auth)
+app.get('/api/quotes/:id/pdf', async (req, res) => {
+    let browser;
+    try {
+        const { id: quoteId } = req.params;
+        console.log('📄 Admin PDF generation requested for quote:', quoteId);
+        
+        // Get quote data first to verify it exists and user has access
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            console.error('❌ Failed to get admin token for PDF generation');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Fetch quote with expanded relations
+        const response = await fetch(`${PB_URL}/api/collections/quotes/records/${quoteId}?expand=client,company,created_by`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
+            throw new Error(`Failed to fetch quote: ${response.status}`);
+        }
+        
+        const quote = await response.json();
+        
+        console.log('📄 Admin quote found for PDF generation:', {
+            id: quote.id,
+            number: quote.quote_number,
+            title: quote.title,
+            status: quote.status
+        });
+        
+        // Generate base URL
+        const protocol = req.get('X-Forwarded-Proto') || req.protocol;
+        const host = req.get('X-Forwarded-Host') || req.get('host');
+        const baseUrl = `${protocol}://${host}`;
+        
+        // Build PDF template URL
+        const templateUrl = `${baseUrl}/pdf-template/quote/${quoteId}/`;
+        
+        console.log('📄 Loading admin PDF template URL:', templateUrl);
+        
+        // Launch puppeteer with optimized settings for template rendering
+        const browser = await puppeteer.launch({
+            headless: true,
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--disable-gpu'
+            ],
+            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH
+        });
+        
+        const page = await browser.newPage();
+        
+        // Set viewport for consistent rendering
+        await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
+        
+        // Load the template page
+        await page.goto(templateUrl, { 
+            waitUntil: 'networkidle2', 
+            timeout: 20000 
+        });
+        
+        // Wait for content element to exist
+        await page.waitForSelector('#quote-content', { timeout: 15000 });
+        
+        // Wait for template to finish loading
+        await page.waitForFunction(() => {
+            const loadingState = document.querySelector('.loading-state');
+            const errorState = document.querySelector('.error-state');
+            const quoteContent = document.querySelector('#quote-content');
+            const lineItemsBody = document.querySelector('#line-items-body');
+            
+            const loadingDone = !loadingState || loadingState.style.display === 'none';
+            
+            // If there's an error, log it but still proceed
+            if (errorState && errorState.style.display !== 'none') {
+                console.warn('📄 Admin template error detected, but proceeding with PDF generation');
+                return true;
+            }
+            
+            // Check that content is loaded and visible
+            const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
+            
+            // Check if we have line items
+            const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
+            
+            // Log current state for debugging
+            if (typeof window.puppeteerAdminDebugLog === 'undefined') {
+                window.puppeteerAdminDebugLog = true;
+                console.log('📄 Admin Puppeteer debug - Current state:', {
+                    loadingDone,
+                    hasQuoteContent,
+                    hasLineItems,
+                    lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
+                    quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
+                });
+            }
+            
+            return loadingDone && hasQuoteContent;
+        }, { timeout: 25000 });
+        
+        // Minimal wait for final rendering
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Generate PDF
+        const pdf = await page.pdf({
+            format: 'A4',
+            printBackground: true,
+            preferCSSPageSize: false,
+            margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' },
+            scale: 1.0,
+            timeout: 60000
+        });
+        
+        await browser.close();
+        
+        // Set response headers for PDF download
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+        res.setHeader('Content-Length', pdf.length);
+        res.setHeader('Cache-Control', 'no-cache');
+        
+        // Send PDF as binary data
+        res.end(pdf, 'binary');
+        
+        console.log('✅ Admin PDF generated and sent successfully');
+        
+    } catch (error) {
+        console.error('❌ Error generating admin PDF:', error);
+        
+        // Clean up browser if it exists
+        try {
+            if (browser) {
+                await browser.close();
+            }
+        } catch (cleanupError) {
+            console.error('Error cleaning up browser:', cleanupError);
+        }
+        
+        res.status(500).json({ 
+            error: 'Failed to generate PDF',
+            details: error.message 
+        });
+    }
+});
+
 // Public signature creation endpoint (no auth required)
 app.post('/api/public/signatures', async (req, res) => {
     try {

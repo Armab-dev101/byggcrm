@@ -2394,7 +2394,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             });
             
             // Extended delay to ensure quote data is populated
-            await page.waitForTimeout(2000);
+            await new Promise(resolve => setTimeout(resolve, 2000));
             
             // Verify quote content is actually populated
             const hasContent = await page.evaluate(() => {
@@ -2407,7 +2407,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             if (!hasContent) {
                 console.warn('⚠️ Quote content appears to be empty or not loaded properly');
                 // Give it more time
-                await page.waitForTimeout(3000);
+                await new Promise(resolve => setTimeout(resolve, 3000));
             }
             
             // Hide elements not needed in PDF (minimal CSS approach)

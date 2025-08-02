@@ -1001,13 +1001,26 @@ class QuotePreviewPage {
             const response = await fetch(`/api/quotes/${this.quoteId}/pdf`, {
                 method: 'GET',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Accept': 'application/pdf'
                 }
             });
             
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to generate PDF');
+                // Try to get error message, but handle both JSON and text responses
+                let errorMessage = 'Failed to generate PDF';
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.error || errorMessage;
+                } catch {
+                    errorMessage = await response.text() || errorMessage;
+                }
+                throw new Error(errorMessage);
+            }
+            
+            // Verify response is actually a PDF
+            const contentType = response.headers.get('Content-Type');
+            if (!contentType || !contentType.includes('application/pdf')) {
+                throw new Error('Server did not return a valid PDF file');
             }
             
             // Get PDF blob

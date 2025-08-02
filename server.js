@@ -2500,12 +2500,14 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             
             console.log('✅ PDF generated successfully for quote:', quoteId);
             
-            // Set response headers
-            res.contentType('application/pdf');
+            // Set response headers for proper PDF handling
+            res.setHeader('Content-Type', 'application/pdf');
             res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+            res.setHeader('Content-Length', pdf.length);
+            res.setHeader('Cache-Control', 'no-cache');
             
-            // Send PDF
-            res.send(pdf);
+            // Send PDF buffer directly
+            res.end(pdf, 'binary');
             
         } finally {
             await browser.close();

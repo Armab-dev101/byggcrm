@@ -86,6 +86,42 @@
 }
 
 /* ========================================
+   PDF SPECIFIC HEADER LAYOUT FIX
+   ======================================== */
+/* Force horizontal layout using flexbox instead of grid for PDF compatibility */
+.pdf-template-body .document-header,
+.pdf-container .document-header {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 32px !important;
+    /* Keep original padding and styling */
+    padding: 32px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid #dee2e6;
+}
+
+/* Ensure job title section stays flexible */
+.pdf-template-body .job-title-section,
+.pdf-container .job-title-section {
+    flex: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px;
+}
+
+/* Ensure company section stays on the right */
+.pdf-template-body .company-section,
+.pdf-container .company-section {
+    flex-shrink: 0;
+    display: flex !important;
+    align-items: center !important;
+    gap: 20px;
+    text-align: right;
+}
+
+/* ========================================
    PDF SPECIFIC HIDING RULES
    ======================================== */
 .line-items-col-actions {

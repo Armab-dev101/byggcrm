@@ -3239,6 +3239,15 @@ app.get('/quote-detail/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
 });
 
+// PDF Template static files (must come before dynamic routes)
+app.get('/pdf-template/quote-template.js', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.js'));
+});
+
+app.get('/pdf-template/quote-template.css', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.css'));
+});
+
 // PDF Template routes (for preview and PDF generation)
 app.get('/pdf-template/quote/:id', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.html'));

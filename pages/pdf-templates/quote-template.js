@@ -49,22 +49,41 @@ class QuotePDFTemplate {
             // Determine which API endpoint to use based on context
             let apiUrl = `/api/public/quotes/${this.quoteId}`;
             
-            // Check if we're in an admin context (has authorization)
-            const isAdminContext = document.cookie.includes('pb_auth') || 
-                                 localStorage.getItem('pb_auth') || 
-                                 sessionStorage.getItem('pb_auth');
+            // Check if we're in a PDF generation context (Puppeteer user agent)
+            const isPdfContext = navigator.userAgent.includes('PDF-Bot') || 
+                                window.location.search.includes('pdf=true');
             
-            if (isAdminContext) {
-                apiUrl = `/api/quotes/${this.quoteId}`;
-                console.log('📄 Using admin API endpoint for authenticated context');
+            if (isPdfContext) {
+                // Always use public endpoint for PDF generation to avoid auth issues
+                apiUrl = `/api/public/quotes/${this.quoteId}`;
+                console.log('📄 Using public API endpoint for PDF generation context');
             } else {
-                console.log('📄 Using public API endpoint for customer context');
+                // Check if we're in an admin context (has authorization)
+                const isAdminContext = document.cookie.includes('pb_auth') || 
+                                     localStorage.getItem('pb_auth') || 
+                                     sessionStorage.getItem('pb_auth');
+                
+                if (isAdminContext) {
+                    apiUrl = `/api/quotes/${this.quoteId}`;
+                    console.log('📄 Using admin API endpoint for authenticated context');
+                } else {
+                    console.log('📄 Using public API endpoint for customer context');
+                }
             }
             
             console.log('📄 Fetching quote data from:', apiUrl);
             
-            // Fetch quote data
-            const response = await fetch(apiUrl);
+            // Fetch quote data with credentials for admin requests
+            const fetchOptions = {
+                method: 'GET'
+            };
+            
+            // Only include credentials if using admin endpoint and not in PDF context
+            if (apiUrl.includes('/api/quotes/') && !isPdfContext) {
+                fetchOptions.credentials = 'include';
+            }
+            
+            const response = await fetch(apiUrl, fetchOptions);
             
             console.log('📄 Quote API response:', {
                 status: response.status,

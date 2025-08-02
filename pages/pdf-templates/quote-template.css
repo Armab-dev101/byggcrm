@@ -9,7 +9,7 @@
 /* Force light theme and remove animations */
 .pdf-template-body {
     margin: 0;
-    padding: 30px;
+    padding: 15px; /* Reduced from 30px for less margin */
     background: #ffffff;
     font-family: 'Poppins', Arial, sans-serif;
     color: #374151;
@@ -28,7 +28,7 @@
    PDF SPECIFIC OPTIMIZATIONS
    ======================================== */
 @page {
-    margin: 12mm;
+    margin: 8mm; /* Reduced from 12mm for less margin */
     size: A4;
 }
 
@@ -121,12 +121,81 @@
     text-align: right;
 }
 
+/* Fix job title and client info alignment - left align */
+.pdf-template-body .job-title-main,
+.pdf-container .job-title-main {
+    text-align: left !important;
+}
+
+.pdf-template-body .client-info-compact,
+.pdf-container .client-info-compact {
+    text-align: left !important;
+}
+
+/* Reduce header padding for less margin */
+.pdf-template-body .document-header,
+.pdf-container .document-header {
+    padding: 20px !important; /* Reduced from 32px */
+}
+
+/* Reduce section padding for less margin */
+.pdf-template-body .document-section,
+.pdf-container .document-section {
+    padding: 20px !important; /* Reduced from default */
+}
+
+/* ========================================
+   PDF SPECIFIC LINE ITEMS TABLE FIX
+   ======================================== */
+/* Force proper grid layout for line items table */
+.pdf-template-body .line-items-grid,
+.pdf-container .line-items-grid {
+    display: grid !important;
+    grid-template-columns: 1.5fr 0.4fr 0.8fr 0.8fr 0.6fr 0.8fr !important; /* Name, QTY, Price, VAT, Discount, Total */
+    gap: 12px !important;
+    align-items: center !important;
+}
+
+/* Hide actions column in PDF */
+.pdf-template-body .line-items-col-actions,
+.pdf-container .line-items-col-actions,
+.line-items-col-actions {
+    display: none !important;
+}
+
+/* Ensure proper column alignment in PDF */
+.pdf-template-body .line-items-col-name,
+.pdf-container .line-items-col-name {
+    text-align: left !important;
+}
+
+.pdf-template-body .line-items-col-qty,
+.pdf-container .line-items-col-qty {
+    text-align: center !important;
+}
+
+.pdf-template-body .line-items-col-price,
+.pdf-container .line-items-col-price,
+.pdf-template-body .line-items-col-vat,
+.pdf-container .line-items-col-vat,
+.pdf-template-body .line-items-col-discount,
+.pdf-container .line-items-col-discount,
+.pdf-template-body .line-items-col-total,
+.pdf-container .line-items-col-total {
+    text-align: right !important;
+}
+
+/* Ensure table header alignment */
+.pdf-template-body .line-items-table-header,
+.pdf-container .line-items-table-header {
+    display: grid !important;
+    grid-template-columns: 1.5fr 0.4fr 0.8fr 0.8fr 0.6fr 0.8fr !important;
+    gap: 12px !important;
+}
+
 /* ========================================
    PDF SPECIFIC HIDING RULES
    ======================================== */
-.line-items-col-actions {
-    display: none !important; /* Hide actions column in PDF */
-}
 
 /* ========================================
    LINE ITEMS TABLE - REMOVE OUTER BOX ONLY

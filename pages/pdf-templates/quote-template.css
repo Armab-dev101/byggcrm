@@ -48,40 +48,55 @@
     position: fixed;
     top: 0;
     left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.95);
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     justify-content: center;
+    align-items: center;
     z-index: 1000;
 }
 
-.loading-content,
-.error-content {
+.loading-state h2,
+.error-state h2 {
+    color: #374151;
+    margin-bottom: 16px;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.loading-state p,
+.error-state p {
+    color: #6b7280;
+    font-size: 16px;
     text-align: center;
-    padding: 40px;
+    max-width: 400px;
+    line-height: 1.5;
 }
 
-.loading-content i {
-    font-size: 2rem;
-    color: #741C47;
-    margin-bottom: 16px;
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #e5e7eb;
+    border-top: 3px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 24px;
 }
 
-.error-content i {
-    font-size: 3rem;
-    color: #ef4444;
-    margin-bottom: 16px;
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
-.error-content h3 {
-    margin: 0 0 12px 0;
-    color: #111827;
-}
-
-.error-content p {
-    margin: 0;
+.error-state .error-code {
+    font-family: 'Courier New', monospace;
+    background: #f3f4f6;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin-top: 16px;
+    font-size: 14px;
     color: #6b7280;
 }
 
@@ -96,10 +111,13 @@
     justify-content: space-between !important;
     align-items: flex-start !important;
     gap: 32px !important;
-    /* Keep original padding and styling */
+    /* Updated styling to match preview */
     padding: 32px;
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border-bottom: 2px solid #dee2e6;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-bottom: none !important;
+    border-radius: 12px 12px 0 0 !important;
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
 /* Ensure job title section stays flexible */
@@ -118,10 +136,9 @@
     display: flex !important;
     align-items: center !important;
     gap: 20px;
-    text-align: right;
 }
 
-/* Fix job title and client info alignment - left align */
+/* Fix title and client info alignment */
 .pdf-template-body .job-title-main,
 .pdf-container .job-title-main {
     text-align: left !important;
@@ -132,22 +149,87 @@
     text-align: left !important;
 }
 
-/* Reduce header padding for less margin */
-.pdf-template-body .document-header,
-.pdf-container .document-header {
-    padding: 20px !important; /* Reduced from 32px */
+/* ========================================
+   FLOWING DESIGN UPDATES - MATCH PREVIEW
+   ======================================== */
+
+/* Integrate metadata strip into header (like preview) */
+.pdf-template-body .metadata-strip,
+.pdf-container .metadata-strip {
+    background: #f1f3f4 !important;
+    border: 1px solid #e5e7eb !important;
+    border-top: none !important;
+    border-radius: 0 0 12px 12px !important;
+    margin-bottom: 24px !important;
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Reduce section padding for less margin */
-.pdf-template-body .document-section,
-.pdf-container .document-section {
-    padding: 20px !important; /* Reduced from default */
+/* Remove container boxes from project description section */
+.pdf-template-body #preview-project-section,
+.pdf-container #preview-project-section {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.pdf-template-body #preview-project-section .section-content,
+.pdf-container #preview-project-section .section-content {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    padding: 32px !important;
+    margin: 0 !important;
+}
+
+/* Remove all container styling from line items */
+.pdf-template-body #preview-line-items-section,
+.pdf-container #preview-line-items-section {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.pdf-template-body #preview-line-items-section .section-content,
+.pdf-container #preview-line-items-section .section-content {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Remove all container styling from digital signature */
+.pdf-template-body .acceptance-section,
+.pdf-container .acceptance-section {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin-top: 24px !important;
+    padding: 0 !important;
 }
 
 /* ========================================
-   PDF SPECIFIC LINE ITEMS TABLE FIX
+   REDUCED SPACING AND MARGINS
    ======================================== */
-/* Force proper grid layout for line items table */
+
+/* Reduced section padding for tighter layout */
+.pdf-template-body .document-section,
+.pdf-container .document-section {
+    padding: 20px !important;
+}
+
+/* ========================================
+   LINE ITEMS TABLE STRUCTURE FIX
+   ======================================== */
+
+/* Force grid display for proper table structure */
 .pdf-template-body .line-items-grid,
 .pdf-container .line-items-grid {
     display: grid !important;
@@ -156,280 +238,156 @@
     align-items: center !important;
 }
 
-/* Hide actions column in PDF */
-.pdf-template-body .line-items-col-actions,
-.pdf-container .line-items-col-actions,
-.line-items-col-actions {
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: 0 !important;
-    overflow: hidden !important;
-    opacity: 0 !important;
-}
-
-/* Ensure proper column alignment in PDF */
-.pdf-template-body .line-items-col-name,
-.pdf-container .line-items-col-name {
-    text-align: left !important;
-}
-
-.pdf-template-body .line-items-col-qty,
-.pdf-container .line-items-col-qty {
-    text-align: center !important;
-}
-
-.pdf-template-body .line-items-col-price,
-.pdf-container .line-items-col-price,
-.pdf-template-body .line-items-col-vat,
-.pdf-container .line-items-col-vat,
-.pdf-template-body .line-items-col-discount,
-.pdf-container .line-items-col-discount,
-.pdf-template-body .line-items-col-total,
-.pdf-container .line-items-col-total {
-    text-align: right !important;
-}
-
-/* Remove mobile responsive labels in PDF */
-.pdf-template-body .line-items-col-qty::before,
-.pdf-container .line-items-col-qty::before,
-.pdf-template-body .line-items-col-price::before,
-.pdf-container .line-items-col-price::before,
-.pdf-template-body .line-items-col-vat::before,
-.pdf-container .line-items-col-vat::before,
-.pdf-template-body .line-items-col-discount::before,
-.pdf-container .line-items-col-discount::before,
-.pdf-template-body .line-items-col-total::before,
-.pdf-container .line-items-col-total::before {
-    display: none !important;
-    content: none !important;
-}
-
-/* Ensure table header alignment */
 .pdf-template-body .line-items-table-header,
 .pdf-container .line-items-table-header {
     display: grid !important;
-    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Match body grid exactly */
+    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Same as grid */
     gap: 12px !important;
+    align-items: center !important;
+    background: #f8f9fa !important;
+    border-radius: 8px !important;
+    padding: 12px 16px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    color: #374151 !important;
+    margin-bottom: 16px !important;
 }
 
-/* Fix header cell display to prevent duplicate text */
+/* Fix header text duplication */
 .pdf-template-body .line-items-table-header > div,
 .pdf-container .line-items-table-header > div {
     display: block !important; /* Override flex that causes duplication */
     text-align: left !important;
 }
 
-/* Specific header alignments for PDF */
-.pdf-template-body .line-items-table-header .line-items-col-qty,
-.pdf-container .line-items-table-header .line-items-col-qty {
+/* Hide actions column properly */
+.pdf-template-body .line-items-col-actions,
+.pdf-container .line-items-col-actions {
+    width: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+}
+
+/* Hide mobile labels that show before values */
+.pdf-template-body .line-items-col-qty::before,
+.pdf-template-body .line-items-col-price::before,
+.pdf-template-body .line-items-col-vat::before,
+.pdf-template-body .line-items-col-discount::before,
+.pdf-template-body .line-items-col-total::before,
+.pdf-container .line-items-col-qty::before,
+.pdf-container .line-items-col-price::before,
+.pdf-container .line-items-col-vat::before,
+.pdf-container .line-items-col-discount::before,
+.pdf-container .line-items-col-total::before {
+    display: none !important;
+    content: none !important;
+}
+
+/* ========================================
+   SUMMARY SECTION
+   ======================================== */
+
+.pdf-template-body .quote-summary,
+.pdf-container .quote-summary {
+    margin-top: 32px !important;
+    padding: 24px !important;
+    background: #f8f9fa !important;
+    border-radius: 12px !important;
+    border: 1px solid #e5e7eb !important;
+}
+
+/* ========================================
+   TERMS AND CONDITIONS
+   ======================================== */
+
+.pdf-template-body .terms-section,
+.pdf-container .terms-section {
+    margin-top: 32px !important;
+    padding: 24px !important;
+    background: #f8f9fa !important;
+    border-radius: 8px !important;
+    border-left: 4px solid #3b82f6 !important;
+}
+
+.pdf-template-body .terms-section h3,
+.pdf-container .terms-section h3 {
+    color: #1f2937 !important;
+    margin-bottom: 16px !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+}
+
+.pdf-template-body .terms-section p,
+.pdf-container .terms-section p {
+    color: #4b5563 !important;
+    line-height: 1.6 !important;
+    margin-bottom: 12px !important;
+}
+
+.pdf-template-body .terms-section p:last-child,
+.pdf-container .terms-section p:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* ========================================
+   SIGNATURE SECTION
+   ======================================== */
+
+.pdf-template-body .signature-section,
+.pdf-container .signature-section {
+    margin-top: 48px !important;
+    padding: 32px !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+}
+
+.pdf-template-body .signature-fields,
+.pdf-container .signature-fields {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 48px !important;
+    margin-top: 32px !important;
+}
+
+.pdf-template-body .signature-field,
+.pdf-container .signature-field {
     text-align: center !important;
 }
 
-.pdf-template-body .line-items-table-header .line-items-col-price,
-.pdf-container .line-items-table-header .line-items-col-price,
-.pdf-template-body .line-items-table-header .line-items-col-vat,
-.pdf-container .line-items-table-header .line-items-col-vat,
-.pdf-template-body .line-items-table-header .line-items-col-discount,
-.pdf-container .line-items-table-header .line-items-col-discount,
-.pdf-template-body .line-items-table-header .line-items-col-total,
-.pdf-container .line-items-table-header .line-items-col-total {
-    text-align: right !important;
-}
-
-/* ========================================
-   PDF SPECIFIC HIDING RULES
-   ======================================== */
-
-/* ========================================
-   LINE ITEMS TABLE - REMOVE OUTER BOX ONLY
-   ======================================== */
-/* Remove the outer section-content box, but keep the table box */
-.pdf-template-body #quote-line-items-section .section-content,
-.pdf-container #quote-line-items-section .section-content,
-.document-section#quote-line-items-section .section-content {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 0;
-    margin-top: 0;
-}
-
-/* Keep line items section normal padding */
-.pdf-template-body .document-section.line-items-section,
-.document-section.line-items-section {
-    padding: 32px; /* Same as other sections */
-}
-
-/* Ensure line items table keeps its own styling */
-.pdf-template-body .line-items-table-container,
-.line-items-table-container {
-    /* Table keeps its original styling - border, background, etc. */
-    margin: 0; /* Just remove margin if any */
-}
-
-/* ========================================
-   LINE ITEMS SUMMARY - HORIZONTAL LAYOUT 
-   ======================================== */
-/* Copy exact styling from quote-preview.css - OVERRIDE shared/css/quote-document.css */
-.pdf-template-body .line-items-summary-row,
-.pdf-container .line-items-summary-row,
-#quote-content .line-items-summary-row {
-    display: flex !important;
-    justify-content: flex-end !important;
-    margin-top: 16px !important;
+.pdf-template-body .signature-line,
+.pdf-container .signature-line {
+    border-bottom: 1px solid #374151 !important;
+    height: 40px !important;
     margin-bottom: 8px !important;
-    background: transparent !important;
-    border: none !important;
-    border-top: none !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    align-items: flex-start !important;
 }
 
-.pdf-template-body .summary-card,
-.pdf-container .summary-card,
-.summary-card {
-    background: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    border-radius: 8px !important;
-    padding: 12px 16px !important;
-    display: flex !important;
-    gap: 20px !important;
-    align-items: center !important;
-}
-
-.pdf-template-body .summary-item,
-.pdf-container .summary-item,
-.summary-card .summary-item {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;  /* Override quote-document.css align-items: flex-end */
-    gap: 4px !important;
-    padding: 8px 12px !important;
-    border: none !important;
-    min-width: 90px !important;
-    position: relative !important;
-}
-
-.pdf-template-body .summary-item:not(:last-child)::after,
-.summary-card .summary-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    right: -10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 30px;
-    background: #e5e7eb;
-}
-
-.pdf-template-body .summary-label,
-.summary-card .summary-label {
-    font-size: 0.8rem;
-    color: #6b7280;
-    font-weight: 500;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.pdf-template-body .summary-value,
-.summary-card .summary-value {
-    font-weight: 600;
-    color: #1a1a1a;
-    font-size: 0.9rem;
-    font-family: 'Poppins', monospace;
-    text-align: center;
-}
-
-.pdf-template-body .summary-item.total,
-.summary-card .summary-item.total {
-    background: rgba(59, 130, 246, 0.1);
-    border-radius: 6px;
-    margin: -4px 0;
-    border-left: none;
-    padding-left: 8px;
-}
-
-.pdf-template-body .summary-item.total .summary-label,
-.summary-card .summary-item.total .summary-label {
-    color: #3B82F6;
-    font-weight: 600;
-    font-size: 0.85rem;
-}
-
-.pdf-template-body .summary-item.total .summary-value,
-.summary-card .summary-item.total .summary-value {
-    color: #3B82F6;
-    font-weight: 700;
-    font-size: 1rem;
-}
-
-/* Light theme overrides for total section - match quote-preview/quote-view */
-[data-theme="light"] .pdf-template-body .summary-item.total,
-[data-theme="light"] .pdf-container .summary-item.total,
-[data-theme="light"] .summary-card .summary-item.total {
-    background: #3B82F6 !important;  /* Solid blue background */
-}
-
-[data-theme="light"] .pdf-template-body .summary-item.total .summary-label,
-[data-theme="light"] .pdf-container .summary-item.total .summary-label,
-[data-theme="light"] .summary-card .summary-item.total .summary-label {
-    color: #DBEAFE !important;  /* Light blue text */
-    font-weight: 600;
-    font-size: 0.85rem;
-}
-
-[data-theme="light"] .pdf-template-body .summary-item.total .summary-value,
-[data-theme="light"] .pdf-container .summary-item.total .summary-value,
-[data-theme="light"] .summary-card .summary-item.total .summary-value {
-    color: #DBEAFE !important;  /* Light blue text */
-    font-weight: 700;
-    font-size: 1rem;
+.pdf-template-body .signature-label,
+.pdf-container .signature-label {
+    font-size: 14px !important;
+    color: #6b7280 !important;
+    font-weight: 500 !important;
 }
 
 /* ========================================
-   PRINT SPECIFIC RULES
+   RESPONSIVE DESIGN OVERRIDES
    ======================================== */
-@media print {
-    .loading-state,
-    .error-state {
-        display: none !important;
+
+/* Force desktop layout for PDF */
+@media print, (max-width: 768px) {
+    .pdf-template-body .document-header,
+    .pdf-container .document-header {
+        flex-direction: row !important;
+        text-align: left !important;
     }
     
-    .pdf-container {
-        margin: 0;
-        padding: 0;
+    .pdf-template-body .line-items-grid,
+    .pdf-container .line-items-grid {
+        grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important;
     }
     
-    .quote-document {
-        box-shadow: none;
-        border: none;
+    .pdf-template-body .line-items-table-header,
+    .pdf-container .line-items-table-header {
+        grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important;
     }
-}
-
-/* ========================================
-   PAGE BREAKING RULES
-   ======================================== */
-.document-section {
-    page-break-inside: auto;
-}
-
-.document-header {
-    page-break-after: avoid;
-}
-
-.line-items-table-header {
-    page-break-after: avoid;
-}
-
-.line-items-summary-row {
-    page-break-inside: avoid;
-}
-
-h1, h2, h3, h4, h5, h6 {
-    page-break-after: avoid;
-    page-break-inside: avoid;
-}
 }

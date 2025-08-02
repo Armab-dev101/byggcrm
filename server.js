@@ -2281,24 +2281,7 @@ app.post('/api/quotes/:id/send-email', async (req, res) => {
     }
 });
 
-// Health check endpoint to verify latest changes are deployed
-app.get('/api/health/pdf-endpoints', async (req, res) => {
-    res.json({
-        timestamp: new Date().toISOString(),
-        endpoints: {
-            'GET /api/quotes/:id': 'Admin quote data endpoint (ADDED)',
-            'GET /api/quotes/:id/pdf': 'Admin PDF generation endpoint',
-            'GET /api/public/quotes/:id/pdf': 'Public PDF generation endpoint'
-        },
-        pdf_template_fixes: {
-            timeout_increased: '15s -> 20s',
-            error_handling_improved: true,
-            quote_content_visibility_fixed: true,
-            authentication_added: true
-        },
-        status: 'All PDF fixes deployed'
-    });
-});
+
 
 // Admin endpoint to get quote data (required for PDF template)
 app.get('/api/quotes/:id', async (req, res) => {
@@ -2353,170 +2336,11 @@ app.get('/api/quotes/:id', async (req, res) => {
     }
 });
 
-// Optimized PDF generation endpoint using dedicated template
-app.get('/api/quotes/:id/pdf', async (req, res) => {
-    try {
-        const { id: quoteId } = req.params;
-        const userToken = await getUserTokenFromRequest(req);
-        
-        if (!userToken) {
-            return res.status(401).json({ error: 'Authentication required' });
-        }
-        
-        console.log('📄 Template-based PDF generation for quote:', quoteId);
-        
-        // Check if we have puppeteer
-        const puppeteer = require('puppeteer');
-        
-        // Fetch quote to verify access and get basic info
-        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {}, userToken);
-        const quote = await response.json();
-        
-        console.log('📄 Quote found for PDF generation:', {
-            id: quote.id,
-            number: quote.quote_number,
-            title: quote.title,
-            status: quote.status
-        });
-        
-        // Generate base URL
-        const protocol = req.get('X-Forwarded-Proto') || req.protocol;
-        const host = req.get('X-Forwarded-Host') || req.get('host');
-        const baseUrl = `${protocol}://${host}`;
-        
-        // Build PDF template URL
-        const templateUrl = `${baseUrl}/pdf-template/quote/${quoteId}/`;
-        
-        console.log('📄 Loading PDF template URL:', templateUrl);
-        
-        // Launch puppeteer with optimized settings for template rendering
-        const browser = await puppeteer.launch({
-            headless: 'new',
-            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-accelerated-2d-canvas',
-                '--no-first-run',
-                '--no-zygote',
-                '--disable-gpu',
-                '--disable-extensions',
-                '--disable-background-timer-throttling',
-                '--disable-backgrounding-occluded-windows',
-                '--disable-renderer-backgrounding',
-                '--disable-features=TranslateUI',
-                '--disable-default-apps'
-            ]
-        });
-        
-        try {
-            const page = await browser.newPage();
-            
-            // Set viewport for PDF generation (A4 proportions)
-            await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
-            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 PDF-Bot');
-            
-            // Navigate to template with faster load strategy
-            await page.goto(templateUrl, {
-                waitUntil: 'networkidle2', // Faster than networkidle0
-                timeout: 20000
-            });
-            
-            console.log('📄 Template loaded, waiting for content...');
-            
-            // Wait for template element to exist (don't require visible since loading hides it initially)
-            await page.waitForSelector('#quote-content', { timeout: 15000 });
-            
-                    // Wait for loading state to disappear and content to be populated
-        await page.waitForFunction(() => {
-            const loadingState = document.getElementById('loading-state');
-            const errorState = document.querySelector('.error-state');
-            const quoteContent = document.querySelector('#quote-content');
-            const lineItemsBody = document.querySelector('#line-items-body');
-            
-            const loadingDone = !loadingState || loadingState.style.display === 'none';
-            
-            // If there's an error, log it but still proceed (don't block PDF generation)
-            if (errorState && errorState.style.display !== 'none') {
-                console.warn('📄 Template error detected, but proceeding with PDF generation');
-                return true; // Allow PDF generation even with errors
-            }
-            
-            // Check that content is loaded and visible
-            const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
-            
-            // Check if we have line items (if any exist) - don't require them
-            const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
-            
-            // Log current state for debugging
-            if (typeof window.puppeteerDebugLog === 'undefined') {
-                window.puppeteerDebugLog = true;
-                console.log('📄 Puppeteer debug - Current state:', {
-                    loadingDone,
-                    hasQuoteContent,
-                    hasLineItems,
-                    lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
-                    quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
-                });
-            }
-            
-            return loadingDone && hasQuoteContent;
-        }, { timeout: 25000 });
-            
-            console.log('📄 Template content loaded successfully');
-            
-            // Minimal wait for final rendering
-            await new Promise(resolve => setTimeout(resolve, 300));
-            
-            // Generate PDF with optimized settings
-            const pdf = await page.pdf({
-                format: 'A4',
-                printBackground: true,
-                preferCSSPageSize: true, // Let CSS @page rules control
-                displayHeaderFooter: false,
-                margin: {
-                    top: '12mm',
-                    bottom: '12mm', 
-                    left: '12mm',
-                    right: '12mm'
-                },
-                scale: 1.0,
-                timeout: 30000,
-                pageRanges: '', // Include all pages
-                omitBackground: false,
-                tagged: false,
-                outline: false
-            });
-            
-            console.log('✅ Template PDF generated successfully for quote:', quoteId);
-            
-            // Set response headers for proper PDF handling
-            res.setHeader('Content-Type', 'application/pdf');
-            res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
-            res.setHeader('Content-Length', pdf.length);
-            res.setHeader('Cache-Control', 'no-cache');
-            
-            // Send PDF buffer directly
-            res.end(pdf, 'binary');
-            
-        } finally {
-            await browser.close();
-        }
-        
-    } catch (error) {
-        console.error('❌ Error generating template PDF:', error);
-        
-        // Send more specific error messages
-        if (error.message.includes('timeout')) {
-            res.status(408).json({ error: 'PDF generation timed out. Please try again.' });
-        } else if (error.message.includes('not found')) {
-            res.status(404).json({ error: 'Quote not found.' });
-        } else {
-            res.status(500).json({ error: 'Failed to generate PDF: ' + error.message });
-        }
-    }
-});
+
+
+
+
+
 
 // Quote tracking endpoint
 app.post('/api/quotes/:id/track-open', async (req, res) => {
@@ -2565,8 +2389,6 @@ function generateTrackingToken() {
 app.get('/api/public/quotes/:id', async (req, res) => {
     try {
         const { id } = req.params;
-        const queryParams = new URLSearchParams(req.query).toString();
-        const endpoint = `/api/collections/quotes/records/${id}${queryParams ? '?' + queryParams : ''}`;
         
         console.log('🌐 Public quote access:', id);
         
@@ -2578,7 +2400,8 @@ app.get('/api/public/quotes/:id', async (req, res) => {
             return res.status(500).json({ error: 'Service temporarily unavailable' });
         }
         
-        const response = await fetch(`${PB_URL}${endpoint}`, {
+        // Fetch quote with expanded relations (same as admin endpoint)
+        const response = await fetch(`${PB_URL}/api/collections/quotes/records/${id}?expand=client,company,created_by`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -2589,12 +2412,28 @@ app.get('/api/public/quotes/:id', async (req, res) => {
         if (!response.ok) {
             const errorText = await response.text();
             console.error('❌ PocketBase quote fetch failed:', response.status, errorText);
+            if (response.status === 404) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
             throw new Error(`Quote not found: ${response.status}`);
         }
         
-        const data = await response.json();
-        console.log('✅ Public quote fetched successfully');
-        res.json(data);
+        const quoteData = await response.json();
+        console.log('✅ Public quote fetched successfully:', {
+            id: quoteData.id,
+            number: quoteData.quote_number,
+            title: quoteData.title,
+            client: quoteData.expand?.client?.name,
+            company: quoteData.expand?.company?.name
+        });
+        
+        // Return in same format as admin endpoint for PDF template compatibility
+        res.json({
+            quote: quoteData,
+            client: quoteData.expand?.client || null,
+            company: quoteData.expand?.company || null,
+            user: quoteData.expand?.created_by || null
+        });
         
     } catch (error) {
         console.error('❌ Error fetching public quote:', error);
@@ -2645,24 +2484,8 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
     }
 });
 
-// Public PDF generation endpoint (no auth required) - for customer quote view
-app.get('/api/public/quotes/:id/pdf', async (req, res) => {
-    let browser;
-    try {
-        const { id: quoteId } = req.params;
-        
-        console.log('📄 Public PDF generation for quote:', quoteId);
-        
-        // Check if we have puppeteer
-        const puppeteer = require('puppeteer');
-        
-        // Verify quote exists and is not withdrawn using admin token
-        const adminToken = await getAdminToken();
-        if (!adminToken) {
-            return res.status(500).json({ error: 'Service temporarily unavailable' });
-        }
-        
-        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {}, adminToken);
+
+
         
         if (!response.ok) {
             if (response.status === 404) {
@@ -3288,6 +3111,11 @@ app.get('/pdf-template/quote/:id/', (req, res) => {
 // PDF Template Demo (with sample data - no API calls)
 app.get('/pdf-template/demo', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template-demo.html'));
+});
+
+// Working template (static content - our main template for testing)
+app.get('/working-template.html', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/working-template.html'));
 });
 
 app.get('/pdf-template/demo/', (req, res) => {

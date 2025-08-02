@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Working PDF Template</title>
+    
+    <!-- Force light mode for consistent PDF output -->
+    <script>
+        document.documentElement.setAttribute('data-theme', 'light');
+        window.forceLightMode = true;
+    </script>
+    
+    <!-- Basic PDF-optimized styles -->
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+            background: white;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .page {
+            max-width: 210mm;
+            margin: 0 auto;
+            background: white;
+            padding: 0;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #007bff;
+        }
+        
+        .company-info {
+            flex: 1;
+        }
+        
+        .company-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 8px;
+        }
+        
+        .company-details {
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .quote-info {
+            text-align: right;
+            flex: 1;
+        }
+        
+        .quote-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .quote-meta {
+            font-size: 11px;
+        }
+        
+        .client-section {
+            margin: 30px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+        }
+        
+        .client-label {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+        }
+        
+        .items-table th,
+        .items-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        .items-table th {
+            background: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .items-table .qty {
+            text-align: center;
+            width: 60px;
+        }
+        
+        .items-table .price {
+            text-align: right;
+            width: 100px;
+        }
+        
+        .totals {
+            margin: 20px 0;
+            text-align: right;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            margin: 5px 0;
+        }
+        
+        .total-label {
+            width: 150px;
+            text-align: right;
+            margin-right: 20px;
+        }
+        
+        .total-value {
+            width: 100px;
+            text-align: right;
+            font-weight: bold;
+        }
+        
+        .grand-total {
+            border-top: 2px solid #007bff;
+            padding-top: 8px;
+            font-size: 14px;
+            color: #007bff;
+        }
+        
+        .terms {
+            margin-top: 40px;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+        }
+        
+        .terms h3 {
+            margin-bottom: 10px;
+            color: #007bff;
+        }
+        
+        @media print {
+            body { 
+                margin: 0; 
+                padding: 15mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <div class="company-info">
+                <div class="company-name">ByggVekst AS</div>
+                <div class="company-details">
+                    Innovasjonsparken 1<br>
+                    4068 Stavanger<br>
+                    +47 51 30 40 50<br>
+                    post@byggvekst.no
+                </div>
+            </div>
+            <div class="quote-info">
+                <div class="quote-title">TILBUD</div>
+                <div class="quote-meta">
+                    <strong>Quote #:</strong> WORKING-001<br>
+                    <strong>Date:</strong> 2024-08-02<br>
+                    <strong>Valid until:</strong> 2024-09-02
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Info -->
+        <div class="client-section">
+            <div class="client-label">Til:</div>
+            <div>
+                <strong>Test Kunde AS</strong><br>
+                Test Gate 123<br>
+                4000 Stavanger<br>
+                test@example.no
+            </div>
+        </div>
+
+        <!-- Project Title -->
+        <h2 style="margin: 20px 0; color: #007bff;">Prosjekt: Working Template Test</h2>
+
+        <!-- Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>Beskrivelse</th>
+                    <th class="qty">Antall</th>
+                    <th>Enhet</th>
+                    <th class="price">Pris</th>
+                    <th class="price">Totalt</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Template Development<br><small>Utvikling av fungerende PDF template</small></td>
+                    <td class="qty">1</td>
+                    <td>stk</td>
+                    <td class="price">kr 5,000.00</td>
+                    <td class="price">kr 5,000.00</td>
+                </tr>
+                <tr>
+                    <td>PDF Testing<br><small>Testing og optimalisering</small></td>
+                    <td class="qty">2</td>
+                    <td>timer</td>
+                    <td class="price">kr 1,200.00</td>
+                    <td class="price">kr 2,400.00</td>
+                </tr>
+                <tr>
+                    <td>Integration Work<br><small>Integrasjon med eksisterende system</small></td>
+                    <td class="qty">4</td>
+                    <td>timer</td>
+                    <td class="price">kr 1,200.00</td>
+                    <td class="price">kr 4,800.00</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Totals -->
+        <div class="totals">
+            <div class="total-row">
+                <div class="total-label">Subtotal:</div>
+                <div class="total-value">kr 12,200.00</div>
+            </div>
+            <div class="total-row">
+                <div class="total-label">MVA (25%):</div>
+                <div class="total-value">kr 3,050.00</div>
+            </div>
+            <div class="total-row grand-total">
+                <div class="total-label">Total:</div>
+                <div class="total-value">kr 15,250.00</div>
+            </div>
+        </div>
+
+        <!-- Terms -->
+        <div class="terms">
+            <h3>Vilkår og betingelser</h3>
+            <p><strong>Betalingsvilkår:</strong> 30 dager netto</p>
+            <p><strong>Leveringstid:</strong> 2-3 arbeidsdager</p>
+            <p><strong>Gyldighet:</strong> Dette tilbudet er gyldig i 30 dager</p>
+            <p><strong>Status:</strong> Working Template - Ready for Data Integration</p>
+        </div>
+    </div>
+
+    <script>
+        console.log('📄 Working PDF template loaded');
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📄 Working template DOM ready');
+        });
+    </script>
+</body>
+</html>

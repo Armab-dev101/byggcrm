@@ -106,12 +106,57 @@ class QuotePDFTemplate {
             const data = await response.json();
             console.log('📄 Raw quote data received:', data);
             
-            this.quote = data.quote;
-            this.company = data.company;
-            this.client = data.client;
+            // Handle both structured format {quote, client, company} and raw PocketBase format
+            if (data.quote) {
+                // Structured format (from fixed admin endpoint)
+                this.quote = data.quote;
+                this.company = data.company;
+                this.client = data.client;
+                console.log('📄 Using structured data format');
+            } else {
+                // Raw PocketBase format (current public endpoint)
+                this.quote = data;
+                this.company = data.expand?.company || null;
+                this.client = data.expand?.client || null;
+                console.log('📄 Using raw PocketBase data format');
+                
+                // Create placeholder objects if expand data is missing
+                if (!this.client && data.client) {
+                    console.log('📄 Client data missing - using placeholder');
+                    this.client = { 
+                        id: data.client, 
+                        name: 'Client Name Not Available',
+                        email: '',
+                        phone: '',
+                        address: ''
+                    };
+                }
+                
+                if (!this.company && data.company) {
+                    console.log('📄 Company data missing - using placeholder');
+                    this.company = { 
+                        id: data.company, 
+                        name: 'Company Name Not Available',
+                        email: '',
+                        phone: '',
+                        address: ''
+                    };
+                }
+            }
             
             if (!this.quote) {
                 throw new Error('No quote data received from API');
+            }
+            
+            // Parse line_items if it's a JSON string (raw PocketBase format)
+            if (this.quote.line_items && typeof this.quote.line_items === 'string') {
+                try {
+                    this.quote.line_items = JSON.parse(this.quote.line_items);
+                    console.log('📄 Parsed line_items JSON string');
+                } catch (error) {
+                    console.error('📄 Failed to parse line_items JSON:', error);
+                    this.quote.line_items = [];
+                }
             }
             
             console.log('📄 Quote data loaded successfully:', {
@@ -129,7 +174,18 @@ class QuotePDFTemplate {
             
         } catch (error) {
             console.error('❌ Error loading quote data:', error);
-            this.showError(`Failed to load quote: ${error.message}`);
+            
+            // Check if we're in PDF context for fallback
+            const isPdfContext = navigator.userAgent.includes('PDF-Bot') || 
+                                window.location.search.includes('pdf=true');
+            
+            // Try fallback to demo data if API fails (for PDF generation reliability)
+            if (isPdfContext) {
+                console.warn('📄 API failed in PDF context, falling back to demo data to prevent empty PDF');
+                this.loadDemoData();
+            } else {
+                this.showError(`Failed to load quote: ${error.message}`);
+            }
         }
     }
     

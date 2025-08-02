@@ -3627,7 +3627,7 @@ class QuoteDetailPage {
             backToEditBtn.addEventListener('click', () => this.togglePreviewMode());
         }
         
-        // PDF download button (was print button)
+        // PDF download button (was print button) - will be implemented later
         const printBtn = document.getElementById('print-quote-btn');
         if (printBtn) {
             printBtn.addEventListener('click', () => this.downloadPdf());
@@ -4082,6 +4082,7 @@ class QuoteDetailPage {
         return this.clients.find(client => client.id === this.customerSelect.value);
     }
     
+
 
     async downloadPdf() {
         try {

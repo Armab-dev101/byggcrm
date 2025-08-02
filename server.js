@@ -2341,8 +2341,8 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         try {
             const page = await browser.newPage();
             
-            // Set viewport for optimal PDF rendering (matches A4 at 96 DPI)
-            await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
+            // Set viewport for desktop layout (avoid mobile CSS) 
+            await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
             await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
             
             // Navigate to quote page and wait for complete loading
@@ -2464,8 +2464,50 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     #error-state,
                     #loading-state,
                     #withdrawn-state,
-                    #expired-state {
+                    #expired-state,
+                    .line-item-inline-menu,
+                    .line-item-description-row {
                         display: none !important;
+                    }
+                    
+                    /* Force desktop layout - disable mobile responsive CSS */
+                    @media (max-width: 768px) {
+                        .document-header {
+                            grid-template-columns: 1fr auto !important;
+                            gap: 32px !important;
+                            padding: 32px !important;
+                            text-align: left !important;
+                        }
+                        
+                        .company-section {
+                            justify-content: flex-end !important;
+                            text-align: right !important;
+                        }
+                        
+                        .line-items-summary-row {
+                            flex-direction: row !important;
+                            gap: 32px !important;
+                            align-items: center !important;
+                            justify-content: flex-end !important;
+                        }
+                        
+                        .line-items-table {
+                            font-size: 0.9rem !important;
+                        }
+                        
+                        .line-items-table th,
+                        .line-items-table td {
+                            padding: 12px 16px !important;
+                        }
+                        
+                        .col-type {
+                            display: table-cell !important;
+                        }
+                        
+                        .line-items-table td:nth-child(3),
+                        .line-items-table th:nth-child(3) {
+                            display: table-cell !important;
+                        }
                     }
                     
                     /* Ensure colors and backgrounds print correctly */
@@ -2516,13 +2558,19 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         break-inside: avoid;
                     }
                     
+                    /* Remove box shadows and borders for cleaner PDF */
+                    .quote-document {
+                        border: none !important;
+                        box-shadow: none !important;
+                    }
+                    
                     /* Ensure proper margins for PDF */
                     @page {
                         margin: 0.5in;
                         size: A4;
                     }
                     
-                    /* Remove problematic CSS for PDF generation */
+                    /* Optimize font rendering for PDF */
                     body {
                         -webkit-font-smoothing: antialiased;
                         -moz-osx-font-smoothing: grayscale;

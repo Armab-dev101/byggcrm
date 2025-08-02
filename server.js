@@ -2334,65 +2334,207 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         try {
             const page = await browser.newPage();
             
-            // Set viewport and user agent
-            await page.setViewport({ width: 1200, height: 800 });
+            // Set viewport for optimal PDF rendering (A4 proportions)
+            await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
             await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
             
-            // Navigate to quote page
+            // Navigate to quote page and wait for complete loading
             await page.goto(quoteUrl, {
                 waitUntil: 'networkidle0',
                 timeout: 30000
             });
             
-            // Wait for quote content to load
-            await page.waitForSelector('#quote-content', { timeout: 10000 });
+            // Wait for quote content to be fully loaded and visible
+            await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
             
-            // Hide elements not needed in PDF
+            // Additional wait for fonts and images to load
+            await page.evaluate(() => {
+                return Promise.all([
+                    document.fonts.ready,
+                    ...Array.from(document.images).map(img => {
+                        if (img.complete) return Promise.resolve();
+                        return new Promise(resolve => {
+                            img.onload = resolve;
+                            img.onerror = resolve;
+                        });
+                    })
+                ]);
+            });
+            
+            // Small delay to ensure everything is rendered
+            await page.waitForTimeout(1000);
+            
+            // Hide elements not needed in PDF and optimize layout
             await page.addStyleTag({
                 content: `
-                    @media print {
-                        .gdpr-consent-overlay,
-                        .customer-actions,
-                        .signature-section,
-                        #error-state,
-                        #loading-state,
-                        #withdrawn-state,
-                        #expired-state {
-                            display: none !important;
-                        }
-                        
-                        body {
-                            margin: 0;
-                            padding: 20px;
-                            background: white;
-                        }
-                        
-                        .quote-header {
-                            margin-bottom: 30px;
-                        }
-                        
-                        .line-items-table {
-                            page-break-inside: avoid;
-                            margin-bottom: 20px;
-                        }
-                        
-                        .quote-totals {
-                            page-break-inside: avoid;
-                        }
+                    /* Hide non-essential elements for PDF */
+                    .gdpr-consent-overlay,
+                    .customer-actions,
+                    #signature-section,
+                    #error-state,
+                    #loading-state,
+                    #withdrawn-state,
+                    #expired-state {
+                        display: none !important;
+                    }
+                    
+                    /* PDF Layout Optimization */
+                    body {
+                        margin: 0;
+                        padding: 0;
+                        background: white !important;
+                        color: black !important;
+                        font-family: 'Poppins', Arial, sans-serif;
+                        -webkit-print-color-adjust: exact;
+                        color-adjust: exact;
+                    }
+                    
+                    /* Container styling to match quote-view */
+                    .quote-view-layout {
+                        background: white !important;
+                        min-height: auto;
+                    }
+                    
+                    .quote-view-content {
+                        width: 100%;
+                        padding: 20px;
+                        margin: 0;
+                        box-sizing: border-box;
+                    }
+                    
+                    .quote-view-content .container {
+                        max-width: none;
+                        margin: 0;
+                        padding: 0;
+                    }
+                    
+                    /* Quote document styling - preserve original appearance */
+                    .quote-document {
+                        background: #ffffff !important;
+                        border: 1px solid #e5e7eb;
+                        border-radius: 16px;
+                        overflow: visible;
+                        box-shadow: none;
+                        margin-bottom: 0;
+                        page-break-inside: avoid;
+                    }
+                    
+                    /* Document header - preserve gradient and spacing */
+                    .document-header {
+                        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+                        border-bottom: 2px solid #dee2e6;
+                        page-break-after: avoid;
+                    }
+                    
+                    /* Job title and company styling */
+                    .job-title-main {
+                        color: #111827 !important;
+                        page-break-after: avoid;
+                    }
+                    
+                    .company-details,
+                    .client-info-compact {
+                        color: #374151 !important;
+                    }
+                    
+                    /* Metadata strip */
+                    .metadata-strip {
+                        background: #f8f9fa !important;
+                        page-break-after: avoid;
+                    }
+                    
+                    /* Document sections */
+                    .document-section {
+                        page-break-inside: avoid;
+                        margin-bottom: 24px;
+                    }
+                    
+                    .document-section h2 {
+                        color: #111827 !important;
+                        page-break-after: avoid;
+                    }
+                    
+                    /* Line items table - preserve styling and prevent breaks */
+                    .line-items-table-container {
+                        page-break-inside: avoid;
+                        margin-bottom: 20px;
+                    }
+                    
+                    .line-items-table-header {
+                        background: #f8f9fa !important;
+                        border-bottom: 2px solid #e5e7eb;
+                    }
+                    
+                    .line-items-grid {
+                        border-bottom: 1px solid #e5e7eb;
+                    }
+                    
+                    /* Summary section */
+                    .line-items-summary-row {
+                        page-break-inside: avoid;
+                    }
+                    
+                    .summary-card {
+                        background: #f8f9fa !important;
+                        border: 1px solid #e5e7eb;
+                    }
+                    
+                    /* Terms section */
+                    .section-content {
+                        color: #374151 !important;
+                    }
+                    
+                    /* Attachments - if visible */
+                    .attachments-quote-list {
+                        page-break-inside: avoid;
+                    }
+                    
+                    /* Company logo */
+                    .company-logo img {
+                        max-width: 80px;
+                        max-height: 80px;
+                    }
+                    
+                    /* Remove any hover effects or interactive styles */
+                    * {
+                        transition: none !important;
+                        animation: none !important;
+                    }
+                    
+                    /* Ensure all text is visible */
+                    .text-gray,
+                    .text-muted {
+                        color: #6b7280 !important;
+                    }
+                    
+                    /* Page break controls */
+                    .document-header,
+                    .metadata-strip,
+                    .document-section h2 {
+                        page-break-after: avoid;
+                    }
+                    
+                    .line-items-summary-row,
+                    .document-section:last-child {
+                        page-break-before: avoid;
                     }
                 `
             });
             
-            // Generate PDF
+            // Generate PDF with optimal settings
             const pdf = await page.pdf({
                 format: 'A4',
                 printBackground: true,
+                preferCSSPageSize: true,
+                displayHeaderFooter: false,
                 margin: {
-                    top: '20mm',
-                    bottom: '20mm',
-                    left: '15mm',
-                    right: '15mm'
-                }
+                    top: '15mm',
+                    bottom: '15mm',
+                    left: '12mm',
+                    right: '12mm'
+                },
+                scale: 0.9, // Slightly smaller scale for better fit
+                timeout: 60000 // Longer timeout for complex quotes
             });
             
             console.log('✅ PDF generated successfully for quote:', quoteId);

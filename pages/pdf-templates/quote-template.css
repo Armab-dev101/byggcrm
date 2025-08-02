@@ -218,6 +218,29 @@
     font-size: 1rem;
 }
 
+/* Light theme overrides for total section - match quote-preview/quote-view */
+[data-theme="light"] .pdf-template-body .summary-item.total,
+[data-theme="light"] .pdf-container .summary-item.total,
+[data-theme="light"] .summary-card .summary-item.total {
+    background: #3B82F6 !important;  /* Solid blue background */
+}
+
+[data-theme="light"] .pdf-template-body .summary-item.total .summary-label,
+[data-theme="light"] .pdf-container .summary-item.total .summary-label,
+[data-theme="light"] .summary-card .summary-item.total .summary-label {
+    color: #DBEAFE !important;  /* Light blue text */
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+[data-theme="light"] .pdf-template-body .summary-item.total .summary-value,
+[data-theme="light"] .pdf-container .summary-item.total .summary-value,
+[data-theme="light"] .summary-card .summary-item.total .summary-value {
+    color: #DBEAFE !important;  /* Light blue text */
+    font-weight: 700;
+    font-size: 1rem;
+}
+
 /* ========================================
    PRINT SPECIFIC RULES
    ======================================== */

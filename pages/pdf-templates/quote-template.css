@@ -151,7 +151,7 @@
 .pdf-template-body .line-items-grid,
 .pdf-container .line-items-grid {
     display: grid !important;
-    grid-template-columns: 1.5fr 0.4fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Name, QTY, Price, VAT, Discount, Total, Actions(hidden) */
+    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Name, QTY, Price, VAT, Discount, Total, Actions(hidden) */
     gap: 12px !important;
     align-items: center !important;
 }
@@ -208,7 +208,7 @@
 .pdf-template-body .line-items-table-header,
 .pdf-container .line-items-table-header {
     display: grid !important;
-    grid-template-columns: 1.5fr 0.4fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Match body grid exactly */
+    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Match body grid exactly */
     gap: 12px !important;
 }
 

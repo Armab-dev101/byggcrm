@@ -57,13 +57,14 @@
     border-top: 1px solid #e5e7eb !important;
 }
 
-/* 3. Round top corners of acceptance/signature section */
+/* 3. Remove container box from digital signature - let content take full width */
 .acceptance-section {
-    border-radius: 12px 12px 0 0 !important;
-    border: 1px solid #e5e7eb !important;
-    border-bottom: none !important;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     margin-top: 24px !important;
+    padding: 0 !important;
 }
 
 /* Keep document sections floating with subtle backgrounds */

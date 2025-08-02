@@ -2356,16 +2356,26 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             // Wait for template to load data and hide loading state
             await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
             
-            // Wait for loading state to disappear (indicates data is loaded)
+            // Wait for loading state to disappear and content to be populated
             await page.waitForFunction(() => {
                 const loadingState = document.getElementById('loading-state');
-                return !loadingState || loadingState.style.display === 'none';
-            }, { timeout: 10000 });
+                const errorState = document.querySelector('.error-state');
+                const quoteContent = document.querySelector('#quote-content');
+                const lineItemsBody = document.querySelector('#line-items-body');
+                
+                // Check that content is loaded and has data
+                const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
+                const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
+                const loadingDone = !loadingState || loadingState.style.display === 'none';
+                const noError = !errorState || errorState.style.display === 'none';
+                
+                return loadingDone && noError && hasQuoteContent && hasLineItems;
+            }, { timeout: 15000 });
             
             console.log('📄 Template content loaded successfully');
             
-            // Brief pause for final rendering
-            await new Promise(resolve => setTimeout(resolve, 1000));
+            // Minimal wait for final rendering
+            await new Promise(resolve => setTimeout(resolve, 300));
             
             // Generate PDF with optimized settings
             const pdf = await page.pdf({
@@ -2627,14 +2637,19 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
             const loadingState = document.querySelector('.loading-state');
             const errorState = document.querySelector('.error-state');
             const quoteContent = document.querySelector('#quote-content');
+            const lineItemsBody = document.querySelector('#line-items-body');
             
-            return (!loadingState || loadingState.style.display === 'none') &&
-                   (!errorState || errorState.style.display === 'none') &&
-                   quoteContent && quoteContent.style.display !== 'none';
-        }, { timeout: 15000 });
+            // Check that content is loaded and has data
+            const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
+            const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
+            const loadingDone = !loadingState || loadingState.style.display === 'none';
+            const noError = !errorState || errorState.style.display === 'none';
+            
+            return loadingDone && noError && hasQuoteContent && hasLineItems;
+        }, { timeout: 20000 });
         
-        // Additional wait for any dynamic content
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Minimal wait for final rendering
+        await new Promise(resolve => setTimeout(resolve, 500));
         
         // Generate PDF
         const pdf = await page.pdf({

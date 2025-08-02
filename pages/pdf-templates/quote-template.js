@@ -46,27 +46,61 @@ class QuotePDFTemplate {
         try {
             this.showLoading();
             
+            // Determine which API endpoint to use based on context
+            let apiUrl = `/api/public/quotes/${this.quoteId}`;
+            
+            // Check if we're in an admin context (has authorization)
+            const isAdminContext = document.cookie.includes('pb_auth') || 
+                                 localStorage.getItem('pb_auth') || 
+                                 sessionStorage.getItem('pb_auth');
+            
+            if (isAdminContext) {
+                apiUrl = `/api/quotes/${this.quoteId}`;
+                console.log('📄 Using admin API endpoint for authenticated context');
+            } else {
+                console.log('📄 Using public API endpoint for customer context');
+            }
+            
+            console.log('📄 Fetching quote data from:', apiUrl);
+            
             // Fetch quote data
-            const response = await fetch(`/api/public/quotes/${this.quoteId}`);
+            const response = await fetch(apiUrl);
+            
+            console.log('📄 Quote API response:', {
+                status: response.status,
+                statusText: response.statusText,
+                url: response.url
+            });
             
             if (!response.ok) {
+                const errorText = await response.text();
+                console.error('📄 Quote API error response:', errorText);
+                
                 if (response.status === 404) {
-                    console.warn('📄 Quote not found, showing demo data instead');
-                    this.loadDemoData();
+                    this.showError(`Quote with ID "${this.quoteId}" not found. Please check the quote ID is correct.`);
                     return;
                 }
-                throw new Error(`Failed to fetch quote: ${response.status}`);
+                throw new Error(`Failed to fetch quote: ${response.status} - ${errorText}`);
             }
             
             const data = await response.json();
+            console.log('📄 Raw quote data received:', data);
+            
             this.quote = data.quote;
             this.company = data.company;
             this.client = data.client;
             
-            console.log('📄 Quote data loaded:', {
-                quote: this.quote.quote_number,
+            if (!this.quote) {
+                throw new Error('No quote data received from API');
+            }
+            
+            console.log('📄 Quote data loaded successfully:', {
+                id: this.quote.id,
+                quote_number: this.quote.quote_number,
+                title: this.quote.title,
                 client: this.client?.name,
-                company: this.company?.name
+                company: this.company?.name,
+                line_items_count: this.quote.line_items?.length || 0
             });
             
             // Populate template
@@ -75,8 +109,7 @@ class QuotePDFTemplate {
             
         } catch (error) {
             console.error('❌ Error loading quote data:', error);
-            console.warn('📄 Loading demo data as fallback');
-            this.loadDemoData();
+            this.showError(`Failed to load quote: ${error.message}`);
         }
     }
     

@@ -2490,24 +2490,89 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                             align-items: center !important;
                             justify-content: flex-end !important;
                         }
-                        
-                        .line-items-table {
-                            font-size: 0.9rem !important;
-                        }
-                        
-                        .line-items-table th,
-                        .line-items-table td {
-                            padding: 12px 16px !important;
-                        }
-                        
-                        .col-type {
-                            display: table-cell !important;
-                        }
-                        
-                        .line-items-table td:nth-child(3),
-                        .line-items-table th:nth-child(3) {
-                            display: table-cell !important;
-                        }
+                    }
+                    
+                    /* Ensure perfect line items grid layout */
+                    .line-items-table-header,
+                    .line-item-row,
+                    .line-items-grid {
+                        display: grid !important;
+                        grid-template-columns: 1.5fr 0.4fr 0.8fr 0.9fr 0.6fr 0.7fr auto !important;
+                        gap: 12px !important;
+                        padding: 12px 16px !important;
+                        align-items: center !important;
+                    }
+                    
+                    /* Preserve name column structure (name + description) */
+                    .line-items-col-name {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        gap: 4px !important;
+                        text-align: left !important;
+                    }
+                    
+                    .line-name-display {
+                        font-weight: 600 !important;
+                        color: #111827 !important;
+                        font-size: 0.95rem !important;
+                        line-height: 1.3 !important;
+                        margin-bottom: 2px !important;
+                    }
+                    
+                    .line-description-display {
+                        font-size: 0.8rem !important;
+                        color: #6b7280 !important;
+                        line-height: 1.3 !important;
+                        font-style: italic !important;
+                    }
+                    
+                    /* Preserve total column structure (ex-vat + inc-vat) */
+                    .line-total-display {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        gap: 2px !important;
+                        align-items: flex-end !important;
+                    }
+                    
+                    .total-ex-vat {
+                        font-size: 0.8rem !important;
+                        color: #6b7280 !important;
+                    }
+                    
+                    .total-inc-vat {
+                        font-weight: 600 !important;
+                        color: #374151 !important;
+                        font-size: 0.9rem !important;
+                    }
+                    
+                    /* Column alignments */
+                    .line-items-col-qty,
+                    .line-items-col-type {
+                        text-align: center !important;
+                        font-size: 0.9rem !important;
+                    }
+                    
+                    .line-items-col-price,
+                    .line-items-col-vat,
+                    .line-items-col-discount,
+                    .line-items-col-total {
+                        text-align: right !important;
+                        font-size: 0.9rem !important;
+                    }
+                    
+                    .line-items-col-qty {
+                        font-weight: 600 !important;
+                    }
+                    
+                    .line-items-col-price,
+                    .line-items-col-vat,
+                    .line-items-col-discount {
+                        font-weight: 500 !important;
+                    }
+                    
+                    .line-items-col-total {
+                        font-weight: 600 !important;
+                        color: #374151 !important;
                     }
                     
                     /* Ensure colors and backgrounds print correctly */

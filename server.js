@@ -2492,15 +2492,39 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         }
                     }
                     
-                    /* Ensure perfect line items grid layout */
+                    /* Ensure perfect line items grid layout - quote-view uses 6 columns (no type) */
                     .line-items-table-header,
                     .line-item-row,
                     .line-items-grid {
                         display: grid !important;
-                        grid-template-columns: 1.5fr 0.4fr 0.8fr 0.9fr 0.6fr 0.7fr auto !important;
+                        grid-template-columns: 1.5fr 0.5fr 0.8fr 0.6fr 0.7fr auto !important;
                         gap: 12px !important;
                         padding: 12px 16px !important;
                         align-items: center !important;
+                        box-sizing: border-box !important;
+                    }
+                    
+                    /* Fix header display issues */
+                    .line-items-table-header {
+                        background: linear-gradient(180deg, #fafbfc 0%, #f1f3f5 100%) !important;
+                        border-bottom: 1px solid #dee2e6 !important;
+                        font-weight: 600 !important;
+                        font-size: 0.8rem !important;
+                        color: #495057 !important;
+                        text-transform: uppercase !important;
+                        letter-spacing: 0.8px !important;
+                    }
+                    
+                    /* Ensure line items container has proper structure */
+                    .line-items-table-container {
+                        border: 1px solid #e1e5e9 !important;
+                        border-radius: 8px !important;
+                        background: #ffffff !important;
+                        overflow: hidden !important;
+                    }
+                    
+                    .line-items-table-body {
+                        background: #ffffff !important;
                     }
                     
                     /* Preserve name column structure (name + description) */
@@ -2545,11 +2569,16 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         font-size: 0.9rem !important;
                     }
                     
-                    /* Column alignments */
-                    .line-items-col-qty,
-                    .line-items-col-type {
+                    /* Column alignments for quote-view structure */
+                    .line-items-col-name {
+                        text-align: left !important;
+                    }
+                    
+                    .line-items-col-qty {
                         text-align: center !important;
                         font-size: 0.9rem !important;
+                        font-weight: 600 !important;
+                        color: #374151 !important;
                     }
                     
                     .line-items-col-price,
@@ -2560,19 +2589,29 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         font-size: 0.9rem !important;
                     }
                     
-                    .line-items-col-qty {
-                        font-weight: 600 !important;
-                    }
-                    
                     .line-items-col-price,
                     .line-items-col-vat,
                     .line-items-col-discount {
                         font-weight: 500 !important;
+                        color: #374151 !important;
                     }
                     
                     .line-items-col-total {
                         font-weight: 600 !important;
                         color: #374151 !important;
+                    }
+                    
+                    .line-items-col-actions {
+                        display: none !important; /* Hide empty actions column in PDF */
+                    }
+                    
+                    /* Remove any content that looks like debug info */
+                    .line-items-col-qty::before,
+                    .line-items-col-price::before,
+                    .line-items-col-vat::before,
+                    .line-items-col-discount::before,
+                    .line-items-col-total::before {
+                        content: none !important;
                     }
                     
                     /* Ensure colors and backgrounds print correctly */

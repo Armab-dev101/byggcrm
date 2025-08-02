@@ -34,6 +34,19 @@
     border-top: 1px solid var(--border-light);
 }
 
+/* ========================================
+   LINE ITEMS TABLE - REMOVE OUTER BOX
+   ======================================== */
+/* Remove the outer section-content box, but keep the table box */
+#preview-line-items-section .section-content {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    margin-top: 0;
+}
+
 /* Print-specific styles */
 @media print {
     .preview-header,

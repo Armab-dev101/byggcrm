@@ -2458,18 +2458,18 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             await page.addStyleTag({
                 content: `
                     /* Hide non-essential elements for PDF only */
-                    .gdpr-consent-overlay,
-                    .customer-actions,
+                        .gdpr-consent-overlay,
+                        .customer-actions,
                     #signature-section,
-                    #error-state,
-                    #loading-state,
-                    #withdrawn-state,
+                        #error-state,
+                        #loading-state,
+                        #withdrawn-state,
                     #expired-state,
                     .line-item-inline-menu,
                     .line-item-description-row {
-                        display: none !important;
-                    }
-                    
+                            display: none !important;
+                        }
+                        
                     /* Force desktop layout - disable mobile responsive CSS */
                     @media (max-width: 768px) {
                         .document-header {
@@ -2477,6 +2477,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                             gap: 32px !important;
                             padding: 32px !important;
                             text-align: left !important;
+                            border-bottom: 2px solid #dee2e6 !important;
                         }
                         
                         .company-section {
@@ -2489,6 +2490,18 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                             gap: 32px !important;
                             align-items: center !important;
                             justify-content: flex-end !important;
+                            border-top: 1px solid #e5e7eb !important;
+                            margin-top: 0 !important;
+                        }
+                        
+                        /* Clean section spacing */
+                        .document-section {
+                            padding: 24px 0 !important;
+                            margin-bottom: 0 !important;
+                        }
+                        
+                        .document-section h2 {
+                            margin-bottom: 16px !important;
                         }
                     }
                     
@@ -2515,16 +2528,32 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         letter-spacing: 0.8px !important;
                     }
                     
-                    /* Ensure line items container has proper structure */
+                    /* Clean line items container design */
                     .line-items-table-container {
                         border: 1px solid #e1e5e9 !important;
                         border-radius: 8px !important;
                         background: #ffffff !important;
                         overflow: hidden !important;
+                        margin-top: 16px !important;
                     }
                     
                     .line-items-table-body {
                         background: #ffffff !important;
+                    }
+                    
+                    /* Clean up line item row borders */
+                    .line-item-row {
+                        border-bottom: 1px solid #f1f3f5 !important;
+                        background: #ffffff !important;
+                        transition: none !important;
+                    }
+                    
+                    .line-item-row:last-child {
+                        border-bottom: none !important;
+                    }
+                    
+                    .line-item-row:hover {
+                        background: #ffffff !important; /* Remove hover effects in PDF */
                     }
                     
                     /* Preserve name column structure (name + description) */
@@ -2646,7 +2675,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     h1, h2, h3, h4, h5, h6 {
                         page-break-after: avoid;
                         break-after: avoid;
-                        page-break-inside: avoid;
+                            page-break-inside: avoid;
                         break-inside: avoid;
                     }
                     
@@ -2658,14 +2687,30 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     
                     /* Avoid breaking in the middle of summary */
                     .line-items-summary-row {
-                        page-break-inside: avoid;
+                            page-break-inside: avoid;
                         break-inside: avoid;
                     }
                     
-                    /* Remove box shadows and borders for cleaner PDF */
+                    /* Clean up document styling for PDF */
                     .quote-document {
                         border: none !important;
                         box-shadow: none !important;
+                        border-radius: 0 !important;
+                    }
+                    
+                    /* Remove unnecessary section borders */
+                    .section-content {
+                        border: none !important;
+                        box-shadow: none !important;
+                        border-radius: 0 !important;
+                        background: #ffffff !important;
+                    }
+                    
+                    /* Clean page breaks between sections */
+                    .document-section {
+                        border: none !important;
+                        box-shadow: none !important;
+                        page-break-inside: auto !important;
                     }
                     
                     /* Ensure proper margins for PDF */

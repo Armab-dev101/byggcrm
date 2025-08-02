@@ -210,10 +210,10 @@ class QuotePreviewPage {
                 `;
             }
             
-            // Print button is always available
+            // Print button is always available - use ID for PDF generation
             headerActions.innerHTML += `
-                <button class="btn btn-primary" onclick="window.print()">
-                    <i class="fas fa-print"></i> Print
+                <button class="btn btn-light" id="print-quote-btn-top-dynamic">
+                    <i class="fas fa-print"></i> Print Quote
                 </button>
             `;
         }
@@ -251,9 +251,9 @@ class QuotePreviewPage {
                 `;
             }
             
-            // Print button
+            // Print button - use ID for PDF generation
             customerActions.innerHTML += `
-                <button type="button" onclick="window.print()" class="btn btn-primary">
+                <button type="button" class="btn btn-light" id="print-quote-btn-bottom-dynamic">
                     <i class="fas fa-print"></i> Print Quote
                 </button>
             `;
@@ -324,9 +324,21 @@ class QuotePreviewPage {
             printBtnTop.addEventListener('click', () => this.downloadPdf());
         }
         
+        // Also attach to dynamically created top button
+        const printBtnTopDynamic = document.getElementById('print-quote-btn-top-dynamic');
+        if (printBtnTopDynamic) {
+            printBtnTopDynamic.addEventListener('click', () => this.downloadPdf());
+        }
+        
         const printBtnBottom = document.getElementById('print-quote-btn-bottom');
         if (printBtnBottom) {
             printBtnBottom.addEventListener('click', () => this.downloadPdf());
+        }
+        
+        // Also attach to dynamically created bottom button
+        const printBtnBottomDynamic = document.getElementById('print-quote-btn-bottom-dynamic');
+        if (printBtnBottomDynamic) {
+            printBtnBottomDynamic.addEventListener('click', () => this.downloadPdf());
         }
     }
     

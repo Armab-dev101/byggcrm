@@ -3014,6 +3014,15 @@ app.get('/pdf-template/quote/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.html'));
 });
 
+// PDF Template Demo (with sample data - no API calls)
+app.get('/pdf-template/demo', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template-demo.html'));
+});
+
+app.get('/pdf-template/demo/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template-demo.html'));
+});
+
 // Quote preview routes
 app.get('/quote-preview', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-preview/quote-preview.html'));

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Template Demo - No API calls</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
+    
+    <!-- Force light mode -->
+    <script>
+        document.documentElement.setAttribute('data-theme', 'light');
+        window.forceLightMode = true;
+    </script>
+    
+    <!-- Base stylesheets -->
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/shared/css/quote-document.css">
+    
+    <!-- PDF-optimized template styling -->
+    <link rel="stylesheet" href="/pages/pdf-templates/quote-template.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body class="pdf-template-body">
+    <div class="pdf-container">
+        <!-- Quote Document -->
+        <div class="quote-document" id="quote-content">
+            
+            <!-- Document Header -->
+            <div class="document-header">
+                <div class="job-title-section">
+                    <h1 class="job-title-main" id="quote-job-title">Baderomsrenovering - Komplett</h1>
+                    <div class="client-info-compact" id="quote-client-info">
+                        <div id="quote-client-name">To: Ola Nordmann</div>
+                        <div id="quote-client-contact">ola.nordmann@example.no • +47 123 45 678 • Storgata 15, 4006 Stavanger</div>
+                    </div>
+                </div>
+                
+                <div class="company-section">
+                    <div class="company-logo" id="company-logo-container">
+                        <!-- <img src="/assets/images/BV Icon.svg" alt="Company Logo" style="width: 80px; height: 80px;"> -->
+                        <div style="width: 80px; height: 80px; background: #741C47; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 24px;">BV</div>
+                    </div>
+                    <div class="company-details" id="company-details">
+                        <div id="company-name">ByggVekst AS</div>
+                        <div id="company-address">Innovasjonsparken 1, 4068 Stavanger</div>
+                        <div id="company-contact">post@byggvekst.no • +47 51 30 40 50</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Metadata Strip -->
+            <div class="metadata-strip" id="metadata-strip">
+                <div class="metadata-item">
+                    <span class="metadata-label">Quote Number:</span>
+                    <span class="metadata-value" id="quote-number">Q0004</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Created:</span>
+                    <span class="metadata-value" id="quote-created">15.01.2024</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Valid Until:</span>
+                    <span class="metadata-value" id="quote-expires">15.02.2024</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Status:</span>
+                    <span class="metadata-value" id="quote-status">Sent</span>
+                </div>
+            </div>
+            
+            <!-- Line Items Section -->
+            <div class="document-section line-items-section" id="line-items-section">
+                <h2>Line Items</h2>
+                <div class="section-content">
+                    <div class="line-items-table-container">
+                        <!-- Table Header -->
+                        <div class="line-items-table-header line-items-grid">
+                            <div class="line-items-col-name">Name</div>
+                            <div class="line-items-col-qty">QTY</div>
+                            <div class="line-items-col-price">Price</div>
+                            <div class="line-items-col-vat">VAT</div>
+                            <div class="line-items-col-discount">Discount</div>
+                            <div class="line-items-col-total">Total</div>
+                        </div>
+                        
+                        <!-- Table Body -->
+                        <div class="line-items-table-body" id="line-items-body">
+                            <!-- Demo line items -->
+                            <div class="line-item-row line-items-grid">
+                                <div class="line-items-col-name">
+                                    <div class="line-name-display">Flislegging gulv</div>
+                                    <div class="line-description-display">Komplett flislegging av baderomsgulv inkl. underlag</div>
+                                </div>
+                                <div class="line-items-col-qty">15 m²</div>
+                                <div class="line-items-col-price">850,00 kr</div>
+                                <div class="line-items-col-vat">3 187,50 kr</div>
+                                <div class="line-items-col-discount">10%</div>
+                                <div class="line-items-col-total">14 518,75 kr</div>
+                            </div>
+                            
+                            <div class="line-item-row line-items-grid">
+                                <div class="line-items-col-name">
+                                    <div class="line-name-display">Flislegging vegger</div>
+                                    <div class="line-description-display">Flislegging av vegger opp til 210cm høyde</div>
+                                </div>
+                                <div class="line-items-col-qty">25 m²</div>
+                                <div class="line-items-col-price">650,00 kr</div>
+                                <div class="line-items-col-vat">4 062,50 kr</div>
+                                <div class="line-items-col-discount"></div>
+                                <div class="line-items-col-total">20 312,50 kr</div>
+                            </div>
+                            
+                            <div class="line-item-row line-items-grid">
+                                <div class="line-items-col-name">
+                                    <div class="line-name-display">Sanitærutstyr</div>
+                                    <div class="line-description-display">Toalett, servant, dusjkabinett og armatur</div>
+                                </div>
+                                <div class="line-items-col-qty">1 sett</div>
+                                <div class="line-items-col-price">18 500,00 kr</div>
+                                <div class="line-items-col-vat">4 625,00 kr</div>
+                                <div class="line-items-col-discount"></div>
+                                <div class="line-items-col-total">23 125,00 kr</div>
+                            </div>
+                            
+                            <div class="line-item-row line-items-grid">
+                                <div class="line-items-col-name">
+                                    <div class="line-name-display">Elektriker arbeid</div>
+                                    <div class="line-description-display">Nytt elektrisk anlegg tilpasset nytt bad</div>
+                                </div>
+                                <div class="line-items-col-qty">8 timer</div>
+                                <div class="line-items-col-price">950,00 kr</div>
+                                <div class="line-items-col-vat">1 900,00 kr</div>
+                                <div class="line-items-col-discount"></div>
+                                <div class="line-items-col-total">9 500,00 kr</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Line Items Summary -->
+                    <div class="line-items-summary-row" id="line-items-summary">
+                        <div class="summary-item">
+                            <span class="summary-label">Subtotal:</span>
+                            <span class="summary-value" id="summary-subtotal">53 571,25 kr</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">VAT:</span>
+                            <span class="summary-value" id="summary-vat">13 775,00 kr</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span class="summary-label">Total:</span>
+                            <span class="summary-value" id="summary-total">67 346,25 kr</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Description Section -->
+            <div class="document-section" id="description-section">
+                <h2>Description</h2>
+                <div class="section-content" id="quote-description">
+                    <p>Komplett baderomsrenovering inkludert:</p>
+                    <ul>
+                        <li>Riving av eksisterende bad</li>
+                        <li>Ny flislegging gulv og vegger</li>
+                        <li>Installasjon av nytt sanitærutstyr</li>
+                        <li>Elektriker arbeid etter gjeldende forskrifter</li>
+                        <li>Oppussing og finish arbeid</li>
+                    </ul>
+                    <p>Alle materialer er inkludert i prisen. Arbeidsgaranti på 5 år.</p>
+                </div>
+            </div>
+            
+            <!-- Terms Section -->
+            <div class="document-section" id="terms-section">
+                <h2>Terms & Conditions</h2>
+                <div class="section-content" id="quote-terms">
+                    <p><strong>Betalingsvilkår:</strong> 30% forskudd, 40% ved oppstart, 30% ved ferdigstillelse.</p>
+                    <p><strong>Leveringstid:</strong> 2-3 uker fra kontraktsinngåelse.</p>
+                    <p><strong>Garanti:</strong> 5 års arbeidsgaranti, 2 års materialgaranti.</p>
+                    <p><strong>Gyldighetstid:</strong> Dette tilbudet er gyldig i 30 dager fra utstedelsesdato.</p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <script>
+        // Simple demo script - no API calls
+        console.log('📄 PDF Template Demo loaded - showing sample data');
+        document.title = 'Quote Q0004 - PDF Template Demo';
+    </script>
+</body>
+</html>

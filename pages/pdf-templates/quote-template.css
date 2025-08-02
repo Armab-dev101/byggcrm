@@ -189,12 +189,51 @@
     text-align: right !important;
 }
 
+/* Remove mobile responsive labels in PDF */
+.pdf-template-body .line-items-col-qty::before,
+.pdf-container .line-items-col-qty::before,
+.pdf-template-body .line-items-col-price::before,
+.pdf-container .line-items-col-price::before,
+.pdf-template-body .line-items-col-vat::before,
+.pdf-container .line-items-col-vat::before,
+.pdf-template-body .line-items-col-discount::before,
+.pdf-container .line-items-col-discount::before,
+.pdf-template-body .line-items-col-total::before,
+.pdf-container .line-items-col-total::before {
+    display: none !important;
+    content: none !important;
+}
+
 /* Ensure table header alignment */
 .pdf-template-body .line-items-table-header,
 .pdf-container .line-items-table-header {
     display: grid !important;
     grid-template-columns: 1.5fr 0.4fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Match body grid exactly */
     gap: 12px !important;
+}
+
+/* Fix header cell display to prevent duplicate text */
+.pdf-template-body .line-items-table-header > div,
+.pdf-container .line-items-table-header > div {
+    display: block !important; /* Override flex that causes duplication */
+    text-align: left !important;
+}
+
+/* Specific header alignments for PDF */
+.pdf-template-body .line-items-table-header .line-items-col-qty,
+.pdf-container .line-items-table-header .line-items-col-qty {
+    text-align: center !important;
+}
+
+.pdf-template-body .line-items-table-header .line-items-col-price,
+.pdf-container .line-items-table-header .line-items-col-price,
+.pdf-template-body .line-items-table-header .line-items-col-vat,
+.pdf-container .line-items-table-header .line-items-col-vat,
+.pdf-template-body .line-items-table-header .line-items-col-discount,
+.pdf-container .line-items-table-header .line-items-col-discount,
+.pdf-template-body .line-items-table-header .line-items-col-total,
+.pdf-container .line-items-table-header .line-items-col-total {
+    text-align: right !important;
 }
 
 /* ========================================

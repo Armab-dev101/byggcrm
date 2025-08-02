@@ -93,6 +93,27 @@
 }
 
 /* ========================================
+   LINE ITEMS TABLE - REMOVE BOX STYLING
+   ======================================== */
+/* Remove the box around line items table to match other sections width */
+.pdf-template-body .line-items-table-container,
+.line-items-table-container {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}
+
+/* Make line items section match other sections */
+.pdf-template-body .document-section.line-items-section,
+.document-section.line-items-section {
+    padding: 32px; /* Same as other sections */
+}
+
+/* ========================================
    LINE ITEMS SUMMARY - HORIZONTAL LAYOUT
    ======================================== */
 /* Line Items Summary - Horizontal Right-Aligned - Override shared styles */

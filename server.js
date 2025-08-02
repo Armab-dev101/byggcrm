@@ -2700,26 +2700,18 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         break-inside: avoid;
                     }
                     
-                    /* Clean up document styling for PDF */
+                    /* Keep document styling but remove shadows for cleaner PDF */
                     .quote-document {
-                        border: none !important;
                         box-shadow: none !important;
-                        border-radius: 0 !important;
                     }
                     
-                    /* Remove unnecessary section borders */
+                    /* Keep section styling as original but clean for PDF */
                     .section-content {
-                        border: none !important;
-                        box-shadow: none !important;
-                        border-radius: 0 !important;
                         background: #ffffff !important;
-                        padding: 0 !important; /* Clean padding for line items */
                     }
                     
                     /* Clean page breaks between sections */
                     .document-section {
-                        border: none !important;
-                        box-shadow: none !important;
                         page-break-inside: auto !important;
                     }
                     

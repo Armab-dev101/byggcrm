@@ -2351,22 +2351,66 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 timeout: 30000
             });
             
-            // Wait for quote content to be loaded (PDF mode should skip GDPR overlay)
+            console.log('📄 Page loaded, waiting for complete styling...');
+            
+            // Wait for all stylesheets and fonts to load completely
+            await page.evaluate(async () => {
+                // Wait for all stylesheets to be loaded
+                const stylesheets = Array.from(document.styleSheets);
+                console.log('📄 Found', stylesheets.length, 'stylesheets');
+                
+                // Wait for all @import rules to load
+                for (const sheet of stylesheets) {
+                    try {
+                        if (sheet.cssRules) {
+                            for (const rule of sheet.cssRules) {
+                                if (rule.type === CSSRule.IMPORT_RULE) {
+                                    console.log('📄 Waiting for @import:', rule.href);
+                                    await new Promise(resolve => {
+                                        const link = document.createElement('link');
+                                        link.rel = 'stylesheet';
+                                        link.href = rule.href;
+                                        link.onload = resolve;
+                                        link.onerror = resolve; // Continue even if import fails
+                                        setTimeout(resolve, 2000); // Fallback timeout
+                                    });
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log('📄 Stylesheet access denied (CORS):', e.message);
+                    }
+                }
+                
+                // Wait for fonts to load
+                if (document.fonts) {
+                    console.log('📄 Waiting for fonts to load...');
+                    await document.fonts.ready;
+                    console.log('📄 Fonts loaded');
+                }
+                
+                return true;
+            });
+            
+            // Extra wait for rendering
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Wait for quote content to be loaded
             console.log('📄 Waiting for quote content to load...');
             await page.waitForSelector('#quote-content', { timeout: 15000 });
             
-            // Ensure GDPR overlay is hidden in PDF mode
+            // Ensure GDPR overlay is hidden and content is shown
             await page.evaluate(() => {
                 const gdprOverlay = document.getElementById('gdpr-consent-overlay');
                 if (gdprOverlay) {
                     gdprOverlay.style.display = 'none';
-                    console.log('📄 PDF: GDPR overlay forcibly hidden');
+                    console.log('📄 PDF: GDPR overlay hidden');
                 }
                 
                 const quoteContent = document.getElementById('quote-content');
                 if (quoteContent) {
                     quoteContent.style.display = 'block';
-                    console.log('📄 PDF: Quote content forcibly shown');
+                    console.log('📄 PDF: Quote content shown');
                 }
                 
                 // Hide loading and error states

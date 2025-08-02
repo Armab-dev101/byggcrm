@@ -414,6 +414,7 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">-</div>
                 <div class="line-items-col-discount">-</div>
                 <div class="line-items-col-total">-</div>
+                <div class="line-items-col-actions"></div>
             `;
             lineItemsContainer.appendChild(emptyRow);
             return;
@@ -451,6 +452,7 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
                 <div class="line-items-col-discount">${discountDisplay}</div>
                 <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+                <div class="line-items-col-actions"></div>
             `;
             
             lineItemsContainer.appendChild(row);

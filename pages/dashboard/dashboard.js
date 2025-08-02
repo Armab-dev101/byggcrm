@@ -704,7 +704,7 @@ class DashboardPage {
             const companyFilter = userCompanies.map(companyId => `client.company="${companyId}"`).join('||');
             
             const comments = await window.apiClient.getRecords('client_comments', {
-                filter: companyFilter,
+                filter: `(${companyFilter}) && is_system_comment!=true`,
                 sort: '-created',
                 perPage: 10,
                 expand: 'client,author,client.company'
@@ -765,7 +765,7 @@ class DashboardPage {
     async fetchCompanyComments(companyId) {
         try {
             const comments = await window.apiClient.getRecords('client_comments', {
-                filter: `client.company="${companyId}"`,
+                filter: `client.company="${companyId}" && is_system_comment!=true`,
                 sort: '-created',
                 perPage: 10,
                 expand: 'client,author,client.company'

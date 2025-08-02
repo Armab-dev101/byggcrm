@@ -387,7 +387,8 @@ async function createProjectDetailsComment(clientId, projectDetails, preferredSt
         const commentData = {
             client: clientId,
             comment: commentContent,
-            author: authorId
+            author: authorId,
+            is_system_comment: true  // Flag to exclude from recent activity
         };
 
         console.log('💬 Creating client comment with project details:', {
@@ -1336,7 +1337,7 @@ app.get('/api/admin/activity', async (req, res) => {
             fetch(`${PB_URL}/api/collections/quotes/records?perPage=15&sort=-created&expand=client,company,created_by`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
-            fetch(`${PB_URL}/api/collections/client_comments/records?perPage=10&sort=-created&expand=client,author,client.company`, {
+            fetch(`${PB_URL}/api/collections/client_comments/records?perPage=10&sort=-created&expand=client,author,client.company&filter=is_system_comment!=true`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
             fetch(`${PB_URL}/api/collections/signatures/records?perPage=10&sort=-created`, {

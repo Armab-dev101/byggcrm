@@ -95,13 +95,22 @@
 /* ========================================
    LINE ITEMS TABLE - REMOVE OUTER BOX ONLY
    ======================================== */
-/* Keep the table box, but remove the outer section box */
+/* Remove the outer section-content box, but keep the table box */
+.pdf-template-body #quote-line-items-section .section-content,
+.pdf-container #quote-line-items-section .section-content,
+.document-section#quote-line-items-section .section-content {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    margin-top: 0;
+}
+
+/* Keep line items section normal padding */
 .pdf-template-body .document-section.line-items-section,
 .document-section.line-items-section {
     padding: 32px; /* Same as other sections */
-    background: transparent; /* Remove section background */
-    border: none; /* Remove section border */
-    box-shadow: none; /* Remove section shadow */
 }
 
 /* Ensure line items table keeps its own styling */

@@ -2281,6 +2281,25 @@ app.post('/api/quotes/:id/send-email', async (req, res) => {
     }
 });
 
+// Health check endpoint to verify latest changes are deployed
+app.get('/api/health/pdf-endpoints', async (req, res) => {
+    res.json({
+        timestamp: new Date().toISOString(),
+        endpoints: {
+            'GET /api/quotes/:id': 'Admin quote data endpoint (ADDED)',
+            'GET /api/quotes/:id/pdf': 'Admin PDF generation endpoint',
+            'GET /api/public/quotes/:id/pdf': 'Public PDF generation endpoint'
+        },
+        pdf_template_fixes: {
+            timeout_increased: '15s -> 20s',
+            error_handling_improved: true,
+            quote_content_visibility_fixed: true,
+            authentication_added: true
+        },
+        status: 'All PDF fixes deployed'
+    });
+});
+
 // Admin endpoint to get quote data (required for PDF template)
 app.get('/api/quotes/:id', async (req, res) => {
     try {

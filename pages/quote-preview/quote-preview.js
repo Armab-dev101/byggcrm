@@ -997,22 +997,37 @@ class QuotePreviewPage {
                 }
             });
             
-            // Make request to PDF endpoint
+            // Make authenticated request to PDF endpoint
+            // Use direct fetch with credentials since we need binary response
             const response = await fetch(`/api/quotes/${this.quoteId}/pdf`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/pdf'
-                }
+                },
+                credentials: 'include' // Include authentication cookies
             });
             
             if (!response.ok) {
+                console.error('📄 PDF generation failed:', {
+                    status: response.status,
+                    statusText: response.statusText,
+                    url: response.url
+                });
+                
                 // Try to get error message, but handle both JSON and text responses
-                let errorMessage = 'Failed to generate PDF';
+                let errorMessage = `Failed to generate PDF (${response.status})`;
                 try {
                     const errorData = await response.json();
                     errorMessage = errorData.error || errorMessage;
+                    console.error('📄 PDF error details:', errorData);
                 } catch {
-                    errorMessage = await response.text() || errorMessage;
+                    try {
+                        const errorText = await response.text();
+                        errorMessage = errorText || errorMessage;
+                        console.error('📄 PDF error text:', errorText);
+                    } catch (e) {
+                        console.error('📄 Could not read error response:', e);
+                    }
                 }
                 throw new Error(errorMessage);
             }

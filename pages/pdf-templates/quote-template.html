@@ -29,53 +29,51 @@
         <!-- Quote Document -->
         <div class="quote-document" id="quote-content">
             
-            <!-- Document Header -->
+            <!-- Header Section -->
             <div class="document-header">
                 <div class="job-title-section">
-                    <h1 class="job-title-main" id="quote-job-title">Loading Quote...</h1>
-                    <div class="client-info-compact" id="quote-client-info">
-                        <div id="quote-client-name">Loading client...</div>
-                        <div id="quote-client-contact">Loading contact...</div>
+                    <h1 class="job-title-main" id="quote-job-title">Job Title</h1>
+                    <div class="client-info-compact">
+                        <div id="quote-client-name">To: Client's name</div>
+                        <div id="quote-client-address">Client's address</div>
                     </div>
                 </div>
-                
                 <div class="company-section">
-                    <div class="company-logo" id="company-logo-container">
-                        <!-- Company logo will be loaded here -->
+                    <div class="company-logo">
+                        <img id="quote-company-logo" alt="Company Logo" style="display: none;">
                     </div>
-                    <div class="company-details" id="company-details">
-                        <div id="company-name">Loading company...</div>
-                        <div id="company-address">Loading address...</div>
-                        <div id="company-contact">Loading contact...</div>
+                    <div class="company-details">
+                        <div id="quote-company-name">Company Name</div>
+                        <div id="quote-company-address">Company address</div>
+                        <div id="quote-user-phone">User phone</div>
+                        <div id="quote-company-email">Company email</div>
                     </div>
                 </div>
             </div>
-            
+
             <!-- Metadata Strip -->
-            <div class="metadata-strip" id="metadata-strip">
-                <div class="metadata-item">
-                    <span class="metadata-label">Quote Number:</span>
-                    <span class="metadata-value" id="quote-number">Loading...</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">Created:</span>
-                    <span class="metadata-value" id="quote-created">Loading...</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">Valid Until:</span>
-                    <span class="metadata-value" id="quote-expires">Loading...</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">Status:</span>
-                    <span class="metadata-value" id="quote-status">Loading...</span>
+            <div class="metadata-strip">
+                <span>Issued on: <span id="quote-issue-date">Issue Date</span></span>
+                <span> | </span>
+                <span>Expires at: <span id="quote-expiry-date">Expiry date</span></span>
+                <span> | </span>
+                <span>Quote number: <span id="quote-number">Quote number</span></span>
+            </div>
+
+            <!-- Job Description -->
+            <div class="document-section" id="quote-project-section">
+                <h2>Job Description</h2>
+                <div class="section-content" id="quote-project-description">
+                    <!-- Content loaded from database -->
                 </div>
             </div>
-            
-            <!-- Line Items Section -->
-            <div class="document-section line-items-section" id="line-items-section">
+
+            <!-- Line Items -->
+            <div class="document-section" id="quote-line-items-section">
                 <h2>Line Items</h2>
                 <div class="section-content">
-                    <div class="line-items-table-container">
+                    <!-- Line Items Table -->
+                    <div class="line-items-table-container" id="line-items-table-container">
                         <!-- Table Header -->
                         <div class="line-items-table-header line-items-grid">
                             <div class="line-items-col-name">Name</div>
@@ -84,45 +82,50 @@
                             <div class="line-items-col-vat">VAT</div>
                             <div class="line-items-col-discount">Discount</div>
                             <div class="line-items-col-total">Total</div>
+                            <div class="line-items-col-actions"><!-- Empty actions column --></div>
                         </div>
                         
                         <!-- Table Body -->
                         <div class="line-items-table-body" id="line-items-body">
-                            <!-- Line items will be populated by JavaScript -->
+                            <!-- Line items will be populated by JS -->
                         </div>
                     </div>
                     
                     <!-- Line Items Summary -->
-                    <div class="line-items-summary-row" id="line-items-summary">
-                        <div class="summary-item">
-                            <span class="summary-label">Subtotal:</span>
-                            <span class="summary-value" id="summary-subtotal">0,00 kr</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="summary-label">VAT:</span>
-                            <span class="summary-value" id="summary-vat">0,00 kr</span>
-                        </div>
-                        <div class="summary-item total">
-                            <span class="summary-label">Total:</span>
-                            <span class="summary-value" id="summary-total">0,00 kr</span>
+                    <div id="line-items-summary" class="line-items-summary-row" style="display: none;">
+                        <div class="summary-card">
+                            <div class="summary-item">
+                                <span class="summary-label">Subtotal excl. VAT:</span>
+                                <span class="summary-value" id="subtotal-amount">0.00 NOK</span>
+                            </div>
+                            <div class="summary-item">
+                                <span class="summary-label">VAT:</span>
+                                <span class="summary-value" id="vat-amount">0.00 NOK</span>
+                            </div>
+                            <div class="summary-item total">
+                                <span class="summary-label">Total incl. VAT:</span>
+                                <span class="summary-value" id="total-amount">0.00 NOK</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            
-            <!-- Description Section -->
-            <div class="document-section" id="description-section" style="display: none;">
-                <h2>Description</h2>
-                <div class="section-content" id="quote-description">
-                    <!-- Description content will be loaded here -->
+
+            <!-- Terms -->
+            <div class="document-section" id="quote-terms-section">
+                <h2>Terms & Conditions</h2>
+                <div class="section-content" id="quote-terms-conditions">
+                    <!-- Content loaded from database -->
                 </div>
             </div>
-            
-            <!-- Terms Section -->
-            <div class="document-section" id="terms-section" style="display: none;">
-                <h2>Terms & Conditions</h2>
-                <div class="section-content" id="quote-terms">
-                    <!-- Terms content will be loaded here -->
+
+            <!-- Attachments -->
+            <div class="document-section" id="quote-attachments-section" style="display: none;">
+                <h2>Attachments</h2>
+                <div class="section-content">
+                    <div id="quote-attachments-list" class="attachments-quote-list">
+                        <!-- Attachments will be populated by JS -->
+                    </div>
                 </div>
             </div>
             

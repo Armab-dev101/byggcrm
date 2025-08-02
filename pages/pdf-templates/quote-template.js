@@ -123,8 +123,8 @@ class QuotePDFTemplate {
                     vatRate: 25
                 }
             ],
-            description: 'Komplett baderomsrenovering inkludert riving, flislegging, sanitærutstyr og elektriker arbeid.',
-            terms: 'Betalingsvilkår: 30% forskudd, 40% ved oppstart, 30% ved ferdigstillelse. Leveringstid: 2-3 uker. 5 års arbeidsgaranti.'
+            project_description: 'Komplett baderomsrenovering inkludert riving, flislegging, sanitærutstyr og elektriker arbeid.',
+            terms_conditions: 'Betalingsvilkår: 30% forskudd, 40% ved oppstart, 30% ved ferdigstillelse. Leveringstid: 2-3 uker. 5 års arbeidsgaranti.'
         };
         
         this.client = {
@@ -186,30 +186,31 @@ class QuotePDFTemplate {
         // Job title
         const jobTitleEl = document.getElementById('quote-job-title');
         if (jobTitleEl) {
-            jobTitleEl.textContent = this.quote.title || 'Quote';
+            jobTitleEl.textContent = this.quote.title || 'Job Title';
         }
         
-        // Client info
+        // Client info - using quote-view structure
         const clientNameEl = document.getElementById('quote-client-name');
-        const clientContactEl = document.getElementById('quote-client-contact');
+        const clientAddressEl = document.getElementById('quote-client-address');
         
         if (clientNameEl && this.client) {
             clientNameEl.textContent = `To: ${this.client.name}`;
         }
         
-        if (clientContactEl && this.client) {
-            const contactInfo = [];
-            if (this.client.email) contactInfo.push(this.client.email);
-            if (this.client.phone) contactInfo.push(this.client.phone);
-            if (this.client.address) contactInfo.push(this.client.address);
+        if (clientAddressEl && this.client) {
+            const addressParts = [];
+            if (this.client.email) addressParts.push(this.client.email);
+            if (this.client.phone) addressParts.push(this.client.phone);
+            if (this.client.address) addressParts.push(this.client.address);
             
-            clientContactEl.textContent = contactInfo.join(' • ');
+            clientAddressEl.textContent = addressParts.join(' • ');
         }
         
-        // Company info
-        const companyNameEl = document.getElementById('company-name');
-        const companyAddressEl = document.getElementById('company-address');
-        const companyContactEl = document.getElementById('company-contact');
+        // Company info - using quote-view structure
+        const companyNameEl = document.getElementById('quote-company-name');
+        const companyAddressEl = document.getElementById('quote-company-address');
+        const userPhoneEl = document.getElementById('quote-user-phone');
+        const companyEmailEl = document.getElementById('quote-company-email');
         
         if (companyNameEl && this.company) {
             companyNameEl.textContent = this.company.name || 'Company Name';
@@ -226,18 +227,19 @@ class QuotePDFTemplate {
             companyAddressEl.textContent = addressParts.join(', ');
         }
         
-        if (companyContactEl && this.company) {
-            const contactInfo = [];
-            if (this.company.email) contactInfo.push(this.company.email);
-            if (this.company.phone) contactInfo.push(this.company.phone);
-            
-            companyContactEl.textContent = contactInfo.join(' • ');
+        if (userPhoneEl && this.company) {
+            userPhoneEl.textContent = this.company.phone || '';
+        }
+        
+        if (companyEmailEl && this.company) {
+            companyEmailEl.textContent = this.company.email || '';
         }
         
         // Company logo
-        const logoContainer = document.getElementById('company-logo-container');
-        if (logoContainer && this.company && this.company.logo) {
-            logoContainer.innerHTML = `<img src="/api/files/companies/${this.company.id}/${this.company.logo}" alt="${this.company.name} Logo">`;
+        const logoEl = document.getElementById('quote-company-logo');
+        if (logoEl && this.company && this.company.logo) {
+            logoEl.src = `/api/files/companies/${this.company.id}/${this.company.logo}`;
+            logoEl.style.display = 'block';
         }
     }
     
@@ -248,28 +250,22 @@ class QuotePDFTemplate {
             quoteNumberEl.textContent = this.quote.quote_number || this.quoteId;
         }
         
-        // Created date
-        const createdEl = document.getElementById('quote-created');
-        if (createdEl) {
+        // Issue date
+        const issueDateEl = document.getElementById('quote-issue-date');
+        if (issueDateEl) {
             const created = new Date(this.quote.created);
-            createdEl.textContent = created.toLocaleDateString('nb-NO');
+            issueDateEl.textContent = created.toLocaleDateString('nb-NO');
         }
         
-        // Expires date
-        const expiresEl = document.getElementById('quote-expires');
-        if (expiresEl) {
+        // Expiry date  
+        const expiryDateEl = document.getElementById('quote-expiry-date');
+        if (expiryDateEl) {
             if (this.quote.expires_at) {
                 const expires = new Date(this.quote.expires_at);
-                expiresEl.textContent = expires.toLocaleDateString('nb-NO');
+                expiryDateEl.textContent = expires.toLocaleDateString('nb-NO');
             } else {
-                expiresEl.textContent = 'No expiry';
+                expiryDateEl.textContent = 'No expiry';
             }
-        }
-        
-        // Status
-        const statusEl = document.getElementById('quote-status');
-        if (statusEl) {
-            statusEl.textContent = this.quote.status || 'Draft';
         }
     }
     
@@ -356,36 +352,52 @@ class QuotePDFTemplate {
     }
     
     updateSummary() {
-        const subtotalEl = document.getElementById('summary-subtotal');
-        const vatEl = document.getElementById('summary-vat');
-        const totalEl = document.getElementById('summary-total');
+        // Show summary and use quote-view ID structure
+        const summaryContainer = document.getElementById('line-items-summary');
+        const subtotalEl = document.getElementById('subtotal-amount');
+        const vatEl = document.getElementById('vat-amount');
+        const totalEl = document.getElementById('total-amount');
         
         // Use quote-level totals
         const subtotal = parseFloat(this.quote.total_ex_vat) || 0;
         const vat = parseFloat(this.quote.total_vat) || 0;
         const total = parseFloat(this.quote.total_inc_vat) || 0;
         
+        if (summaryContainer) summaryContainer.style.display = 'block';
         if (subtotalEl) subtotalEl.textContent = this.formatCurrency(subtotal);
         if (vatEl) vatEl.textContent = this.formatCurrency(vat);
         if (totalEl) totalEl.textContent = this.formatCurrency(total);
     }
     
     populateDescriptionAndTerms() {
-        const descriptionSection = document.getElementById('description-section');
-        const descriptionContent = document.getElementById('quote-description');
-        const termsSection = document.getElementById('terms-section');
-        const termsContent = document.getElementById('quote-terms');
+        // Use quote-view structure
+        const projectSection = document.getElementById('quote-project-section');
+        const projectContent = document.getElementById('quote-project-description');
+        const termsSection = document.getElementById('quote-terms-section');
+        const termsContent = document.getElementById('quote-terms-conditions');
         
-        // Description
-        if (this.quote.description && this.quote.description.trim()) {
-            if (descriptionSection) descriptionSection.style.display = 'block';
-            if (descriptionContent) {
-                descriptionContent.innerHTML = this.formatTextContent(this.quote.description);
+        // Project Description
+        if (this.quote.project_description && this.quote.project_description.trim()) {
+            if (projectSection) projectSection.style.display = 'block';
+            if (projectContent) {
+                projectContent.innerHTML = this.formatTextContent(this.quote.project_description);
+            }
+        } else if (this.quote.description && this.quote.description.trim()) {
+            // Fallback to description field
+            if (projectSection) projectSection.style.display = 'block';
+            if (projectContent) {
+                projectContent.innerHTML = this.formatTextContent(this.quote.description);
             }
         }
         
-        // Terms
-        if (this.quote.terms && this.quote.terms.trim()) {
+        // Terms & Conditions
+        if (this.quote.terms_conditions && this.quote.terms_conditions.trim()) {
+            if (termsSection) termsSection.style.display = 'block';
+            if (termsContent) {
+                termsContent.innerHTML = this.formatTextContent(this.quote.terms_conditions);
+            }
+        } else if (this.quote.terms && this.quote.terms.trim()) {
+            // Fallback to terms field
             if (termsSection) termsSection.style.display = 'block';
             if (termsContent) {
                 termsContent.innerHTML = this.formatTextContent(this.quote.terms);

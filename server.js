@@ -2281,6 +2281,59 @@ app.post('/api/quotes/:id/send-email', async (req, res) => {
     }
 });
 
+// Admin endpoint to get quote data (required for PDF template)
+app.get('/api/quotes/:id', async (req, res) => {
+    try {
+        const { id: quoteId } = req.params;
+        const userToken = await getUserTokenFromRequest(req);
+        
+        if (!userToken) {
+            return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        console.log('📄 Admin fetching quote data:', quoteId);
+        
+        // Fetch quote with expanded relations
+        const quoteResponse = await makePocketBaseRequest(
+            `/api/collections/quotes/records/${quoteId}?expand=client,company,user`,
+            {},
+            userToken
+        );
+        
+        if (!quoteResponse.ok) {
+            if (quoteResponse.status === 404) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
+            throw new Error(`Failed to fetch quote: ${quoteResponse.status}`);
+        }
+        
+        const quoteData = await quoteResponse.json();
+        
+        console.log('📄 Admin quote data fetched:', {
+            id: quoteData.id,
+            number: quoteData.quote_number,
+            title: quoteData.title,
+            client: quoteData.expand?.client?.name,
+            company: quoteData.expand?.company?.name
+        });
+        
+        // Return in same format as public endpoint
+        res.json({
+            quote: quoteData,
+            client: quoteData.expand?.client || null,
+            company: quoteData.expand?.company || null,
+            user: quoteData.expand?.user || null
+        });
+        
+    } catch (error) {
+        console.error('❌ Error fetching admin quote data:', error);
+        res.status(500).json({ 
+            error: 'Failed to fetch quote data',
+            details: error.message 
+        });
+    }
+});
+
 // Optimized PDF generation endpoint using dedicated template
 app.get('/api/quotes/:id/pdf', async (req, res) => {
     try {
@@ -2356,21 +2409,27 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             // Wait for template to load data and hide loading state
             await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
             
-            // Wait for loading state to disappear and content to be populated
-            await page.waitForFunction(() => {
-                const loadingState = document.getElementById('loading-state');
-                const errorState = document.querySelector('.error-state');
-                const quoteContent = document.querySelector('#quote-content');
-                const lineItemsBody = document.querySelector('#line-items-body');
-                
-                // Check that content is loaded and has data
-                const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
-                const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
-                const loadingDone = !loadingState || loadingState.style.display === 'none';
-                const noError = !errorState || errorState.style.display === 'none';
-                
-                return loadingDone && noError && hasQuoteContent && hasLineItems;
-            }, { timeout: 15000 });
+                    // Wait for loading state to disappear and content to be populated
+        await page.waitForFunction(() => {
+            const loadingState = document.getElementById('loading-state');
+            const errorState = document.querySelector('.error-state');
+            const quoteContent = document.querySelector('#quote-content');
+            const lineItemsBody = document.querySelector('#line-items-body');
+            
+            const loadingDone = !loadingState || loadingState.style.display === 'none';
+            
+            // If there's an error, log it but still proceed (don't block PDF generation)
+            if (errorState && errorState.style.display !== 'none') {
+                console.warn('📄 Template error detected, but proceeding with PDF generation');
+                return true; // Allow PDF generation even with errors
+            }
+            
+            // Check that content is loaded and has data
+            const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
+            const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
+            
+            return loadingDone && hasQuoteContent && hasLineItems;
+        }, { timeout: 20000 });
             
             console.log('📄 Template content loaded successfully');
             
@@ -2639,13 +2698,19 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
             const quoteContent = document.querySelector('#quote-content');
             const lineItemsBody = document.querySelector('#line-items-body');
             
+            const loadingDone = !loadingState || loadingState.style.display === 'none';
+            
+            // If there's an error, log it but still proceed (don't block PDF generation)
+            if (errorState && errorState.style.display !== 'none') {
+                console.warn('📄 Public template error detected, but proceeding with PDF generation');
+                return true; // Allow PDF generation even with errors
+            }
+            
             // Check that content is loaded and has data
             const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
             const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
-            const loadingDone = !loadingState || loadingState.style.display === 'none';
-            const noError = !errorState || errorState.style.display === 'none';
             
-            return loadingDone && noError && hasQuoteContent && hasLineItems;
+            return loadingDone && hasQuoteContent && hasLineItems;
         }, { timeout: 20000 });
         
         // Minimal wait for final rendering

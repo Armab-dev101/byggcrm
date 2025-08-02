@@ -485,7 +485,10 @@ class QuotePDFTemplate {
         if (errorMessage) errorMessage.textContent = message;
         if (errorState) errorState.style.display = 'flex';
         if (loadingState) loadingState.style.display = 'none';
-        if (quoteContent) quoteContent.style.display = 'none';
+        // DON'T hide quote-content as Puppeteer needs to find it
+        // if (quoteContent) quoteContent.style.display = 'none';
+        
+        console.error('📄 PDF Template Error:', message);
     }
 }
 

@@ -1,6 +1,7 @@
 /**
- * Quote PDF Template Script
+ * Quote PDF Template Script  
  * Loads and displays quote data for PDF generation
+ * Updated: Force server refresh
  */
 
 class QuotePDFTemplate {

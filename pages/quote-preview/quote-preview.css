@@ -126,13 +126,13 @@
     padding: 0 !important;
 }
 
-/* Apply styling directly to line items content */
+/* Remove all container styling - let table take full width */
 #preview-line-items-section .section-content {
-    background: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    border-radius: 12px !important;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
-    padding: 32px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
     margin: 0 !important;
 }
 

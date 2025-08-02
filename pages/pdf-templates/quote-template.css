@@ -123,42 +123,46 @@
 /* ========================================
    LINE ITEMS SUMMARY - HORIZONTAL LAYOUT 
    ======================================== */
-/* Copy exact styling from quote-preview.css */
+/* Copy exact styling from quote-preview.css - OVERRIDE shared/css/quote-document.css */
 .pdf-template-body .line-items-summary-row,
-.line-items-summary-row {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 16px;
-    margin-bottom: 8px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    gap: 0;
-    align-items: flex-start;
+.pdf-container .line-items-summary-row,
+#quote-content .line-items-summary-row {
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin-top: 16px !important;
+    margin-bottom: 8px !important;
+    background: transparent !important;
+    border: none !important;
+    border-top: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    align-items: flex-start !important;
 }
 
 .pdf-template-body .summary-card,
+.pdf-container .summary-card,
 .summary-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 12px 16px;
-    display: flex;
-    gap: 20px;
-    align-items: center;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+    padding: 12px 16px !important;
+    display: flex !important;
+    gap: 20px !important;
+    align-items: center !important;
 }
 
 .pdf-template-body .summary-item,
+.pdf-container .summary-item,
 .summary-card .summary-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 12px;
-    border: none;
-    min-width: 90px;
-    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;  /* Override quote-document.css align-items: flex-end */
+    gap: 4px !important;
+    padding: 8px 12px !important;
+    border: none !important;
+    min-width: 90px !important;
+    position: relative !important;
 }
 
 .pdf-template-body .summary-item:not(:last-child)::after,

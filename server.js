@@ -10,6 +10,7 @@ const cookieParser = require('cookie-parser');
 const fetch = require('node-fetch');
 const path = require('path');
 const multer = require('multer');
+const puppeteer = require('puppeteer');
 require('dotenv').config();
 
 const app = express();

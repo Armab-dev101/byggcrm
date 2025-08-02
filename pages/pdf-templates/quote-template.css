@@ -93,24 +93,22 @@
 }
 
 /* ========================================
-   LINE ITEMS TABLE - REMOVE BOX STYLING
+   LINE ITEMS TABLE - REMOVE OUTER BOX ONLY
    ======================================== */
-/* Remove the box around line items table to match other sections width */
-.pdf-template-body .line-items-table-container,
-.line-items-table-container {
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    overflow: visible;
-    padding: 0;
-    margin: 0;
-    box-shadow: none;
-}
-
-/* Make line items section match other sections */
+/* Keep the table box, but remove the outer section box */
 .pdf-template-body .document-section.line-items-section,
 .document-section.line-items-section {
     padding: 32px; /* Same as other sections */
+    background: transparent; /* Remove section background */
+    border: none; /* Remove section border */
+    box-shadow: none; /* Remove section shadow */
+}
+
+/* Ensure line items table keeps its own styling */
+.pdf-template-body .line-items-table-container,
+.line-items-table-container {
+    /* Table keeps its original styling - border, background, etc. */
+    margin: 0; /* Just remove margin if any */
 }
 
 /* ========================================

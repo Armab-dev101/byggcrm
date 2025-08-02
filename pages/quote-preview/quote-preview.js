@@ -1026,7 +1026,7 @@ class QuotePreviewPage {
             [printBtnTop, printBtnBottom].forEach(btn => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-file-pdf"></i> Download PDF';
+                    btn.innerHTML = '<i class="fas fa-print"></i> Print Quote';
                 }
             });
         }

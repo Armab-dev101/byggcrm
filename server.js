@@ -90,11 +90,11 @@ async function getAdminToken() {
         console.log('🔐 Attempting to get admin token...');
         
         // Try with a known admin user email and password from environment
-        const adminEmail = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
-        const adminPassword = process.env.ADMIN_PASSWORD;
+        const adminEmail = ADMIN_EMAIL;
+        const adminPassword = ADMIN_PASSWORD;
         
         if (!adminPassword) {
-            console.warn('⚠️  No ADMIN_PASSWORD set in environment');
+            console.warn('⚠️  No ADMIN_PASSWORD available');
             return null;
         }
         
@@ -193,6 +193,11 @@ async function makePocketBaseRequest(endpoint, options = {}, userToken = null) {
     // If no token in development, return mock response or error
     if (!token && process.env.NODE_ENV === 'development') {
         throw new Error('PocketBase not available in development mode');
+    }
+    
+    // If no token available, throw error
+    if (!token) {
+        throw new Error('No authentication token available');
     }
     
     const response = await fetch(`${PB_URL}${endpoint}`, {

@@ -95,11 +95,12 @@
 /* ========================================
    LINE ITEMS SUMMARY - HORIZONTAL LAYOUT
    ======================================== */
-/* Match quote-view.css exactly */
+/* Line Items Summary - Horizontal Right-Aligned - Override shared styles */
+/* Copy exact structure from quote-view.css */
 .pdf-template-body .line-items-summary-row,
 .line-items-summary-row {
-    display: flex !important;
-    justify-content: flex-end !important;
+    display: flex;
+    justify-content: flex-end;
     margin-top: 16px;
     margin-bottom: 8px;
     background: transparent;
@@ -108,8 +109,6 @@
     padding: 0;
     gap: 0;
     align-items: flex-start;
-    width: 100% !important;
-    text-align: right !important;
 }
 
 .pdf-template-body .summary-card,
@@ -118,13 +117,12 @@
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     padding: 12px 16px;
-    display: flex !important;
+    display: flex;
     gap: 20px;
     align-items: center;
-    margin-left: auto !important;
-    float: right !important;
 }
 
+.pdf-template-body .summary-item,
 .summary-card .summary-item {
     display: flex;
     flex-direction: column;
@@ -136,6 +134,7 @@
     position: relative;
 }
 
+.pdf-template-body .summary-item:not(:last-child)::after,
 .summary-card .summary-item:not(:last-child)::after {
     content: '';
     position: absolute;
@@ -147,6 +146,7 @@
     background: #e5e7eb;
 }
 
+.pdf-template-body .summary-label,
 .summary-card .summary-label {
     font-size: 0.8rem;
     color: #6b7280;
@@ -155,31 +155,35 @@
     white-space: nowrap;
 }
 
+.pdf-template-body .summary-value,
 .summary-card .summary-value {
     font-weight: 600;
-    color: #1a1a1a; /* Use text-primary equivalent for light theme */
+    color: #1a1a1a;
     font-size: 0.9rem;
     font-family: 'Poppins', monospace;
     text-align: center;
 }
 
 /* Total section styling - match quote-view exactly */
+.pdf-template-body .summary-item.total,
 .summary-card .summary-item.total {
-    background: rgba(59, 130, 246, 0.1); /* Blue background like quote-view */
+    background: rgba(59, 130, 246, 0.1);
     border-radius: 6px;
     margin: -4px 0;
     border-left: none;
     padding-left: 8px;
 }
 
+.pdf-template-body .summary-item.total .summary-label,
 .summary-card .summary-item.total .summary-label {
-    color: #3B82F6; /* Blue color - matches --status-quote-sent-bg */
+    color: #3B82F6;
     font-weight: 600;
     font-size: 0.85rem;
 }
 
+.pdf-template-body .summary-item.total .summary-value,
 .summary-card .summary-item.total .summary-value {
-    color: #3B82F6; /* Blue color - matches --status-quote-sent-bg */
+    color: #3B82F6;
     font-weight: 700;
     font-size: 1rem;
 }

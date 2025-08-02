@@ -2454,10 +2454,10 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 await new Promise(resolve => setTimeout(resolve, 3000));
             }
             
-            // Hide elements not needed in PDF (minimal CSS approach)
+            // Minimal PDF-specific CSS (preserve original styling as much as possible)  
             await page.addStyleTag({
                 content: `
-                    /* Hide non-essential elements for PDF */
+                    /* Hide non-essential elements for PDF only */
                     .gdpr-consent-overlay,
                     .customer-actions,
                     #signature-section,
@@ -2470,54 +2470,62 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     
                     /* Ensure colors and backgrounds print correctly */
                     * {
-                        -webkit-print-color-adjust: exact;
-                        color-adjust: exact;
-                        transition: none !important;
-                        animation: none !important;
+                        -webkit-print-color-adjust: exact !important;
+                        color-adjust: exact !important;
+                        print-color-adjust: exact !important;
                     }
                     
-                    /* Allow content to break across pages properly */
+                    /* Disable animations and transitions for PDF */
+                    *,
+                    *:before,
+                    *:after {
+                        animation-duration: 0s !important;
+                        animation-delay: 0s !important;
+                        transition-duration: 0s !important;
+                        transition-delay: 0s !important;
+                    }
+                    
+                    /* PDF page breaking rules */
                     .quote-document {
-                        page-break-inside: auto !important;
-                        break-inside: auto !important;
+                        page-break-inside: auto;
+                        break-inside: auto;
                     }
                     
-                    /* Allow sections to break if needed */
                     .document-section {
                         page-break-inside: auto;
                         break-inside: auto;
                     }
                     
-                    /* Prevent orphaning of headers */
-                    .document-section h2 {
+                    /* Keep headers with content */
+                    h1, h2, h3, h4, h5, h6 {
+                        page-break-after: avoid;
+                        break-after: avoid;
+                        page-break-inside: avoid;
+                        break-inside: avoid;
+                    }
+                    
+                    /* Keep table headers with content */
+                    .line-items-table-header {
                         page-break-after: avoid;
                         break-after: avoid;
                     }
                     
-                    /* Keep line items table together when possible, but allow breaking if too long */
-                    .line-items-table-container {
-                        page-break-inside: auto;
-                    }
-                    
-                    .line-items-table-header {
-                        page-break-after: avoid;
-                    }
-                    
-                    /* Keep summary together */
+                    /* Avoid breaking in the middle of summary */
                     .line-items-summary-row {
                         page-break-inside: avoid;
+                        break-inside: avoid;
                     }
                     
-                    /* Print media specific rules */
-                    @media print {
-                        .quote-view-content {
-                            padding: 0 !important;
-                        }
-                        
-                        .quote-document {
-                            box-shadow: none !important;
-                            border: none !important;
-                        }
+                    /* Ensure proper margins for PDF */
+                    @page {
+                        margin: 0.5in;
+                        size: A4;
+                    }
+                    
+                    /* Remove problematic CSS for PDF generation */
+                    body {
+                        -webkit-font-smoothing: antialiased;
+                        -moz-osx-font-smoothing: grayscale;
                     }
                 `
             });

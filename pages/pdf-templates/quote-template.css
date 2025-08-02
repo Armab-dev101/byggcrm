@@ -95,6 +95,7 @@
 /* ========================================
    LINE ITEMS SUMMARY - HORIZONTAL LAYOUT
    ======================================== */
+/* Match quote-view.css exactly */
 .line-items-summary-row {
     display: flex;
     justify-content: flex-end;
@@ -145,19 +146,36 @@
     color: #6b7280;
     font-weight: 500;
     text-align: center;
+    white-space: nowrap;
 }
 
 .summary-card .summary-value {
-    font-size: 0.9rem;
     font-weight: 600;
-    color: #111827;
+    color: #1a1a1a; /* Use text-primary equivalent for light theme */
+    font-size: 0.9rem;
+    font-family: 'Poppins', monospace;
     text-align: center;
 }
 
-.summary-card .summary-item.total .summary-label,
+/* Total section styling - match quote-view exactly */
+.summary-card .summary-item.total {
+    background: rgba(59, 130, 246, 0.1); /* Blue background like quote-view */
+    border-radius: 6px;
+    margin: -4px 0;
+    border-left: none;
+    padding-left: 8px;
+}
+
+.summary-card .summary-item.total .summary-label {
+    color: #3B82F6; /* Blue color - matches --status-quote-sent-bg */
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
 .summary-card .summary-item.total .summary-value {
-    color: #741C47;
+    color: #3B82F6; /* Blue color - matches --status-quote-sent-bg */
     font-weight: 700;
+    font-size: 1rem;
 }
 
 /* ========================================
@@ -202,4 +220,5 @@
 h1, h2, h3, h4, h5, h6 {
     page-break-after: avoid;
     page-break-inside: avoid;
+}
 }

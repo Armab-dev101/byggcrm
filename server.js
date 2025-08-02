@@ -2443,12 +2443,26 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 return true; // Allow PDF generation even with errors
             }
             
-            // Check that content is loaded and has data
+            // Check that content is loaded and visible
             const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
-            const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
             
-            return loadingDone && hasQuoteContent && hasLineItems;
-        }, { timeout: 20000 });
+            // Check if we have line items (if any exist) - don't require them
+            const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
+            
+            // Log current state for debugging
+            if (typeof window.puppeteerDebugLog === 'undefined') {
+                window.puppeteerDebugLog = true;
+                console.log('📄 Puppeteer debug - Current state:', {
+                    loadingDone,
+                    hasQuoteContent,
+                    hasLineItems,
+                    lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
+                    quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
+                });
+            }
+            
+            return loadingDone && hasQuoteContent;
+        }, { timeout: 25000 });
             
             console.log('📄 Template content loaded successfully');
             
@@ -2725,12 +2739,26 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
                 return true; // Allow PDF generation even with errors
             }
             
-            // Check that content is loaded and has data
+            // Check that content is loaded and visible
             const hasQuoteContent = quoteContent && quoteContent.style.display !== 'none';
-            const hasLineItems = lineItemsBody && lineItemsBody.children.length > 0;
             
-            return loadingDone && hasQuoteContent && hasLineItems;
-        }, { timeout: 20000 });
+            // Check if we have line items (if any exist) - don't require them
+            const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
+            
+            // Log current state for debugging
+            if (typeof window.puppeteerPublicDebugLog === 'undefined') {
+                window.puppeteerPublicDebugLog = true;
+                console.log('📄 Public Puppeteer debug - Current state:', {
+                    loadingDone,
+                    hasQuoteContent,
+                    hasLineItems,
+                    lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
+                    quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
+                });
+            }
+            
+            return loadingDone && hasQuoteContent;
+        }, { timeout: 25000 });
         
         // Minimal wait for final rendering
         await new Promise(resolve => setTimeout(resolve, 500));

@@ -93,6 +93,74 @@
 }
 
 /* ========================================
+   LINE ITEMS SUMMARY - HORIZONTAL LAYOUT
+   ======================================== */
+.line-items-summary-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 0;
+    align-items: flex-start;
+}
+
+.summary-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.summary-card .summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    border: none;
+    min-width: 90px;
+    position: relative;
+}
+
+.summary-card .summary-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 30px;
+    background: #e5e7eb;
+}
+
+.summary-card .summary-label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    font-weight: 500;
+    text-align: center;
+}
+
+.summary-card .summary-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #111827;
+    text-align: center;
+}
+
+.summary-card .summary-item.total .summary-label,
+.summary-card .summary-item.total .summary-value {
+    color: #741C47;
+    font-weight: 700;
+}
+
+/* ========================================
    PRINT SPECIFIC RULES
    ======================================== */
 @media print {

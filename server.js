@@ -2344,8 +2344,33 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 timeout: 30000
             });
             
-            // Wait for quote content to be fully loaded and visible
-            await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
+            // Wait for quote content to be loaded (PDF mode should skip GDPR overlay)
+            console.log('📄 Waiting for quote content to load...');
+            await page.waitForSelector('#quote-content', { timeout: 15000 });
+            
+            // Ensure GDPR overlay is hidden in PDF mode
+            await page.evaluate(() => {
+                const gdprOverlay = document.getElementById('gdpr-consent-overlay');
+                if (gdprOverlay) {
+                    gdprOverlay.style.display = 'none';
+                    console.log('📄 PDF: GDPR overlay forcibly hidden');
+                }
+                
+                const quoteContent = document.getElementById('quote-content');
+                if (quoteContent) {
+                    quoteContent.style.display = 'block';
+                    console.log('📄 PDF: Quote content forcibly shown');
+                }
+                
+                // Hide loading and error states
+                const loadingState = document.getElementById('loading-state');
+                const errorState = document.getElementById('error-state');
+                if (loadingState) loadingState.style.display = 'none';
+                if (errorState) errorState.style.display = 'none';
+            });
+            
+            // Wait for quote content to be actually visible
+            await page.waitForSelector('#quote-content', { visible: true, timeout: 10000 });
             
             // Additional wait for fonts and images to load
             await page.evaluate(() => {
@@ -2361,8 +2386,22 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 ]);
             });
             
-            // Small delay to ensure everything is rendered
-            await page.waitForTimeout(1000);
+            // Extended delay to ensure quote data is populated
+            await page.waitForTimeout(2000);
+            
+            // Verify quote content is actually populated
+            const hasContent = await page.evaluate(() => {
+                const jobTitle = document.getElementById('quote-job-title');
+                const clientName = document.getElementById('quote-client-name');
+                return jobTitle && jobTitle.textContent.trim() !== 'Job Title' &&
+                       clientName && clientName.textContent.trim() !== "To: Client's name";
+            });
+            
+            if (!hasContent) {
+                console.warn('⚠️ Quote content appears to be empty or not loaded properly');
+                // Give it more time
+                await page.waitForTimeout(3000);
+            }
             
             // Hide elements not needed in PDF and optimize layout
             await page.addStyleTag({

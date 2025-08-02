@@ -2543,6 +2543,141 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
     }
 });
 
+// Public PDF generation endpoint (no auth required) - for customer quote view
+app.get('/api/public/quotes/:id/pdf', async (req, res) => {
+    let browser;
+    try {
+        const { id: quoteId } = req.params;
+        
+        console.log('📄 Public PDF generation for quote:', quoteId);
+        
+        // Check if we have puppeteer
+        const puppeteer = require('puppeteer');
+        
+        // Verify quote exists and is not withdrawn using admin token
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        const response = await makePocketBaseRequest(`/api/collections/quotes/records/${quoteId}`, {}, adminToken);
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                return res.status(404).json({ error: 'Quote not found' });
+            }
+            throw new Error(`Failed to fetch quote: ${response.status}`);
+        }
+        
+        const quote = await response.json();
+        
+        // Check if quote is withdrawn
+        if (quote.status === 'withdrawn') {
+            return res.status(403).json({ error: 'Quote is withdrawn and cannot be downloaded' });
+        }
+        
+        console.log('📄 Public quote found for PDF generation:', {
+            id: quote.id,
+            number: quote.quote_number,
+            title: quote.title,
+            status: quote.status
+        });
+        
+        // Generate base URL
+        const protocol = req.get('X-Forwarded-Proto') || req.protocol;
+        const host = req.get('X-Forwarded-Host') || req.get('host');
+        const baseUrl = `${protocol}://${host}`;
+        
+        // Build PDF template URL
+        const templateUrl = `${baseUrl}/pdf-template/quote/${quoteId}/`;
+        
+        console.log('📄 Loading public PDF template URL:', templateUrl);
+        
+        // Launch puppeteer with optimized settings for template rendering
+        const browser = await puppeteer.launch({
+            headless: true,
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--disable-gpu'
+            ],
+            executablePath: process.env.PUPPETEER_EXECUTABLE_PATH
+        });
+        
+        const page = await browser.newPage();
+        
+        // Set viewport for consistent rendering
+        await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
+        
+        // Load the template page
+        await page.goto(templateUrl, { 
+            waitUntil: 'networkidle2', 
+            timeout: 20000 
+        });
+        
+        // Wait for content to be loaded and rendered
+        await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
+        
+        // Wait for template to finish loading
+        await page.waitForFunction(() => {
+            const loadingState = document.querySelector('.loading-state');
+            const errorState = document.querySelector('.error-state');
+            const quoteContent = document.querySelector('#quote-content');
+            
+            return (!loadingState || loadingState.style.display === 'none') &&
+                   (!errorState || errorState.style.display === 'none') &&
+                   quoteContent && quoteContent.style.display !== 'none';
+        }, { timeout: 15000 });
+        
+        // Additional wait for any dynamic content
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Generate PDF
+        const pdf = await page.pdf({
+            format: 'A4',
+            printBackground: true,
+            preferCSSPageSize: false,
+            margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' },
+            scale: 1.0,
+            timeout: 60000
+        });
+        
+        await browser.close();
+        
+        // Set response headers for PDF download
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+        res.setHeader('Content-Length', pdf.length);
+        res.setHeader('Cache-Control', 'no-cache');
+        
+        // Send PDF as binary data
+        res.end(pdf, 'binary');
+        
+        console.log('✅ Public PDF generated and sent successfully');
+        
+    } catch (error) {
+        console.error('❌ Error generating public PDF:', error);
+        
+        // Clean up browser if it exists
+        try {
+            if (browser) {
+                await browser.close();
+            }
+        } catch (cleanupError) {
+            console.error('Error cleaning up browser:', cleanupError);
+        }
+        
+        res.status(500).json({ 
+            error: 'Failed to generate PDF',
+            details: error.message 
+        });
+    }
+});
+
 // Public signature creation endpoint (no auth required)
 app.post('/api/public/signatures', async (req, res) => {
     try {

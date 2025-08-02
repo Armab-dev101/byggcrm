@@ -344,6 +344,16 @@ class QuoteViewPage {
             });
         }
         
+        // PDF download buttons
+        const pdfButtons = document.querySelectorAll('[data-pdf-download]');
+        pdfButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                this.downloadPdf();
+            });
+        });
+        
+        console.log(`📄 Attached PDF download listeners to ${pdfButtons.length} buttons`);
+        
         // Resize canvas on window resize with debouncing
         let resizeTimeout;
         window.addEventListener('resize', () => {
@@ -1433,6 +1443,88 @@ class QuoteViewPage {
             } catch (error) {
                 console.warn('🔧 Failed to log tracking event:', error);
             }
+        }
+    }
+
+    /**
+     * Download PDF of the quote using the template-based PDF generator
+     */
+    async downloadPdf() {
+        try {
+            console.log('📄 Starting PDF download for quote:', this.quoteId);
+            
+            // Get print buttons to show loading state
+            const printButtons = document.querySelectorAll('[data-pdf-download]');
+            
+            printButtons.forEach(btn => {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+                }
+            });
+            
+            // Make request to PDF endpoint
+            const response = await fetch(`/api/public/quotes/${this.quoteId}/pdf`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/pdf'
+                }
+            });
+            
+            if (!response.ok) {
+                // Try to get error message, but handle both JSON and text responses
+                let errorMessage = 'Failed to generate PDF';
+                try {
+                    const errorData = await response.json();
+                    errorMessage = errorData.error || errorMessage;
+                } catch {
+                    errorMessage = await response.text() || errorMessage;
+                }
+                throw new Error(errorMessage);
+            }
+            
+            // Verify response is actually a PDF
+            const contentType = response.headers.get('Content-Type');
+            if (!contentType || !contentType.includes('application/pdf')) {
+                throw new Error('Server did not return a valid PDF file');
+            }
+            
+            // Get PDF blob
+            const blob = await response.blob();
+            
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `quote-${this.quote?.quote_number || this.quoteId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            console.log('✅ PDF downloaded successfully');
+            
+        } catch (error) {
+            console.error('❌ Error downloading PDF:', error);
+            this.showError('Failed to download PDF: ' + error.message);
+        } finally {
+            // Reset button states
+            const printButtons = document.querySelectorAll('[data-pdf-download]');
+            
+            printButtons.forEach(btn => {
+                if (btn) {
+                    btn.disabled = false;
+                    // Restore original button content based on context
+                    const icon = '<i class="fas fa-print"></i>';
+                    if (btn.textContent.includes('Signed')) {
+                        btn.innerHTML = `${icon} Print Signed Quote`;
+                    } else {
+                        btn.innerHTML = `${icon} Print Quote`;
+                    }
+                }
+            });
         }
     }
 }

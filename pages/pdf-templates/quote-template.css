@@ -121,57 +121,50 @@
 }
 
 /* ========================================
-   LINE ITEMS SUMMARY - HORIZONTAL LAYOUT
+   LINE ITEMS SUMMARY - INDIVIDUAL BOXES LAYOUT
    ======================================== */
-/* Line Items Summary - Horizontal Right-Aligned - Override shared styles */
-/* Copy exact structure from quote-view.css */
+/* Individual boxes around each summary item like in the image */
 .pdf-template-body .line-items-summary-row,
 .line-items-summary-row {
     display: flex;
     justify-content: flex-end;
     margin-top: 16px;
     margin-bottom: 8px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    gap: 0;
+    gap: 12px;
     align-items: flex-start;
 }
 
+/* Remove the large summary-card container */
 .pdf-template-body .summary-card,
 .summary-card {
+    background: transparent;
+    border: none;
+    padding: 0;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+/* Each summary item gets its own individual box */
+.pdf-template-body .summary-item,
+.summary-card .summary-item {
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 8px;
     padding: 12px 16px;
     display: flex;
-    gap: 20px;
-    align-items: center;
-}
-
-.pdf-template-body .summary-item,
-.summary-card .summary-item {
-    display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 8px 12px;
-    border: none;
     min-width: 90px;
     position: relative;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
+/* Remove separators since each item has its own box */
 .pdf-template-body .summary-item:not(:last-child)::after,
 .summary-card .summary-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    right: -10px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 30px;
-    background: #e5e7eb;
+    display: none;
 }
 
 .pdf-template-body .summary-label,
@@ -192,26 +185,24 @@
     text-align: center;
 }
 
-/* Total section styling - match quote-view exactly */
+/* Total section styling - blue box like in image */
 .pdf-template-body .summary-item.total,
 .summary-card .summary-item.total {
-    background: rgba(59, 130, 246, 0.1);
-    border-radius: 6px;
-    margin: -4px 0;
-    border-left: none;
-    padding-left: 8px;
+    background: #3B82F6;
+    border-color: #3B82F6;
+    color: white;
 }
 
 .pdf-template-body .summary-item.total .summary-label,
 .summary-card .summary-item.total .summary-label {
-    color: #3B82F6;
+    color: white;
     font-weight: 600;
     font-size: 0.85rem;
 }
 
 .pdf-template-body .summary-item.total .summary-value,
 .summary-card .summary-item.total .summary-value {
-    color: #3B82F6;
+    color: white;
     font-weight: 700;
     font-size: 1rem;
 }

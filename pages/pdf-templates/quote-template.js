@@ -201,7 +201,7 @@ class QuotePDFTemplate {
             created: new Date().toISOString(),
             expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days from now
             total_ex_vat: 53571.25,
-            total_vat: 13775.00,
+            vat_amount: 13775.00,
             total_inc_vat: 67346.25,
             line_items: [
                 {
@@ -469,7 +469,7 @@ class QuotePDFTemplate {
         
         // Use quote-level totals
         const subtotal = parseFloat(this.quote.total_ex_vat) || 0;
-        const vat = parseFloat(this.quote.total_vat) || 0;
+        const vat = parseFloat(this.quote.vat_amount) || 0;
         const total = parseFloat(this.quote.total_inc_vat) || 0;
         
         if (summaryContainer) summaryContainer.style.display = 'block';

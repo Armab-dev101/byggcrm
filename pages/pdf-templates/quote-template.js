@@ -1,0 +1,373 @@
+/**
+ * Quote PDF Template Script
+ * Loads and displays quote data for PDF generation
+ */
+
+class QuotePDFTemplate {
+    constructor() {
+        console.log('🔧 QuotePDFTemplate initialized');
+        this.quoteId = null;
+        this.quote = null;
+        this.company = null;
+        this.client = null;
+        
+        this.init();
+    }
+    
+    init() {
+        // Get quote ID from URL
+        this.quoteId = this.getQuoteIdFromUrl();
+        
+        if (!this.quoteId) {
+            this.showError('No quote ID provided in URL');
+            return;
+        }
+        
+        console.log('📄 Loading quote for PDF template:', this.quoteId);
+        
+        // Load quote data
+        this.loadQuoteData();
+    }
+    
+    getQuoteIdFromUrl() {
+        const pathParts = window.location.pathname.split('/');
+        const quoteIndex = pathParts.indexOf('quote');
+        
+        if (quoteIndex !== -1 && pathParts[quoteIndex + 1]) {
+            return pathParts[quoteIndex + 1];
+        }
+        
+        // Try to get from query params
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('id') || urlParams.get('quote') || urlParams.get('quoteId');
+    }
+    
+    async loadQuoteData() {
+        try {
+            this.showLoading();
+            
+            // Fetch quote data
+            const response = await fetch(`/api/public/quotes/${this.quoteId}`);
+            
+            if (!response.ok) {
+                throw new Error(`Failed to fetch quote: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            this.quote = data.quote;
+            this.company = data.company;
+            this.client = data.client;
+            
+            console.log('📄 Quote data loaded:', {
+                quote: this.quote.quote_number,
+                client: this.client?.name,
+                company: this.company?.name
+            });
+            
+            // Populate template
+            this.populateTemplate();
+            this.hideLoading();
+            
+        } catch (error) {
+            console.error('❌ Error loading quote data:', error);
+            this.showError('Failed to load quote: ' + error.message);
+        }
+    }
+    
+    populateTemplate() {
+        // Update page title
+        document.title = `Quote ${this.quote.quote_number || this.quoteId} - PDF`;
+        
+        // Populate header
+        this.populateHeader();
+        
+        // Populate metadata
+        this.populateMetadata();
+        
+        // Populate line items
+        this.populateLineItems();
+        
+        // Populate description and terms
+        this.populateDescriptionAndTerms();
+        
+        console.log('✅ Template populated successfully');
+    }
+    
+    populateHeader() {
+        // Job title
+        const jobTitleEl = document.getElementById('quote-job-title');
+        if (jobTitleEl) {
+            jobTitleEl.textContent = this.quote.title || 'Quote';
+        }
+        
+        // Client info
+        const clientNameEl = document.getElementById('quote-client-name');
+        const clientContactEl = document.getElementById('quote-client-contact');
+        
+        if (clientNameEl && this.client) {
+            clientNameEl.textContent = `To: ${this.client.name}`;
+        }
+        
+        if (clientContactEl && this.client) {
+            const contactInfo = [];
+            if (this.client.email) contactInfo.push(this.client.email);
+            if (this.client.phone) contactInfo.push(this.client.phone);
+            if (this.client.address) contactInfo.push(this.client.address);
+            
+            clientContactEl.textContent = contactInfo.join(' • ');
+        }
+        
+        // Company info
+        const companyNameEl = document.getElementById('company-name');
+        const companyAddressEl = document.getElementById('company-address');
+        const companyContactEl = document.getElementById('company-contact');
+        
+        if (companyNameEl && this.company) {
+            companyNameEl.textContent = this.company.name || 'Company Name';
+        }
+        
+        if (companyAddressEl && this.company) {
+            const addressParts = [];
+            if (this.company.address) addressParts.push(this.company.address);
+            if (this.company.postal_code || this.company.city) {
+                const cityLine = [this.company.postal_code, this.company.city].filter(Boolean).join(' ');
+                if (cityLine) addressParts.push(cityLine);
+            }
+            
+            companyAddressEl.textContent = addressParts.join(', ');
+        }
+        
+        if (companyContactEl && this.company) {
+            const contactInfo = [];
+            if (this.company.email) contactInfo.push(this.company.email);
+            if (this.company.phone) contactInfo.push(this.company.phone);
+            
+            companyContactEl.textContent = contactInfo.join(' • ');
+        }
+        
+        // Company logo
+        const logoContainer = document.getElementById('company-logo-container');
+        if (logoContainer && this.company && this.company.logo) {
+            logoContainer.innerHTML = `<img src="/api/files/companies/${this.company.id}/${this.company.logo}" alt="${this.company.name} Logo">`;
+        }
+    }
+    
+    populateMetadata() {
+        // Quote number
+        const quoteNumberEl = document.getElementById('quote-number');
+        if (quoteNumberEl) {
+            quoteNumberEl.textContent = this.quote.quote_number || this.quoteId;
+        }
+        
+        // Created date
+        const createdEl = document.getElementById('quote-created');
+        if (createdEl) {
+            const created = new Date(this.quote.created);
+            createdEl.textContent = created.toLocaleDateString('nb-NO');
+        }
+        
+        // Expires date
+        const expiresEl = document.getElementById('quote-expires');
+        if (expiresEl) {
+            if (this.quote.expires_at) {
+                const expires = new Date(this.quote.expires_at);
+                expiresEl.textContent = expires.toLocaleDateString('nb-NO');
+            } else {
+                expiresEl.textContent = 'No expiry';
+            }
+        }
+        
+        // Status
+        const statusEl = document.getElementById('quote-status');
+        if (statusEl) {
+            statusEl.textContent = this.quote.status || 'Draft';
+        }
+    }
+    
+    populateLineItems() {
+        const lineItemsContainer = document.getElementById('line-items-body');
+        const summaryContainer = document.getElementById('line-items-summary');
+        
+        if (!lineItemsContainer) return;
+        
+        // Parse line items
+        let lineItems = [];
+        if (this.quote.line_items) {
+            try {
+                if (Array.isArray(this.quote.line_items)) {
+                    lineItems = this.quote.line_items;
+                } else if (typeof this.quote.line_items === 'string') {
+                    lineItems = JSON.parse(this.quote.line_items);
+                }
+            } catch (error) {
+                console.error('Error parsing line items:', error);
+                lineItems = [];
+            }
+        }
+        
+        // Clear container
+        lineItemsContainer.innerHTML = '';
+        
+        if (lineItems.length === 0) {
+            const emptyRow = document.createElement('div');
+            emptyRow.className = 'line-item-row line-items-grid';
+            emptyRow.innerHTML = `
+                <div class="line-items-col-name">
+                    <div class="line-name-display">No line items</div>
+                </div>
+                <div class="line-items-col-qty">-</div>
+                <div class="line-items-col-price">-</div>
+                <div class="line-items-col-vat">-</div>
+                <div class="line-items-col-discount">-</div>
+                <div class="line-items-col-total">-</div>
+            `;
+            lineItemsContainer.appendChild(emptyRow);
+            return;
+        }
+        
+        // Add line items
+        lineItems.forEach(item => {
+            const quantity = parseFloat(item.quantity) || 0;
+            const unitPrice = parseFloat(item.unitPrice) || 0;
+            const discount = parseFloat(item.discount) || 0;
+            const vatRate = parseFloat(item.vatRate) || 0;
+            
+            // Calculate totals
+            const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
+            const lineVat = lineSubtotal * (vatRate / 100);
+            const lineTotal = lineSubtotal + lineVat;
+            
+            // Create row
+            const row = document.createElement('div');
+            row.className = 'line-item-row line-items-grid';
+            
+            // Item name and description
+            let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
+            if (item.description && item.description.trim()) {
+                itemContent += `<div class="line-description-display">${item.description}</div>`;
+            }
+            
+            // Discount display
+            const discountDisplay = discount > 0 ? `${discount}%` : '';
+            
+            row.innerHTML = `
+                <div class="line-items-col-name">${itemContent}</div>
+                <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
+                <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
+                <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
+                <div class="line-items-col-discount">${discountDisplay}</div>
+                <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+            `;
+            
+            lineItemsContainer.appendChild(row);
+        });
+        
+        // Update summary
+        this.updateSummary();
+    }
+    
+    updateSummary() {
+        const subtotalEl = document.getElementById('summary-subtotal');
+        const vatEl = document.getElementById('summary-vat');
+        const totalEl = document.getElementById('summary-total');
+        
+        // Use quote-level totals
+        const subtotal = parseFloat(this.quote.total_ex_vat) || 0;
+        const vat = parseFloat(this.quote.total_vat) || 0;
+        const total = parseFloat(this.quote.total_inc_vat) || 0;
+        
+        if (subtotalEl) subtotalEl.textContent = this.formatCurrency(subtotal);
+        if (vatEl) vatEl.textContent = this.formatCurrency(vat);
+        if (totalEl) totalEl.textContent = this.formatCurrency(total);
+    }
+    
+    populateDescriptionAndTerms() {
+        const descriptionSection = document.getElementById('description-section');
+        const descriptionContent = document.getElementById('quote-description');
+        const termsSection = document.getElementById('terms-section');
+        const termsContent = document.getElementById('quote-terms');
+        
+        // Description
+        if (this.quote.description && this.quote.description.trim()) {
+            if (descriptionSection) descriptionSection.style.display = 'block';
+            if (descriptionContent) {
+                descriptionContent.innerHTML = this.formatTextContent(this.quote.description);
+            }
+        }
+        
+        // Terms
+        if (this.quote.terms && this.quote.terms.trim()) {
+            if (termsSection) termsSection.style.display = 'block';
+            if (termsContent) {
+                termsContent.innerHTML = this.formatTextContent(this.quote.terms);
+            }
+        }
+    }
+    
+    formatTextContent(text) {
+        if (!text) return '';
+        
+        // Convert line breaks to paragraphs
+        return text.split('\n\n')
+            .map(paragraph => `<p>${paragraph.replace(/\n/g, '<br>')}</p>`)
+            .join('');
+    }
+    
+    formatCurrency(amount) {
+        if (typeof amount !== 'number' || isNaN(amount)) {
+            return '0,00 kr';
+        }
+        
+        return new Intl.NumberFormat('nb-NO', {
+            style: 'currency',
+            currency: 'NOK',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(amount);
+    }
+    
+    showLoading() {
+        const loadingState = document.getElementById('loading-state');
+        const quoteContent = document.getElementById('quote-content');
+        
+        if (loadingState) loadingState.style.display = 'flex';
+        if (quoteContent) quoteContent.style.display = 'none';
+    }
+    
+    hideLoading() {
+        const loadingState = document.getElementById('loading-state');
+        const quoteContent = document.getElementById('quote-content');
+        
+        if (loadingState) loadingState.style.display = 'none';
+        if (quoteContent) quoteContent.style.display = 'block';
+    }
+    
+    showError(message) {
+        const errorState = document.getElementById('error-state');
+        const errorMessage = document.getElementById('error-message');
+        const loadingState = document.getElementById('loading-state');
+        const quoteContent = document.getElementById('quote-content');
+        
+        if (errorMessage) errorMessage.textContent = message;
+        if (errorState) errorState.style.display = 'flex';
+        if (loadingState) loadingState.style.display = 'none';
+        if (quoteContent) quoteContent.style.display = 'none';
+    }
+}
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('🔧 DOM loaded, initializing PDF template...');
+    new QuotePDFTemplate();
+});
+
+// Also handle the case where script loads after DOM
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('🔧 DOM loaded, initializing PDF template...');
+        new QuotePDFTemplate();
+    });
+} else {
+    console.log('🔧 DOM already loaded, initializing PDF template...');
+    new QuotePDFTemplate();
+}

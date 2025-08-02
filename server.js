@@ -2281,7 +2281,7 @@ app.post('/api/quotes/:id/send-email', async (req, res) => {
     }
 });
 
-// Quote PDF generation endpoint
+// Optimized PDF generation endpoint using dedicated template
 app.get('/api/quotes/:id/pdf', async (req, res) => {
     try {
         const { id: quoteId } = req.params;
@@ -2291,7 +2291,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             return res.status(401).json({ error: 'Authentication required' });
         }
         
-        console.log('📄 Generating PDF for quote:', quoteId);
+        console.log('📄 Template-based PDF generation for quote:', quoteId);
         
         // Check if we have puppeteer
         const puppeteer = require('puppeteer');
@@ -2312,12 +2312,12 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         const host = req.get('X-Forwarded-Host') || req.get('host');
         const baseUrl = `${protocol}://${host}`;
         
-        // Build quote view URL with PDF parameter
-        const quoteUrl = `${baseUrl}/quote-view/${quoteId}/?pdf=true`;
+        // Build PDF template URL
+        const templateUrl = `${baseUrl}/pdf-template/quote/${quoteId}/`;
         
-        console.log('📄 Loading quote URL for PDF:', quoteUrl);
+        console.log('📄 Loading PDF template URL:', templateUrl);
         
-        // Launch puppeteer with optimized settings for Docker/Alpine
+        // Launch puppeteer with optimized settings for template rendering
         const browser = await puppeteer.launch({
             headless: 'new',
             executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser',
@@ -2341,415 +2341,53 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         try {
             const page = await browser.newPage();
             
-            // Set viewport for desktop layout (avoid mobile CSS) 
-            await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
-            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+            // Set viewport for PDF generation (A4 proportions)
+            await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
+            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 PDF-Bot');
             
-            // Navigate to quote page and wait for complete loading
-            await page.goto(quoteUrl, {
-                waitUntil: 'networkidle0',
-                timeout: 30000
+            // Navigate to template with faster load strategy
+            await page.goto(templateUrl, {
+                waitUntil: 'networkidle2', // Faster than networkidle0
+                timeout: 20000
             });
             
-            console.log('📄 Page loaded, waiting for complete styling...');
+            console.log('📄 Template loaded, waiting for content...');
             
-            // Wait for all stylesheets and fonts to load completely
-            await page.evaluate(async () => {
-                // Wait for all stylesheets to be loaded
-                const stylesheets = Array.from(document.styleSheets);
-                console.log('📄 Found', stylesheets.length, 'stylesheets');
-                
-                // Wait for all @import rules to load
-                for (const sheet of stylesheets) {
-                    try {
-                        if (sheet.cssRules) {
-                            for (const rule of sheet.cssRules) {
-                                if (rule.type === CSSRule.IMPORT_RULE) {
-                                    console.log('📄 Waiting for @import:', rule.href);
-                                    await new Promise(resolve => {
-                                        const link = document.createElement('link');
-                                        link.rel = 'stylesheet';
-                                        link.href = rule.href;
-                                        link.onload = resolve;
-                                        link.onerror = resolve; // Continue even if import fails
-                                        setTimeout(resolve, 2000); // Fallback timeout
-                                    });
-                                }
-                            }
-                        }
-                    } catch (e) {
-                        console.log('📄 Stylesheet access denied (CORS):', e.message);
-                    }
-                }
-                
-                // Wait for fonts to load
-                if (document.fonts) {
-                    console.log('📄 Waiting for fonts to load...');
-                    await document.fonts.ready;
-                    console.log('📄 Fonts loaded');
-                }
-                
-                return true;
-            });
+            // Wait for template to load data and hide loading state
+            await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
             
-            // Extra wait for rendering
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            
-            // Wait for quote content to be loaded
-            console.log('📄 Waiting for quote content to load...');
-            await page.waitForSelector('#quote-content', { timeout: 15000 });
-            
-            // Ensure GDPR overlay is hidden and content is shown
-            await page.evaluate(() => {
-                const gdprOverlay = document.getElementById('gdpr-consent-overlay');
-                if (gdprOverlay) {
-                    gdprOverlay.style.display = 'none';
-                    console.log('📄 PDF: GDPR overlay hidden');
-                }
-                
-                const quoteContent = document.getElementById('quote-content');
-                if (quoteContent) {
-                    quoteContent.style.display = 'block';
-                    console.log('📄 PDF: Quote content shown');
-                }
-                
-                // Hide loading and error states
+            // Wait for loading state to disappear (indicates data is loaded)
+            await page.waitForFunction(() => {
                 const loadingState = document.getElementById('loading-state');
-                const errorState = document.getElementById('error-state');
-                if (loadingState) loadingState.style.display = 'none';
-                if (errorState) errorState.style.display = 'none';
-            });
+                return !loadingState || loadingState.style.display === 'none';
+            }, { timeout: 10000 });
             
-            // Wait for quote content to be actually visible
-            await page.waitForSelector('#quote-content', { visible: true, timeout: 10000 });
+            console.log('📄 Template content loaded successfully');
             
-            // Additional wait for fonts and images to load
-            await page.evaluate(() => {
-                return Promise.all([
-                    document.fonts.ready,
-                    ...Array.from(document.images).map(img => {
-                        if (img.complete) return Promise.resolve();
-                        return new Promise(resolve => {
-                            img.onload = resolve;
-                            img.onerror = resolve;
-                        });
-                    })
-                ]);
-            });
+            // Brief pause for final rendering
+            await new Promise(resolve => setTimeout(resolve, 1000));
             
-            // Extended delay to ensure quote data is populated
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            
-            // Verify quote content is actually populated
-            const hasContent = await page.evaluate(() => {
-                const jobTitle = document.getElementById('quote-job-title');
-                const clientName = document.getElementById('quote-client-name');
-                return jobTitle && jobTitle.textContent.trim() !== 'Job Title' &&
-                       clientName && clientName.textContent.trim() !== "To: Client's name";
-            });
-            
-            if (!hasContent) {
-                console.warn('⚠️ Quote content appears to be empty or not loaded properly');
-                // Give it more time
-                await new Promise(resolve => setTimeout(resolve, 3000));
-            }
-            
-            // Minimal PDF-specific CSS (preserve original styling as much as possible)  
-            await page.addStyleTag({
-                content: `
-                    /* Hide non-essential elements for PDF only */
-                        .gdpr-consent-overlay,
-                        .customer-actions,
-                    #signature-section,
-                        #error-state,
-                        #loading-state,
-                        #withdrawn-state,
-                    #expired-state,
-                    .line-item-inline-menu,
-                    .line-item-description-row {
-                            display: none !important;
-                        }
-                        
-                    /* Force desktop layout - disable mobile responsive CSS */
-                    @media (max-width: 768px) {
-                        .document-header {
-                            grid-template-columns: 1fr auto !important;
-                            gap: 32px !important;
-                            padding: 32px !important;
-                            text-align: left !important;
-                            border-bottom: 2px solid #dee2e6 !important;
-                        }
-                        
-                        .company-section {
-                            justify-content: flex-end !important;
-                            text-align: right !important;
-                        }
-                        
-                        .line-items-summary-row {
-                            flex-direction: row !important;
-                            gap: 32px !important;
-                            align-items: center !important;
-                            justify-content: flex-end !important;
-                            border-top: 1px solid #e5e7eb !important;
-                            margin-top: 0 !important;
-                        }
-                        
-                        /* Clean section spacing */
-                        .document-section {
-                            padding: 24px 0 !important;
-                            margin-bottom: 0 !important;
-                        }
-                        
-                        .document-section h2 {
-                            margin-bottom: 16px !important;
-                        }
-                    }
-                    
-                    /* Ensure perfect line items grid layout - quote-view uses 6 columns (no type) */
-                    .line-items-table-header,
-                    .line-item-row,
-                    .line-items-grid {
-                        display: grid !important;
-                        grid-template-columns: 1.5fr 0.5fr 0.8fr 0.6fr 0.7fr auto !important;
-                        gap: 12px !important;
-                        padding: 12px 16px !important;
-                        align-items: center !important;
-                        box-sizing: border-box !important;
-                    }
-                    
-                    /* Fix header display issues */
-                    .line-items-table-header {
-                        background: linear-gradient(180deg, #fafbfc 0%, #f1f3f5 100%) !important;
-                        border-bottom: 1px solid #dee2e6 !important;
-                        font-weight: 600 !important;
-                        font-size: 0.8rem !important;
-                        color: #495057 !important;
-                        text-transform: uppercase !important;
-                        letter-spacing: 0.8px !important;
-                    }
-                    
-                    /* Clean line items container design */
-                    .line-items-table-container {
-                        border: 1px solid #e1e5e9 !important;
-                        border-radius: 8px !important;
-                        background: #ffffff !important;
-                        overflow: hidden !important;
-                        margin-top: 16px !important;
-                    }
-                    
-                    .line-items-table-body {
-                        background: #ffffff !important;
-                    }
-                    
-                    /* Clean straight lines between line items */
-                    .line-item-row {
-                        border-bottom: 1px solid #e5e7eb !important;
-                        background: #ffffff !important;
-                        transition: none !important;
-                        border-radius: 0 !important;
-                        margin: 0 !important;
-                    }
-                    
-                    .line-item-row:last-child {
-                        border-bottom: none !important;
-                    }
-                    
-                    .line-item-row:hover {
-                        background: #ffffff !important; /* Remove hover effects in PDF */
-                    }
-                    
-                    /* Ensure no rounded corners on line items */
-                    .line-item-row,
-                    .line-items-table-header,
-                    .line-items-grid {
-                        border-radius: 0 !important;
-                    }
-                    
-                    /* Preserve name column structure (name + description) */
-                    .line-items-col-name {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        gap: 4px !important;
-                        text-align: left !important;
-                    }
-                    
-                    .line-name-display {
-                        font-weight: 600 !important;
-                        color: #111827 !important;
-                        font-size: 0.95rem !important;
-                        line-height: 1.3 !important;
-                        margin-bottom: 2px !important;
-                    }
-                    
-                    .line-description-display {
-                        font-size: 0.8rem !important;
-                        color: #6b7280 !important;
-                        line-height: 1.3 !important;
-                        font-style: italic !important;
-                    }
-                    
-                    /* Preserve total column structure (ex-vat + inc-vat) */
-                    .line-total-display {
-                        display: flex !important;
-                        flex-direction: column !important;
-                        gap: 2px !important;
-                        align-items: flex-end !important;
-                    }
-                    
-                    .total-ex-vat {
-                        font-size: 0.8rem !important;
-                        color: #6b7280 !important;
-                    }
-                    
-                    .total-inc-vat {
-                        font-weight: 600 !important;
-                        color: #374151 !important;
-                        font-size: 0.9rem !important;
-                    }
-                    
-                    /* Column alignments for quote-view structure */
-                    .line-items-col-name {
-                        text-align: left !important;
-                    }
-                    
-                    .line-items-col-qty {
-                        text-align: center !important;
-                        font-size: 0.9rem !important;
-                        font-weight: 600 !important;
-                        color: #374151 !important;
-                    }
-                    
-                    .line-items-col-price,
-                    .line-items-col-vat,
-                    .line-items-col-discount,
-                    .line-items-col-total {
-                        text-align: right !important;
-                        font-size: 0.9rem !important;
-                    }
-                    
-                    .line-items-col-price,
-                    .line-items-col-vat,
-                    .line-items-col-discount {
-                        font-weight: 500 !important;
-                        color: #374151 !important;
-                    }
-                    
-                    .line-items-col-total {
-                        font-weight: 600 !important;
-                        color: #374151 !important;
-                    }
-                    
-                    .line-items-col-actions {
-                        display: none !important; /* Hide empty actions column in PDF */
-                    }
-                    
-                    /* Remove any content that looks like debug info */
-                    .line-items-col-qty::before,
-                    .line-items-col-price::before,
-                    .line-items-col-vat::before,
-                    .line-items-col-discount::before,
-                    .line-items-col-total::before {
-                        content: none !important;
-                    }
-                    
-                    /* Ensure colors and backgrounds print correctly */
-                    * {
-                        -webkit-print-color-adjust: exact !important;
-                        color-adjust: exact !important;
-                        print-color-adjust: exact !important;
-                    }
-                    
-                    /* Disable animations and transitions for PDF */
-                    *,
-                    *:before,
-                    *:after {
-                        animation-duration: 0s !important;
-                        animation-delay: 0s !important;
-                        transition-duration: 0s !important;
-                        transition-delay: 0s !important;
-                    }
-                    
-                    /* PDF page breaking rules */
-                    .quote-document {
-                        page-break-inside: auto;
-                        break-inside: auto;
-                    }
-                    
-                    .document-section {
-                        page-break-inside: auto;
-                        break-inside: auto;
-                    }
-                    
-                    /* Keep headers with content */
-                    h1, h2, h3, h4, h5, h6 {
-                        page-break-after: avoid;
-                        break-after: avoid;
-                            page-break-inside: avoid;
-                        break-inside: avoid;
-                    }
-                    
-                    /* Keep table headers with content */
-                    .line-items-table-header {
-                        page-break-after: avoid;
-                        break-after: avoid;
-                    }
-                    
-                    /* Avoid breaking in the middle of summary */
-                    .line-items-summary-row {
-                            page-break-inside: avoid;
-                        break-inside: avoid;
-                    }
-                    
-                    /* Keep document styling but remove shadows for cleaner PDF */
-                    .quote-document {
-                        box-shadow: none !important;
-                    }
-                    
-                    /* Keep section styling as original but clean for PDF */
-                    .section-content {
-                        background: #ffffff !important;
-                    }
-                    
-                    /* Clean page breaks between sections */
-                    .document-section {
-                        page-break-inside: auto !important;
-                    }
-                    
-                    /* Ensure proper margins for PDF */
-                    @page {
-                        margin: 0.5in;
-                        size: A4;
-                    }
-                    
-                    /* Optimize font rendering for PDF */
-                    body {
-                        -webkit-font-smoothing: antialiased;
-                        -moz-osx-font-smoothing: grayscale;
-                    }
-                `
-            });
-            
-            // Generate PDF with settings optimized for complete quote display
+            // Generate PDF with optimized settings
             const pdf = await page.pdf({
                 format: 'A4',
                 printBackground: true,
-                preferCSSPageSize: false, // Let PDF control page size
+                preferCSSPageSize: true, // Let CSS @page rules control
                 displayHeaderFooter: false,
                 margin: {
-                    top: '10mm',
-                    bottom: '10mm', 
-                    left: '10mm',
-                    right: '10mm'
+                    top: '12mm',
+                    bottom: '12mm', 
+                    left: '12mm',
+                    right: '12mm'
                 },
-                scale: 1.0, // Full scale to preserve original design
-                timeout: 60000, // Longer timeout for complex quotes
+                scale: 1.0,
+                timeout: 30000,
                 pageRanges: '', // Include all pages
-                omitBackground: false, // Include background colors/images
-                tagged: false, // Disable for better compatibility
+                omitBackground: false,
+                tagged: false,
                 outline: false
             });
             
-            console.log('✅ PDF generated successfully for quote:', quoteId);
+            console.log('✅ Template PDF generated successfully for quote:', quoteId);
             
             // Set response headers for proper PDF handling
             res.setHeader('Content-Type', 'application/pdf');
@@ -2765,7 +2403,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         }
         
     } catch (error) {
-        console.error('❌ Error generating PDF:', error);
+        console.error('❌ Error generating template PDF:', error);
         
         // Send more specific error messages
         if (error.message.includes('timeout')) {
@@ -3365,6 +3003,15 @@ app.get('/quote-detail/:id', (req, res) => {
 
 app.get('/quote-detail/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/quote-detail/quote-detail.html'));
+});
+
+// PDF Template routes (for preview and PDF generation)
+app.get('/pdf-template/quote/:id', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.html'));
+});
+
+app.get('/pdf-template/quote/:id/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.html'));
 });
 
 // Quote preview routes

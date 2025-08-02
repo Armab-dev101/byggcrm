@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote PDF Template</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
+    
+    <!-- Force light mode for consistent PDF output -->
+    <script>
+        document.documentElement.setAttribute('data-theme', 'light');
+        window.forceLightMode = true;
+    </script>
+    
+    <!-- Base stylesheets -->
+    <link rel="stylesheet" href="/shared/css/variables.css">
+    <link rel="stylesheet" href="/shared/css/global.css">
+    <link rel="stylesheet" href="/shared/css/components.css">
+    <link rel="stylesheet" href="/shared/css/quote-document.css">
+    
+    <!-- PDF-optimized template styling -->
+    <link rel="stylesheet" href="/pages/pdf-templates/quote-template.css">
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body class="pdf-template-body">
+    <div class="pdf-container">
+        <!-- Quote Document -->
+        <div class="quote-document" id="quote-content">
+            
+            <!-- Document Header -->
+            <div class="document-header">
+                <div class="job-title-section">
+                    <h1 class="job-title-main" id="quote-job-title">Loading Quote...</h1>
+                    <div class="client-info-compact" id="quote-client-info">
+                        <div id="quote-client-name">Loading client...</div>
+                        <div id="quote-client-contact">Loading contact...</div>
+                    </div>
+                </div>
+                
+                <div class="company-section">
+                    <div class="company-logo" id="company-logo-container">
+                        <!-- Company logo will be loaded here -->
+                    </div>
+                    <div class="company-details" id="company-details">
+                        <div id="company-name">Loading company...</div>
+                        <div id="company-address">Loading address...</div>
+                        <div id="company-contact">Loading contact...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Metadata Strip -->
+            <div class="metadata-strip" id="metadata-strip">
+                <div class="metadata-item">
+                    <span class="metadata-label">Quote Number:</span>
+                    <span class="metadata-value" id="quote-number">Loading...</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Created:</span>
+                    <span class="metadata-value" id="quote-created">Loading...</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Valid Until:</span>
+                    <span class="metadata-value" id="quote-expires">Loading...</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">Status:</span>
+                    <span class="metadata-value" id="quote-status">Loading...</span>
+                </div>
+            </div>
+            
+            <!-- Line Items Section -->
+            <div class="document-section line-items-section" id="line-items-section">
+                <h2>Line Items</h2>
+                <div class="section-content">
+                    <div class="line-items-table-container">
+                        <!-- Table Header -->
+                        <div class="line-items-table-header line-items-grid">
+                            <div class="line-items-col-name">Name</div>
+                            <div class="line-items-col-qty">QTY</div>
+                            <div class="line-items-col-price">Price</div>
+                            <div class="line-items-col-vat">VAT</div>
+                            <div class="line-items-col-discount">Discount</div>
+                            <div class="line-items-col-total">Total</div>
+                        </div>
+                        
+                        <!-- Table Body -->
+                        <div class="line-items-table-body" id="line-items-body">
+                            <!-- Line items will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Line Items Summary -->
+                    <div class="line-items-summary-row" id="line-items-summary">
+                        <div class="summary-item">
+                            <span class="summary-label">Subtotal:</span>
+                            <span class="summary-value" id="summary-subtotal">0,00 kr</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">VAT:</span>
+                            <span class="summary-value" id="summary-vat">0,00 kr</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span class="summary-label">Total:</span>
+                            <span class="summary-value" id="summary-total">0,00 kr</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Description Section -->
+            <div class="document-section" id="description-section" style="display: none;">
+                <h2>Description</h2>
+                <div class="section-content" id="quote-description">
+                    <!-- Description content will be loaded here -->
+                </div>
+            </div>
+            
+            <!-- Terms Section -->
+            <div class="document-section" id="terms-section" style="display: none;">
+                <h2>Terms & Conditions</h2>
+                <div class="section-content" id="quote-terms">
+                    <!-- Terms content will be loaded here -->
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <!-- Loading state -->
+    <div id="loading-state" class="loading-state">
+        <div class="loading-content">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading quote data...</p>
+        </div>
+    </div>
+    
+    <!-- Error state -->
+    <div id="error-state" class="error-state" style="display: none;">
+        <div class="error-content">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Error Loading Quote</h3>
+            <p id="error-message">Unable to load quote data.</p>
+        </div>
+    </div>
+    
+    <!-- Load template JavaScript -->
+    <script src="/shared/js/utils.js"></script>
+    <script src="/pages/pdf-templates/quote-template.js"></script>
+</body>
+</html>

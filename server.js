@@ -2484,8 +2484,28 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
     }
 });
 
-
-
+// Public PDF generation endpoint (no auth required - uses public quote endpoint for data)
+app.get('/api/public/quotes/:id/pdf', async (req, res) => {
+    let browser;
+    try {
+        const { id: quoteId } = req.params;
+        console.log('📄 Public PDF generation requested for quote:', quoteId);
+        
+        // Get quote data first to verify it exists and is accessible
+        const adminToken = await getAdminToken();
+        if (!adminToken) {
+            console.error('❌ Failed to get admin token for PDF generation');
+            return res.status(500).json({ error: 'Service temporarily unavailable' });
+        }
+        
+        // Fetch quote with expanded relations (same as admin endpoint)
+        const response = await fetch(`${PB_URL}/api/collections/quotes/records/${quoteId}?expand=client,company,created_by`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${adminToken}`
+            }
+        });
         
         if (!response.ok) {
             if (response.status === 404) {

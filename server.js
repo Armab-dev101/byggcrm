@@ -2425,8 +2425,8 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             
             console.log('📄 Template loaded, waiting for content...');
             
-            // Wait for template to load data and hide loading state
-            await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
+            // Wait for template element to exist (don't require visible since loading hides it initially)
+            await page.waitForSelector('#quote-content', { timeout: 15000 });
             
                     // Wait for loading state to disappear and content to be populated
         await page.waitForFunction(() => {
@@ -2707,8 +2707,8 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
             timeout: 20000 
         });
         
-        // Wait for content to be loaded and rendered
-        await page.waitForSelector('#quote-content', { visible: true, timeout: 15000 });
+        // Wait for content element to exist (don't require visible since loading hides it initially)
+        await page.waitForSelector('#quote-content', { timeout: 15000 });
         
         // Wait for template to finish loading
         await page.waitForFunction(() => {

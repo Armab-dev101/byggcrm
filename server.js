@@ -2541,11 +2541,13 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         background: #ffffff !important;
                     }
                     
-                    /* Clean up line item row borders */
+                    /* Clean straight lines between line items */
                     .line-item-row {
-                        border-bottom: 1px solid #f1f3f5 !important;
+                        border-bottom: 1px solid #e5e7eb !important;
                         background: #ffffff !important;
                         transition: none !important;
+                        border-radius: 0 !important;
+                        margin: 0 !important;
                     }
                     
                     .line-item-row:last-child {
@@ -2554,6 +2556,13 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     
                     .line-item-row:hover {
                         background: #ffffff !important; /* Remove hover effects in PDF */
+                    }
+                    
+                    /* Ensure no rounded corners on line items */
+                    .line-item-row,
+                    .line-items-table-header,
+                    .line-items-grid {
+                        border-radius: 0 !important;
                     }
                     
                     /* Preserve name column structure (name + description) */
@@ -2704,6 +2713,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         box-shadow: none !important;
                         border-radius: 0 !important;
                         background: #ffffff !important;
+                        padding: 0 !important; /* Clean padding for line items */
                     }
                     
                     /* Clean page breaks between sections */

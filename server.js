@@ -2334,8 +2334,8 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         try {
             const page = await browser.newPage();
             
-            // Set viewport for optimal PDF rendering (A4 proportions)
-            await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 2 });
+            // Set viewport for optimal PDF rendering (matches A4 at 96 DPI)
+            await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
             await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
             
             // Navigate to quote page and wait for complete loading
@@ -2403,7 +2403,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                 await page.waitForTimeout(3000);
             }
             
-            // Hide elements not needed in PDF and optimize layout
+            // Hide elements not needed in PDF (minimal CSS approach)
             await page.addStyleTag({
                 content: `
                     /* Hide non-essential elements for PDF */
@@ -2417,163 +2417,78 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                         display: none !important;
                     }
                     
-                    /* PDF Layout Optimization */
-                    body {
-                        margin: 0;
-                        padding: 0;
-                        background: white !important;
-                        color: black !important;
-                        font-family: 'Poppins', Arial, sans-serif;
+                    /* Ensure colors and backgrounds print correctly */
+                    * {
                         -webkit-print-color-adjust: exact;
                         color-adjust: exact;
-                    }
-                    
-                    /* Container styling to match quote-view */
-                    .quote-view-layout {
-                        background: white !important;
-                        min-height: auto;
-                    }
-                    
-                    .quote-view-content {
-                        width: 100%;
-                        padding: 20px;
-                        margin: 0;
-                        box-sizing: border-box;
-                    }
-                    
-                    .quote-view-content .container {
-                        max-width: none;
-                        margin: 0;
-                        padding: 0;
-                    }
-                    
-                    /* Quote document styling - preserve original appearance */
-                    .quote-document {
-                        background: #ffffff !important;
-                        border: 1px solid #e5e7eb;
-                        border-radius: 16px;
-                        overflow: visible;
-                        box-shadow: none;
-                        margin-bottom: 0;
-                        page-break-inside: avoid;
-                    }
-                    
-                    /* Document header - preserve gradient and spacing */
-                    .document-header {
-                        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
-                        border-bottom: 2px solid #dee2e6;
-                        page-break-after: avoid;
-                    }
-                    
-                    /* Job title and company styling */
-                    .job-title-main {
-                        color: #111827 !important;
-                        page-break-after: avoid;
-                    }
-                    
-                    .company-details,
-                    .client-info-compact {
-                        color: #374151 !important;
-                    }
-                    
-                    /* Metadata strip */
-                    .metadata-strip {
-                        background: #f8f9fa !important;
-                        page-break-after: avoid;
-                    }
-                    
-                    /* Document sections */
-                    .document-section {
-                        page-break-inside: avoid;
-                        margin-bottom: 24px;
-                    }
-                    
-                    .document-section h2 {
-                        color: #111827 !important;
-                        page-break-after: avoid;
-                    }
-                    
-                    /* Line items table - preserve styling and prevent breaks */
-                    .line-items-table-container {
-                        page-break-inside: avoid;
-                        margin-bottom: 20px;
-                    }
-                    
-                    .line-items-table-header {
-                        background: #f8f9fa !important;
-                        border-bottom: 2px solid #e5e7eb;
-                    }
-                    
-                    .line-items-grid {
-                        border-bottom: 1px solid #e5e7eb;
-                    }
-                    
-                    /* Summary section */
-                    .line-items-summary-row {
-                        page-break-inside: avoid;
-                    }
-                    
-                    .summary-card {
-                        background: #f8f9fa !important;
-                        border: 1px solid #e5e7eb;
-                    }
-                    
-                    /* Terms section */
-                    .section-content {
-                        color: #374151 !important;
-                    }
-                    
-                    /* Attachments - if visible */
-                    .attachments-quote-list {
-                        page-break-inside: avoid;
-                    }
-                    
-                    /* Company logo */
-                    .company-logo img {
-                        max-width: 80px;
-                        max-height: 80px;
-                    }
-                    
-                    /* Remove any hover effects or interactive styles */
-                    * {
                         transition: none !important;
                         animation: none !important;
                     }
                     
-                    /* Ensure all text is visible */
-                    .text-gray,
-                    .text-muted {
-                        color: #6b7280 !important;
+                    /* Allow content to break across pages properly */
+                    .quote-document {
+                        page-break-inside: auto !important;
+                        break-inside: auto !important;
                     }
                     
-                    /* Page break controls */
-                    .document-header,
-                    .metadata-strip,
+                    /* Allow sections to break if needed */
+                    .document-section {
+                        page-break-inside: auto;
+                        break-inside: auto;
+                    }
+                    
+                    /* Prevent orphaning of headers */
                     .document-section h2 {
+                        page-break-after: avoid;
+                        break-after: avoid;
+                    }
+                    
+                    /* Keep line items table together when possible, but allow breaking if too long */
+                    .line-items-table-container {
+                        page-break-inside: auto;
+                    }
+                    
+                    .line-items-table-header {
                         page-break-after: avoid;
                     }
                     
-                    .line-items-summary-row,
-                    .document-section:last-child {
-                        page-break-before: avoid;
+                    /* Keep summary together */
+                    .line-items-summary-row {
+                        page-break-inside: avoid;
+                    }
+                    
+                    /* Print media specific rules */
+                    @media print {
+                        .quote-view-content {
+                            padding: 0 !important;
+                        }
+                        
+                        .quote-document {
+                            box-shadow: none !important;
+                            border: none !important;
+                        }
                     }
                 `
             });
             
-            // Generate PDF with optimal settings
+            // Generate PDF with settings optimized for complete quote display
             const pdf = await page.pdf({
                 format: 'A4',
                 printBackground: true,
-                preferCSSPageSize: true,
+                preferCSSPageSize: false, // Let PDF control page size
                 displayHeaderFooter: false,
                 margin: {
-                    top: '15mm',
-                    bottom: '15mm',
-                    left: '12mm',
-                    right: '12mm'
+                    top: '10mm',
+                    bottom: '10mm', 
+                    left: '10mm',
+                    right: '10mm'
                 },
-                scale: 0.9, // Slightly smaller scale for better fit
-                timeout: 60000 // Longer timeout for complex quotes
+                scale: 1.0, // Full scale to preserve original design
+                timeout: 60000, // Longer timeout for complex quotes
+                pageRanges: '', // Include all pages
+                omitBackground: false, // Include background colors/images
+                tagged: false, // Disable for better compatibility
+                outline: false
             });
             
             console.log('✅ PDF generated successfully for quote:', quoteId);

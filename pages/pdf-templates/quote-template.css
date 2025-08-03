@@ -200,7 +200,7 @@
     position: static !important;
 }
 
-/* Remove all container styling from line items */
+/* Remove all container styling from line items - keep it completely clean */
 .pdf-template-body #preview-line-items-section,
 .pdf-container #preview-line-items-section {
     background: transparent !important;
@@ -208,6 +208,7 @@
     border-radius: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
 }
 
 .pdf-template-body #preview-line-items-section .section-content,
@@ -218,6 +219,8 @@
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 /* Remove all container styling from digital signature */
@@ -249,7 +252,7 @@
    LINE ITEMS TABLE STRUCTURE FIX
    ======================================== */
 
-/* Force grid display for proper table structure - remove any container background */
+/* Clean line items table without any container styling */
 .pdf-template-body .line-items-grid,
 .pdf-container .line-items-grid {
     display: grid !important;
@@ -259,6 +262,8 @@
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 .pdf-template-body .line-items-table-header,
@@ -270,11 +275,11 @@
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
-    padding: 12px 0 !important;
+    padding: 0 !important;
+    margin: 0 0 16px 0 !important;
     font-weight: 600 !important;
     font-size: 14px !important;
     color: #374151 !important;
-    margin-bottom: 16px !important;
 }
 
 /* Fix header text duplication */

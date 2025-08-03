@@ -235,10 +235,14 @@
    REDUCED SPACING AND MARGINS
    ======================================== */
 
-/* Reduced section padding for tighter layout */
+/* Remove ALL padding from document-section wrapper to prevent conflicts */
 .pdf-template-body .document-section,
 .pdf-container .document-section {
-    padding: 20px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    /* Let specific section styling (like #preview-project-section) handle all layout */
 }
 
 /* ========================================

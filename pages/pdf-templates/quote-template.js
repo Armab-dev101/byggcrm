@@ -471,11 +471,11 @@ class QuotePDFTemplate {
         const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');
         gridElements.forEach(el => {
             if (hasDiscounts) {
-                // 6 columns: Name, QTY, Price, VAT, Discount, Total (no Actions for PDF)
+                // 6 columns: Name, QTY, Price, VAT, Discount, Total (discount gets space)
                 el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr';
             } else {
-                // 5 columns: Name, QTY, Price, VAT, Total (no Discount, no Actions for PDF)  
-                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.8fr';
+                // 6 columns: Name, QTY, Price, VAT, [Hidden Discount], Total (discount gets 0fr)  
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr';
             }
         });
         

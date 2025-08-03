@@ -167,12 +167,13 @@
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Project description: Perfect spacing consistency with design tokens */
+/* Project description: Exact border matching with header */
 .pdf-template-body #preview-project-section,
 .pdf-container #preview-project-section {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
-    border-radius: 12px !important;
+    border-bottom: none !important;
+    border-radius: 12px 12px 0 0 !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
     padding: var(--spacing-xl) !important;
     margin: 0 !important;

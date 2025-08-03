@@ -472,19 +472,20 @@ html .pdf-container .container-center {
     opacity: 0 !important;
 }
 
-/* Hide mobile labels that show before values */
-.pdf-template-body .line-items-col-qty::before,
-.pdf-template-body .line-items-col-price::before,
-.pdf-template-body .line-items-col-vat::before,
-.pdf-template-body .line-items-col-discount::before,
-.pdf-template-body .line-items-col-total::before,
-.pdf-container .line-items-col-qty::before,
-.pdf-container .line-items-col-price::before,
-.pdf-container .line-items-col-vat::before,
-.pdf-container .line-items-col-discount::before,
-.pdf-container .line-items-col-total::before {
+/* CRITICAL: Hide mobile labels that show before values - STRONGER SELECTORS */
+html body.pdf-template-body .line-items-col-qty::before,
+html body.pdf-template-body .line-items-col-price::before,
+html body.pdf-template-body .line-items-col-vat::before,
+html body.pdf-template-body .line-items-col-discount::before,
+html body.pdf-template-body .line-items-col-total::before,
+html .pdf-container .line-items-col-qty::before,
+html .pdf-container .line-items-col-price::before,
+html .pdf-container .line-items-col-vat::before,
+html .pdf-container .line-items-col-discount::before,
+html .pdf-container .line-items-col-total::before {
     display: none !important;
     content: none !important;
+    visibility: hidden !important;
 }
 
 /* Keep line item borders BETWEEN rows, as they should be there */

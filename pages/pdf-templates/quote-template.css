@@ -243,7 +243,7 @@ html .pdf-container .container-center {
     /* Updated styling with design tokens */
     padding: var(--spacing-xl);
     background: #ffffff !important;
-    border: none !important;
+    border: 1px solid #e5e7eb !important;
     border-radius: 12px 12px 0 0 !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
     margin: 0 !important;

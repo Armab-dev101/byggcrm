@@ -472,19 +472,59 @@ html .pdf-container .container-center {
     opacity: 0 !important;
 }
 
-/* NUCLEAR OVERRIDE: Force hide mobile labels in ALL contexts */
-@media screen, print, all {
-    html body.pdf-template-body .line-items-col-qty::before,
-    html body.pdf-template-body .line-items-col-price::before,
-    html body.pdf-template-body .line-items-col-vat::before,
-    html body.pdf-template-body .line-items-col-discount::before,
-    html body.pdf-template-body .line-items-col-total::before {
+/* DISABLE ALL MOBILE CSS FOR PDF TEMPLATE - Only desktop rendering needed */
+@media (max-width: 768px) {
+    /* Override mobile responsive grid completely for PDF */
+    .pdf-template-body :root,
+    .pdf-container :root {
+        --line-items-grid: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important;
+        --line-items-gap: 12px !important;
+        --line-items-padding: 12px 16px !important;
+    }
+    
+    /* Force desktop table layout */
+    .pdf-template-body .line-items-table-header,
+    .pdf-container .line-items-table-header {
+        display: grid !important;
+    }
+    
+    .pdf-template-body .line-item-row,
+    .pdf-container .line-item-row {
+        display: grid !important;
+        padding: var(--line-items-padding) !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin-bottom: 0 !important;
+        background: transparent !important;
+    }
+    
+    /* Disable ALL mobile pseudo-elements */
+    .pdf-template-body .line-items-col-qty::before,
+    .pdf-template-body .line-items-col-price::before,
+    .pdf-template-body .line-items-col-vat::before,
+    .pdf-template-body .line-items-col-discount::before,
+    .pdf-template-body .line-items-col-total::before,
+    .pdf-template-body .line-items-col-name::before,
+    .pdf-template-body .line-items-col-type::before {
         display: none !important;
         content: "" !important;
         visibility: hidden !important;
-        font-size: 0 !important;
-        height: 0 !important;
-        width: 0 !important;
+    }
+    
+    /* Keep grid layout for all columns */
+    .pdf-template-body .line-items-col-name,
+    .pdf-template-body .line-items-col-qty,
+    .pdf-template-body .line-items-col-type,
+    .pdf-template-body .line-items-col-price,
+    .pdf-template-body .line-items-col-vat,
+    .pdf-template-body .line-items-col-discount,
+    .pdf-template-body .line-items-col-total {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        padding: 0 !important;
+        border-bottom: none !important;
+        text-align: inherit !important;
     }
 }
 

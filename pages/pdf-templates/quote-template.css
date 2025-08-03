@@ -474,14 +474,31 @@ html .pdf-container .line-items-table-header {
     opacity: 0 !important;
 }
 
-/* DEFAULT: Hide discount column until JavaScript determines if needed */
-.pdf-template-body .line-items-col-discount {
+/* FORCE HIDE discount header and column with NUCLEAR CSS */
+html body.pdf-template-body .line-items-col-discount {
     display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    position: absolute !important;
+    left: -9999px !important;
 }
 
-/* OVERRIDE CSS VARIABLES for PDF template - Use :root for highest specificity */
-body.pdf-template-body:root {
+/* OVERRIDE CSS VARIABLES for PDF template - NUCLEAR SPECIFICITY */
+html body.pdf-template-body:root,
+html.pdf-template body.pdf-template-body:root {
     --line-items-grid: 1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr 0 !important;
+}
+
+/* CENTER ALIGN headers for QTY, Price, VAT, Discount */
+.pdf-template-body .line-items-table-header .line-items-col-qty,
+.pdf-template-body .line-items-table-header .line-items-col-price,
+.pdf-template-body .line-items-table-header .line-items-col-vat,
+.pdf-template-body .line-items-table-header .line-items-col-discount {
+    justify-content: center !important;
+    text-align: center !important;
 }
 
 /* JavaScript will override this by setting inline style when discounts exist */
@@ -555,12 +572,16 @@ body.pdf-template-body:root {
         text-align: right !important;
     }
     
-    /* FORCE HIDE discount column in mobile context */
-    .pdf-template-body .line-items-col-discount {
+    /* NUCLEAR HIDE discount column in mobile context */
+    html body.pdf-template-body .line-items-col-discount {
         display: none !important;
         visibility: hidden !important;
         width: 0 !important;
+        height: 0 !important;
         overflow: hidden !important;
+        opacity: 0 !important;
+        position: absolute !important;
+        left: -9999px !important;
     }
 }
 

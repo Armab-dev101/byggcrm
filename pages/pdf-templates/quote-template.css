@@ -349,12 +349,12 @@ html .pdf-container .container-center {
     margin: 0 !important;
 }
 
-/* Clean line items table container WITHOUT border frame */
+/* Line items table container WITH border frame (as requested) */
 .pdf-template-body .line-items-table-container,
 .pdf-container .line-items-table-container {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #e1e5e9 !important;
+    border-radius: var(--border-radius) !important;
     overflow: hidden !important;
     padding: 0 !important;
     margin: 0 !important;

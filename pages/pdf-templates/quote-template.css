@@ -27,6 +27,15 @@ body.pdf-template-body {
     overflow-y: auto !important; /* Allow vertical scrolling */
 }
 
+/* Remove the main quote-document wrapper box */
+body.pdf-template-body .quote-document {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
 /* Override any width settings on main containers */
 body.pdf-template-body .pdf-container,
 body.pdf-template-body .quote-document,
@@ -276,15 +285,10 @@ html .pdf-container .container-center {
 }
 
 /* Project description: Flex layout matching header exactly */
-/* Job Description section - no box, uses full width */
+/* Job Description section uses standard document-section styling */
 .pdf-template-body #quote-project-section,
 .pdf-container #quote-project-section {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 0 var(--spacing-lg) 0 !important; /* Keep spacing to next section */
+    /* Uses standard document-section box styling */
 }
 
 /* Section content within document sections - clean styling */
@@ -298,16 +302,7 @@ html .pdf-container .container-center {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
-/* Job Description section content - transparent, no wrapper styling */
-.pdf-template-body #quote-project-section .section-content,
-.pdf-container #quote-project-section .section-content {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-}
+/* Job Description section content uses standard styling */
 
 /* Line items section gets standard box styling but needs less padding */
 .pdf-template-body #quote-line-items-section,

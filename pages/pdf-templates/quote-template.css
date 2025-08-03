@@ -243,8 +243,7 @@ html .pdf-container .container-center {
     /* Updated styling with design tokens */
     padding: var(--spacing-xl);
     background: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    border-bottom: none !important;
+    border: none !important;
     border-radius: 12px 12px 0 0 !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
     margin: 0 !important;
@@ -350,12 +349,12 @@ html .pdf-container .container-center {
     margin: 0 !important;
 }
 
-/* Use consistent line items table container styling like preview page */
+/* Clean line items table container WITHOUT border frame */
 .pdf-template-body .line-items-table-container,
 .pdf-container .line-items-table-container {
-    background: #ffffff !important;
-    border: 1px solid #e1e5e9 !important;
-    border-radius: var(--border-radius) !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
     overflow: hidden !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -410,16 +409,16 @@ html .pdf-container .container-center {
    REDUCED SPACING AND MARGINS
    ======================================== */
 
-/* Remove border lines and give each section its own box styling */
+/* Clean section styling WITHOUT borders for professional PDF look */
 .pdf-template-body .document-section,
 .pdf-container .document-section {
     padding: var(--spacing-xl) !important;
     margin: 0 0 var(--spacing-lg) 0 !important; /* Add gap between sections */
-    border: 1px solid #e5e7eb !important;
-    border-radius: 12px !important;
-    background: #ffffff !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 6px rgba(0, 0, 0, 0.02) !important;
-    /* Each section gets its own clean box - no border-bottom lines */
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    /* Clean section without border boxes */
 }
 
 /* ========================================
@@ -447,7 +446,7 @@ html .pdf-container .container-center {
     gap: 12px !important;
     align-items: center !important;
     background: linear-gradient(180deg, #fafbfc 0%, #f1f3f5 100%) !important;
-    border-bottom: 1px solid #dee2e6 !important;
+    border-bottom: none !important;
     border-radius: 0 !important;
     padding: var(--line-items-padding) !important;
     margin: 0 !important;
@@ -488,10 +487,10 @@ html .pdf-container .container-center {
     content: none !important;
 }
 
-/* Clean line items WITHOUT borders for professional PDF look */
+/* Keep line item borders BETWEEN rows, as they should be there */
 .pdf-template-body .line-item-row,
 .pdf-container .line-item-row {
-    border-bottom: none !important;
+    border-bottom: 1px solid #f1f3f5 !important;
     background: transparent !important;
     padding: 12px 16px !important; /* Same spacing as review page for consistent UX */
     display: grid !important;

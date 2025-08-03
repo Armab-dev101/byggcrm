@@ -466,6 +466,8 @@ class QuotePDFTemplate {
         discountElements.forEach(el => {
             el.style.display = hasDiscounts ? 'block' : 'none';
         });
+        
+        console.log(`🔧 Discount column visibility: ${hasDiscounts ? 'visible' : 'hidden'} (${lineItems.length} items checked)`);
 
         // Adjust grid template columns based on discount visibility
         const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');

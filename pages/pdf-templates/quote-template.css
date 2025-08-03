@@ -285,10 +285,15 @@ html .pdf-container .container-center {
 }
 
 /* Project description: Flex layout matching header exactly */
-/* Job Description section uses standard document-section styling */
+/* Job Description section - remove the section box wrapper */
 .pdf-template-body #quote-project-section,
 .pdf-container #quote-project-section {
-    /* Uses standard document-section box styling */
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 0 var(--spacing-lg) 0 !important; /* Keep spacing to next section */
 }
 
 /* Section content within document sections - clean styling */

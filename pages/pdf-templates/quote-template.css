@@ -309,10 +309,15 @@ html .pdf-container .container-center {
 
 /* Job Description section content uses standard styling */
 
-/* Line items section gets standard box styling but needs less padding */
+/* Line Items section - remove the section box wrapper */
 .pdf-template-body #quote-line-items-section,
 .pdf-container #quote-line-items-section {
-    padding: var(--spacing-lg) !important; /* Reduced padding for line items */
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 0 var(--spacing-lg) 0 !important; /* Keep spacing to next section */
 }
 
 /* Line items section content has no extra wrapper styling */
@@ -337,12 +342,17 @@ html .pdf-container .container-center {
     margin: 0 !important;
 }
 
-/* Terms and Attachments sections use standard document-section styling */
+/* Terms and Attachments sections - remove the section box wrappers */
 .pdf-template-body #quote-terms-section,
 .pdf-container #quote-terms-section,
 .pdf-template-body #quote-attachments-section,
 .pdf-container #quote-attachments-section {
-    /* Uses standard document-section box styling */
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 0 var(--spacing-lg) 0 !important; /* Keep spacing to next section */
 }
 
 /* Digital signature gets minimal styling */

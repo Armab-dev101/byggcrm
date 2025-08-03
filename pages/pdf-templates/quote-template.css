@@ -294,6 +294,12 @@
     color: #374151 !important;
 }
 
+/* Stronger specificity for line items header */
+.pdf-template-body .line-items-table-header.line-items-grid,
+.pdf-container .line-items-table-header.line-items-grid {
+    border-bottom: none !important;
+}
+
 /* Fix header text duplication */
 .pdf-template-body .line-items-table-header > div,
 .pdf-container .line-items-table-header > div {
@@ -324,12 +330,33 @@
     content: none !important;
 }
 
-/* Remove all border lines from line items rows */
+/* Remove all border lines from line items rows - STRONGEST SPECIFICITY */
+.pdf-template-body .line-item-row.line-items-grid,
+.pdf-container .line-item-row.line-items-grid,
 .pdf-template-body .line-item-row,
-.pdf-container .line-item-row {
+.pdf-container .line-item-row,
+.pdf-template-body div.line-item-row,
+.pdf-container div.line-item-row {
     border: none !important;
     border-bottom: none !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
     background: transparent !important;
+}
+
+/* Remove borders from .line-items-table if it exists */
+.pdf-template-body .line-items-table,
+.pdf-container .line-items-table,
+.pdf-template-body .line-items-table th,
+.pdf-container .line-items-table th,
+.pdf-template-body .line-items-table td,
+.pdf-container .line-items-table td {
+    border: none !important;
+    border-bottom: none !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
 }
 
 /* ========================================

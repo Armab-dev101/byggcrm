@@ -540,6 +540,23 @@ html .pdf-container .container-center {
     align-items: center !important;
 }
 
+/* REMOVE line above totals/summary for clean PDF look */
+.pdf-template-body .line-items-summary-row,
+.pdf-container .line-items-summary-row {
+    border-top: none !important;
+    margin-top: 16px !important;
+}
+
+.pdf-template-body .line-items-totals,
+.pdf-container .line-items-totals {
+    border-top: none !important;
+}
+
+.pdf-template-body .totals-row:last-child,
+.pdf-container .totals-row:last-child {
+    border-top: none !important;
+}
+
 /* Remove border from last line item row */
 .pdf-template-body .line-item-row:last-child,
 .pdf-container .line-item-row:last-child {

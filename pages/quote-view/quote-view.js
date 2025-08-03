@@ -606,45 +606,66 @@ class QuoteViewPage {
             return;
         }
         
-                  // Show line items section
-          if (lineItemsSection) lineItemsSection.style.display = 'block';
+                          // Check if any line items have discount > 0
+        const hasDiscounts = lineItems.some(item => (parseFloat(item.discount) || 0) > 0);
+        
+        // Show line items section
+        if (lineItemsSection) lineItemsSection.style.display = 'block';
+        
+        lineItems.forEach((item) => {
+            const row = document.createElement('div');
+            row.className = 'line-item-row line-items-grid';
+            
+            // Use correct camelCase field names from PocketBase
+            const quantity = parseFloat(item.quantity) || 0;
+            const unitPrice = parseFloat(item.unitPrice) || 0;
+            const discount = parseFloat(item.discount) || 0;
+            const vatRate = parseFloat(item.vatRate) || 0;
+            
+            // Calculate line totals (since they're not pre-calculated in line items)
+            const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
+            const lineVat = lineSubtotal * (vatRate / 100);
+            const lineTotal = lineSubtotal + lineVat;
           
-          lineItems.forEach((item) => {
-              const row = document.createElement('div');
-              row.className = 'line-item-row line-items-grid';
-              
-              // Use correct camelCase field names from PocketBase
-              const quantity = parseFloat(item.quantity) || 0;
-              const unitPrice = parseFloat(item.unitPrice) || 0;
-              const discount = parseFloat(item.discount) || 0;
-              const vatRate = parseFloat(item.vatRate) || 0;
-              
-              // Calculate line totals (since they're not pre-calculated in line items)
-              const lineSubtotal = quantity * unitPrice * (1 - discount / 100);
-              const lineVat = lineSubtotal * (vatRate / 100);
-              const lineTotal = lineSubtotal + lineVat;
-            
-            // Create item name with description
-            let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
-            if (item.description) {
-                itemContent += `<div class="line-description-display">${item.description}</div>`;
+          // Create item name with description
+          let itemContent = `<div class="line-name-display">${item.name || 'Item'}</div>`;
+          if (item.description) {
+              itemContent += `<div class="line-description-display">${item.description}</div>`;
+          }
+          
+          // Create discount display (only show if not 0%)
+          const discountDisplay = discount > 0 ? `${discount}%` : '';
+          
+                        row.innerHTML = `
+                <div class="line-items-col-name">${itemContent}</div>
+                <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
+                <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
+                <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
+                <div class="line-items-col-discount">${discountDisplay}</div>
+                <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+                <div class="line-items-col-actions"><!-- Empty actions column --></div>
+            `;
+          
+                        lineItemsContainer.appendChild(row);
+        });
+        
+        // Hide/show discount column based on whether discounts exist
+        const discountElements = document.querySelectorAll('.line-items-col-discount');
+        discountElements.forEach(el => {
+            el.style.display = hasDiscounts ? 'block' : 'none';
+        });
+
+        // Adjust grid template columns based on discount visibility
+        const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');
+        gridElements.forEach(el => {
+            if (hasDiscounts) {
+                // 7 columns: Name, QTY, Price, VAT, Discount, Total, Actions
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0';
+            } else {
+                // 6 columns: Name, QTY, Price, VAT, Total, Actions (no Discount)  
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.8fr 0';
             }
-            
-            // Create discount display (only show if not 0%)
-            const discountDisplay = discount > 0 ? `${discount}%` : '';
-            
-                          row.innerHTML = `
-                  <div class="line-items-col-name">${itemContent}</div>
-                  <div class="line-items-col-qty">${quantity} ${item.unit || ''}</div>
-                  <div class="line-items-col-price">${this.formatCurrency(unitPrice)}</div>
-                  <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
-                  <div class="line-items-col-discount">${discountDisplay}</div>
-                  <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
-                  <div class="line-items-col-actions"><!-- Empty actions column --></div>
-              `;
-            
-                          lineItemsContainer.appendChild(row);
-          });
+        });
           
           // Update totals using quote-level totals from database
           const quoteSubtotal = parseFloat(this.quote.total_ex_vat) || 0;

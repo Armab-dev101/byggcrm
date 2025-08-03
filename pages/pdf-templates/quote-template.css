@@ -472,20 +472,20 @@ html .pdf-container .container-center {
     opacity: 0 !important;
 }
 
-/* CRITICAL: Hide mobile labels that show before values - STRONGER SELECTORS */
-html body.pdf-template-body .line-items-col-qty::before,
-html body.pdf-template-body .line-items-col-price::before,
-html body.pdf-template-body .line-items-col-vat::before,
-html body.pdf-template-body .line-items-col-discount::before,
-html body.pdf-template-body .line-items-col-total::before,
-html .pdf-container .line-items-col-qty::before,
-html .pdf-container .line-items-col-price::before,
-html .pdf-container .line-items-col-vat::before,
-html .pdf-container .line-items-col-discount::before,
-html .pdf-container .line-items-col-total::before {
-    display: none !important;
-    content: none !important;
-    visibility: hidden !important;
+/* NUCLEAR OVERRIDE: Force hide mobile labels in ALL contexts */
+@media screen, print, all {
+    html body.pdf-template-body .line-items-col-qty::before,
+    html body.pdf-template-body .line-items-col-price::before,
+    html body.pdf-template-body .line-items-col-vat::before,
+    html body.pdf-template-body .line-items-col-discount::before,
+    html body.pdf-template-body .line-items-col-total::before {
+        display: none !important;
+        content: "" !important;
+        visibility: hidden !important;
+        font-size: 0 !important;
+        height: 0 !important;
+        width: 0 !important;
+    }
 }
 
 /* Keep line item borders BETWEEN rows, as they should be there */

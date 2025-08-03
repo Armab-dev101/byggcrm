@@ -452,6 +452,16 @@
     text-align: right !important;
 }
 
+/* Hide discount column when not needed - JavaScript controlled */
+.hide-discount-column .line-items-col-discount {
+    display: none !important;
+}
+
+.hide-discount-column .line-items-grid,
+.hide-discount-column .line-items-table-header {
+    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.8fr 0 !important;
+}
+
 /* Mobile Responsive Grid */
 @media (max-width: 768px) {
     :root {

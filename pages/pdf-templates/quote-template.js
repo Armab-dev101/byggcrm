@@ -420,6 +420,9 @@ class QuotePDFTemplate {
             return;
         }
         
+        // Check if any line items have discount > 0
+        const hasDiscounts = lineItems.some(item => (parseFloat(item.discount) || 0) > 0);
+        
         // Add line items
         lineItems.forEach(item => {
             const quantity = parseFloat(item.quantity) || 0;
@@ -456,6 +459,24 @@ class QuotePDFTemplate {
             `;
             
             lineItemsContainer.appendChild(row);
+        });
+        
+        // Hide/show discount column based on whether discounts exist
+        const discountElements = document.querySelectorAll('.line-items-col-discount');
+        discountElements.forEach(el => {
+            el.style.display = hasDiscounts ? 'block' : 'none';
+        });
+
+        // Adjust grid template columns based on discount visibility
+        const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');
+        gridElements.forEach(el => {
+            if (hasDiscounts) {
+                // 7 columns: Name, QTY, Price, VAT, Discount, Total, Actions
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0';
+            } else {
+                // 6 columns: Name, QTY, Price, VAT, Total, Actions (no Discount)  
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.8fr 0';
+            }
         });
         
         // Update summary

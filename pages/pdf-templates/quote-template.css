@@ -100,6 +100,15 @@ html body.pdf-template-body .container-center {
     box-sizing: border-box !important;
 }
 
+/* REMOVE LINE ITEM BORDERS for clean PDF look */
+.pdf-template-body .line-item-row {
+    border-bottom: none !important;
+}
+
+.pdf-template-body .line-item-row:last-child {
+    border-bottom: none !important;
+}
+
 .pdf-container {
     width: 794px !important; /* FORCE exact A4 width */
     max-width: 794px !important; /* A4 width at 96 DPI for proper PDF rendering */

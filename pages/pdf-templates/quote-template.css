@@ -479,10 +479,15 @@ html .pdf-container .line-items-table-header {
     display: none !important;
 }
 
+/* OVERRIDE CSS VARIABLES for PDF template */
+.pdf-template-body {
+    --line-items-grid: 1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr !important;
+}
+
 /* JavaScript will override this by setting inline style when discounts exist */
 .pdf-template-body .line-items-grid,
 .pdf-template-body .line-items-table-header {
-    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr !important;
+    grid-template-columns: var(--line-items-grid) !important;
 }
 
 /* DISABLE ALL MOBILE CSS FOR PDF TEMPLATE - Only desktop rendering needed */

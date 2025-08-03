@@ -467,17 +467,17 @@ class QuotePDFTemplate {
         
         console.log(`🔧 Discount column visibility: ${hasDiscounts ? 'visible' : 'hidden'} (${lineItems.length} items checked)`);
 
-        // Adjust grid template columns based on discount visibility
-        const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');
-        gridElements.forEach(el => {
+        // Adjust CSS variable for grid template columns based on discount visibility
+        const pdfBody = document.querySelector('.pdf-template-body');
+        if (pdfBody) {
             if (hasDiscounts) {
                 // 6 columns: Name, QTY, Price, VAT, Discount, Total (discount gets space)
-                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr';
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr');
             } else {
                 // 6 columns: Name, QTY, Price, VAT, [Hidden Discount], Total (discount gets 0fr)  
-                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr';
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr');
             }
-        });
+        }
         
         // Update summary
         this.updateSummary();

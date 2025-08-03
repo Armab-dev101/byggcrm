@@ -167,9 +167,12 @@
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Project description: Exact border matching with header */
+/* Project description: Flex layout matching header exactly */
 .pdf-template-body #preview-project-section,
 .pdf-container #preview-project-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--spacing-md) !important;
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-bottom: none !important;

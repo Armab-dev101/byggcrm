@@ -516,7 +516,16 @@ html .pdf-container .line-items-table-header {
     }
     
     /* Keep grid layout for all columns */
-    .pdf-template-body .line-items-col-name,
+    .pdf-template-body .line-items-col-name {
+        display: flex !important;
+        justify-content: flex-start !important;  /* Left-align name column */
+        align-items: flex-start !important;     /* Top-align for multi-line content */
+        flex-direction: column !important;      /* Stack name and description */
+        padding: 0 !important;
+        border-bottom: none !important;
+        text-align: left !important;
+    }
+    
     .pdf-template-body .line-items-col-qty,
     .pdf-template-body .line-items-col-type,
     .pdf-template-body .line-items-col-price,
@@ -524,11 +533,11 @@ html .pdf-container .line-items-table-header {
     .pdf-template-body .line-items-col-discount,
     .pdf-template-body .line-items-col-total {
         display: flex !important;
-        justify-content: space-between !important;
+        justify-content: flex-end !important;    /* Right-align other columns */
         align-items: center !important;
         padding: 0 !important;
         border-bottom: none !important;
-        text-align: inherit !important;
+        text-align: right !important;
     }
 }
 

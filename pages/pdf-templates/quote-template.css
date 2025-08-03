@@ -285,6 +285,7 @@
     align-items: center !important;
     background: transparent !important;
     border: none !important;
+    border-bottom: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 0 16px 0 !important;
@@ -321,6 +322,14 @@
 .pdf-container .line-items-col-total::before {
     display: none !important;
     content: none !important;
+}
+
+/* Remove all border lines from line items rows */
+.pdf-template-body .line-item-row,
+.pdf-container .line-item-row {
+    border: none !important;
+    border-bottom: none !important;
+    background: transparent !important;
 }
 
 /* ========================================

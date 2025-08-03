@@ -2612,7 +2612,7 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
             format: 'A4',
             printBackground: true,
             preferCSSPageSize: false,
-            margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' },
+            margin: { top: '5mm', bottom: '5mm', left: '5mm', right: '5mm' },
             scale: 1.0,
             timeout: 60000
         });
@@ -2771,7 +2771,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             format: 'A4',
             printBackground: true,
             preferCSSPageSize: false,
-            margin: { top: '10mm', bottom: '10mm', left: '10mm', right: '10mm' },
+            margin: { top: '5mm', bottom: '5mm', left: '5mm', right: '5mm' },
             scale: 1.0,
             timeout: 60000
         });

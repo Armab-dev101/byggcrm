@@ -2557,7 +2557,7 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         const page = await browser.newPage();
         
         // Set viewport for consistent rendering
-        await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
+        await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
         
         // Load the template page
         await page.goto(templateUrl, { 
@@ -2716,7 +2716,7 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         const page = await browser.newPage();
         
         // Set viewport for consistent rendering
-        await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
+        await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 1 });
         
         // Load the template page
         await page.goto(templateUrl, { 

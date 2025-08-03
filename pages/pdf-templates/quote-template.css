@@ -100,14 +100,7 @@ html body.pdf-template-body .container-center {
     box-sizing: border-box !important;
 }
 
-/* REMOVE LINE ITEM BORDERS for clean PDF look */
-.pdf-template-body .line-item-row {
-    border-bottom: none !important;
-}
-
-.pdf-template-body .line-item-row:last-child {
-    border-bottom: none !important;
-}
+/* NOTE: Line item borders are handled in the main line-item-row rule below */
 
 .pdf-container {
     width: 794px !important; /* FORCE exact A4 width */
@@ -495,10 +488,10 @@ html .pdf-container .container-center {
     content: none !important;
 }
 
-/* Allow consistent borders between line items like preview page with proper spacing */
+/* Clean line items WITHOUT borders for professional PDF look */
 .pdf-template-body .line-item-row,
 .pdf-container .line-item-row {
-    border-bottom: 1px solid #f1f3f5 !important;
+    border-bottom: none !important;
     background: transparent !important;
     padding: 12px 16px !important; /* Same spacing as review page for consistent UX */
     display: grid !important;

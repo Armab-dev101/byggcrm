@@ -118,6 +118,9 @@
     border-bottom: none !important;
     border-radius: 12px 12px 0 0 !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: none !important;
 }
 
 /* Ensure job title section stays flexible */
@@ -164,7 +167,7 @@
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Project description: Same width as header (not full width) */
+/* Project description: Match header styling exactly */
 .pdf-template-body #preview-project-section,
 .pdf-container #preview-project-section {
     background: #ffffff !important;
@@ -172,7 +175,10 @@
     border-radius: 12px !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
     padding: 32px !important;
+    margin: 0 !important;
     margin-bottom: 24px !important;
+    width: auto !important;
+    max-width: none !important;
 }
 
 .pdf-template-body #preview-project-section .section-content,

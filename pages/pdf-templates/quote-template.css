@@ -24,6 +24,7 @@ body.pdf-template-body {
     min-width: 794px !important;
     margin: 0 auto !important;
     overflow-x: hidden !important;
+    overflow-y: auto !important; /* Allow vertical scrolling */
 }
 
 /* Override any width settings on main containers */
@@ -53,7 +54,8 @@ body.pdf-template-body .document-section {
     width: 794px !important;
     max-width: 794px !important;
     min-width: 794px !important;
-    overflow: hidden !important;
+    overflow-x: hidden !important; /* Only hide horizontal overflow */
+    overflow-y: auto !important; /* Allow vertical scrolling */
     box-sizing: border-box !important;
 }
 

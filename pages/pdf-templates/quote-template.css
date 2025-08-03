@@ -17,6 +17,14 @@ body.pdf-template-body *,
     box-sizing: border-box !important;
 }
 
+/* CRITICAL: Override global container classes */
+body.pdf-template-body .container,
+body.pdf-template-body .container-center {
+    max-width: 794px !important;
+    width: auto !important;
+    padding: 0 !important;
+}
+
 /* Force body and container to exact A4 width */
 body.pdf-template-body {
     width: 794px !important;

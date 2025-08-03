@@ -351,6 +351,14 @@ html .pdf-container .container-center {
     margin: 0 !important;
 }
 
+/* Remove height restrictions on line items table body for PDF - allow unlimited growth */
+.pdf-template-body .line-items-table-body,
+.pdf-container .line-items-table-body {
+    max-height: none !important; /* Remove 600px height limit */
+    overflow-y: visible !important; /* No scrolling, show all items */
+    overflow-x: hidden !important; /* Keep horizontal overflow hidden for A4 width */
+}
+
 /* Terms and Attachments sections - remove the section box wrappers */
 .pdf-template-body #quote-terms-section,
 .pdf-container #quote-terms-section,

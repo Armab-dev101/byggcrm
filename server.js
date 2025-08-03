@@ -3288,18 +3288,9 @@ app.get('/pdf-template/quote/:id/', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template.html'));
 });
 
-// PDF Template Demo (with sample data - no API calls)
-app.get('/pdf-template/demo', (req, res) => {
-    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template-demo.html'));
-});
-
 // Working template (static content - our main template for testing)
 app.get('/working-template.html', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/pdf-templates/working-template.html'));
-});
-
-app.get('/pdf-template/demo/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'pages/pdf-templates/quote-template-demo.html'));
 });
 
 // Quote preview routes

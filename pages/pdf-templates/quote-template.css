@@ -111,8 +111,8 @@
     justify-content: space-between !important;
     align-items: flex-start !important;
     gap: 32px !important;
-    /* Updated styling to match preview */
-    padding: 32px;
+    /* Updated styling with design tokens */
+    padding: var(--spacing-xl);
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-bottom: none !important;
@@ -167,16 +167,16 @@
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Project description: Match header styling exactly */
+/* Project description: Perfect spacing consistency with design tokens */
 .pdf-template-body #preview-project-section,
 .pdf-container #preview-project-section {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 12px !important;
     box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
-    padding: 32px !important;
+    padding: var(--spacing-xl) !important;
     margin: 0 !important;
-    margin-bottom: 24px !important;
+    margin-bottom: var(--spacing-lg) !important;
     width: auto !important;
     max-width: none !important;
 }

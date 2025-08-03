@@ -276,57 +276,38 @@ html .pdf-container .container-center {
 }
 
 /* Project description: Flex layout matching header exactly */
-.pdf-template-body #preview-project-section,
-.pdf-container #preview-project-section {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: var(--spacing-md) !important;
-    background: #ffffff !important;
+/* Project section inherits standard document-section styling */
+.pdf-template-body #quote-project-section,
+.pdf-container #quote-project-section {
+    /* Uses standard document-section box styling */
+}
+
+/* Section content within document sections - clean styling */
+.pdf-template-body .document-section .section-content,
+.pdf-container .document-section .section-content {
+    background: #f8f9fa !important;
     border: 1px solid #e5e7eb !important;
-    border-bottom: none !important;
-    border-radius: 12px 12px 0 0 !important;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
-    padding: var(--spacing-xl) !important;
-    margin: 0 !important;
-    margin-bottom: var(--spacing-lg) !important;
+    border-radius: 8px !important;
+    padding: var(--spacing-lg) !important;
+    margin-top: var(--spacing-md) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
 
-.pdf-template-body #preview-project-section .section-content,
-.pdf-container #preview-project-section .section-content {
+/* Line items section gets standard box styling but needs less padding */
+.pdf-template-body #quote-line-items-section,
+.pdf-container #quote-line-items-section {
+    padding: var(--spacing-lg) !important; /* Reduced padding for line items */
+}
+
+/* Line items section content has no extra wrapper styling */
+.pdf-template-body #quote-line-items-section .section-content,
+.pdf-container #quote-line-items-section .section-content {
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    /* Remove all layout constraints to match header width exactly */
-    display: block !important;
-    position: static !important;
-}
-
-/* Remove all container styling from line items - neutralize ALL layers */
-.pdf-template-body #preview-line-items-section,
-.pdf-container #preview-line-items-section {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-
-.pdf-template-body #preview-line-items-section .section-content,
-.pdf-container #preview-line-items-section .section-content {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
 }
 
 /* Use consistent line items table container styling like preview page */
@@ -340,14 +321,22 @@ html .pdf-container .container-center {
     margin: 0 !important;
 }
 
-/* Remove all container styling from digital signature */
+/* Terms and Attachments sections use standard document-section styling */
+.pdf-template-body #quote-terms-section,
+.pdf-container #quote-terms-section,
+.pdf-template-body #quote-attachments-section,
+.pdf-container #quote-attachments-section {
+    /* Uses standard document-section box styling */
+}
+
+/* Digital signature gets minimal styling */
 .pdf-template-body .acceptance-section,
 .pdf-container .acceptance-section {
     background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    margin-top: 24px !important;
+    margin-top: var(--spacing-lg) !important;
     padding: 0 !important;
 }
 
@@ -355,14 +344,16 @@ html .pdf-container .container-center {
    REDUCED SPACING AND MARGINS
    ======================================== */
 
-/* Remove ALL padding from document-section wrapper to prevent conflicts */
+/* Remove border lines and give each section its own box styling */
 .pdf-template-body .document-section,
 .pdf-container .document-section {
-    padding: 0 !important;
-    margin: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    /* Let specific section styling (like #preview-project-section) handle all layout */
+    padding: var(--spacing-xl) !important;
+    margin: 0 0 var(--spacing-lg) 0 !important; /* Add gap between sections */
+    border: 1px solid #e5e7eb !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 6px rgba(0, 0, 0, 0.02) !important;
+    /* Each section gets its own clean box - no border-bottom lines */
 }
 
 /* ========================================

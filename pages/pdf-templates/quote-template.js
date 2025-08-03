@@ -473,11 +473,11 @@ class QuotePDFTemplate {
         const pdfBody = document.querySelector('.pdf-template-body');
         if (pdfBody) {
             if (hasDiscounts) {
-                // 7 columns: Name, QTY, Price, VAT, Discount, Total, Actions (discount gets space)
-                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0');
+                // 6 columns: Name, QTY, Price, VAT, Discount, Total (discount gets space, no actions)
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr');
             } else {
-                // 7 columns: Name, QTY, Price, VAT, [Hidden Discount], Total, Actions (discount gets 0fr)  
-                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr 0');
+                // 6 columns: Name, QTY, Price, VAT, [Hidden Discount], Total (discount gets 0fr, no actions)  
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr');
             }
         }
         

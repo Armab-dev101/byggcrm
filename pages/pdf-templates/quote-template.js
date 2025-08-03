@@ -414,7 +414,6 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">-</div>
                 <div class="line-items-col-discount">-</div>
                 <div class="line-items-col-total">-</div>
-                <div class="line-items-col-actions"></div>
             `;
             lineItemsContainer.appendChild(emptyRow);
             return;
@@ -455,7 +454,6 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
                 <div class="line-items-col-discount">${discountDisplay}</div>
                 <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
-                <div class="line-items-col-actions"></div>
             `;
             
             lineItemsContainer.appendChild(row);
@@ -473,11 +471,11 @@ class QuotePDFTemplate {
         const gridElements = document.querySelectorAll('.line-items-grid, .line-items-table-header');
         gridElements.forEach(el => {
             if (hasDiscounts) {
-                // 7 columns: Name, QTY, Price, VAT, Discount, Total, Actions
-                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0';
+                // 6 columns: Name, QTY, Price, VAT, Discount, Total (no Actions for PDF)
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr';
             } else {
-                // 6 columns: Name, QTY, Price, VAT, Total, Actions (no Discount)  
-                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.8fr 0';
+                // 5 columns: Name, QTY, Price, VAT, Total (no Discount, no Actions for PDF)  
+                el.style.gridTemplateColumns = '1.4fr 0.5fr 0.8fr 0.8fr 0.8fr';
             }
         });
         

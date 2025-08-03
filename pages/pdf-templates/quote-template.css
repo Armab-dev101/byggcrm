@@ -482,7 +482,7 @@ html .pdf-container .line-items-table-header {
 /* JavaScript will override this by setting inline style when discounts exist */
 .pdf-template-body .line-items-grid,
 .pdf-template-body .line-items-table-header {
-    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.8fr 0 !important;
+    grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.8fr !important;
 }
 
 /* DISABLE ALL MOBILE CSS FOR PDF TEMPLATE - Only desktop rendering needed */
@@ -541,7 +541,6 @@ html .pdf-container .line-items-table-header {
     .pdf-template-body .line-items-col-type,
     .pdf-template-body .line-items-col-price,
     .pdf-template-body .line-items-col-vat,
-    .pdf-template-body .line-items-col-discount,
     .pdf-template-body .line-items-col-total {
         display: flex !important;
         justify-content: flex-end !important;    /* Right-align other columns */
@@ -549,6 +548,14 @@ html .pdf-container .line-items-table-header {
         padding: 0 !important;
         border-bottom: none !important;
         text-align: right !important;
+    }
+    
+    /* FORCE HIDE discount column in mobile context */
+    .pdf-template-body .line-items-col-discount {
+        display: none !important;
+        visibility: hidden !important;
+        width: 0 !important;
+        overflow: hidden !important;
     }
 }
 

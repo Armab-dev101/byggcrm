@@ -414,6 +414,7 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">-</div>
                 <div class="line-items-col-discount">-</div>
                 <div class="line-items-col-total">-</div>
+                <div class="line-items-col-actions"></div>
             `;
             lineItemsContainer.appendChild(emptyRow);
             return;
@@ -454,6 +455,7 @@ class QuotePDFTemplate {
                 <div class="line-items-col-vat">${this.formatCurrency(lineVat)}</div>
                 <div class="line-items-col-discount">${discountDisplay}</div>
                 <div class="line-items-col-total">${this.formatCurrency(lineTotal)}</div>
+                <div class="line-items-col-actions"><!-- Hidden for PDF --></div>
             `;
             
             lineItemsContainer.appendChild(row);
@@ -467,15 +469,15 @@ class QuotePDFTemplate {
         
         console.log(`🔧 Discount column visibility: ${hasDiscounts ? 'visible' : 'hidden'} (${lineItems.length} items checked)`);
 
-        // Adjust CSS variable for grid template columns based on discount visibility
+        // Adjust CSS variable for grid template columns based on discount visibility  
         const pdfBody = document.querySelector('.pdf-template-body');
         if (pdfBody) {
             if (hasDiscounts) {
-                // 6 columns: Name, QTY, Price, VAT, Discount, Total (discount gets space)
-                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr');
+                // 7 columns: Name, QTY, Price, VAT, Discount, Total, Actions (discount gets space)
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0');
             } else {
-                // 6 columns: Name, QTY, Price, VAT, [Hidden Discount], Total (discount gets 0fr)  
-                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr');
+                // 7 columns: Name, QTY, Price, VAT, [Hidden Discount], Total, Actions (discount gets 0fr)  
+                pdfBody.style.setProperty('--line-items-grid', '1.4fr 0.5fr 0.8fr 0.8fr 0fr 0.8fr 0');
             }
         }
         

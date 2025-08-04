@@ -636,8 +636,12 @@ class QuotePDFTemplate {
                 return; // Don't append failed images
             }
         } else {
-            // Skip non-image files completely - only show images in PDF
-            return; // Don't append non-image attachments
+            // For non-image files, show filename in minimal style
+            attachmentItem.innerHTML = `
+                <div class="pdf-attachment-file-display">
+                    <div class="pdf-attachment-filename">${filename}</div>
+                </div>
+            `;
         }
         
         container.appendChild(attachmentItem);

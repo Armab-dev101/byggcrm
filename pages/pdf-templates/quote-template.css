@@ -758,6 +758,32 @@ html.pdf-template body.pdf-template-body:root {
     box-shadow: none !important;
 }
 
+/* Non-image files display - minimal filename only */
+.pdf-template-body .pdf-attachment-file-display,
+.pdf-container .pdf-attachment-file-display {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 200px !important;
+    page-break-before: always !important; /* Each file on new page */
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+    background: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.pdf-template-body .pdf-attachment-filename,
+.pdf-container .pdf-attachment-filename {
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    color: var(--text-dark) !important;
+    text-align: center !important;
+    word-break: break-word !important;
+    max-width: 90% !important;
+}
+
 /* Attachment items with embedded content - Full page */
 .pdf-template-body .pdf-attachment-item,
 .pdf-container .pdf-attachment-item {
@@ -777,7 +803,7 @@ html.pdf-template body.pdf-template-body:root {
     padding: 0 !important;
 }
 
-/* Page break optimization for fullsize images */
+/* Page break optimization for all attachments */
 @media print {
     .pdf-template-body .pdf-attachment-item,
     .pdf-container .pdf-attachment-item {
@@ -789,6 +815,12 @@ html.pdf-template body.pdf-template-body:root {
     .pdf-container .pdf-embedded-image-fullsize {
         page-break-inside: avoid !important;
         max-height: none !important; /* Full height for print */
+    }
+    
+    .pdf-template-body .pdf-attachment-file-display,
+    .pdf-container .pdf-attachment-file-display {
+        page-break-inside: avoid !important;
+        min-height: 200px !important;
     }
 }
 

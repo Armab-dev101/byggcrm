@@ -720,12 +720,14 @@ html.pdf-template body.pdf-template-body:root {
     align-items: center !important;
     gap: 12px !important;
     padding: 12px 16px !important;
-    background: #f8f9fa !important;
-    border: 1px solid #e5e7eb !important;
+    background: #A64D79 !important; /* Light purple background */
+    border: 1px solid #741C47 !important; /* Darker purple border */
     border-radius: 8px !important;
     text-decoration: none !important;
-    color: #374151 !important;
+    color: #ffffff !important; /* White text */
     page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
 }
 
 /* Attachment icon styling for PDF */
@@ -736,11 +738,12 @@ html.pdf-template body.pdf-template-body:root {
     justify-content: center !important;
     width: 32px !important;
     height: 32px !important;
-    background: #741C47 !important; /* Purple theme color */
-    color: white !important;
+    background: #ffffff !important; /* White background for contrast */
+    color: #741C47 !important; /* Dark purple icon color */
     border-radius: 6px !important;
     font-size: 14px !important;
     flex-shrink: 0 !important;
+    border: 1px solid rgba(255, 255, 255, 0.5) !important; /* Subtle border */
 }
 
 /* Attachment details for PDF */
@@ -753,7 +756,7 @@ html.pdf-template body.pdf-template-body:root {
 .pdf-template-body .attachment-quote-name,
 .pdf-container .attachment-quote-name {
     font-weight: 500 !important;
-    color: #374151 !important;
+    color: #ffffff !important; /* White text for visibility */
     margin-bottom: 2px !important;
     font-size: 14px !important;
 }
@@ -762,7 +765,7 @@ html.pdf-template body.pdf-template-body:root {
 .pdf-template-body .attachment-quote-size,
 .pdf-container .attachment-quote-size {
     font-size: 12px !important;
-    color: #6b7280 !important;
+    color: #f3f4f6 !important; /* Light gray on purple background */
 }
 
 /* URL display for PDF context */
@@ -772,7 +775,7 @@ html.pdf-template body.pdf-template-body:root {
     align-items: center !important;
     justify-content: flex-end !important;
     font-size: 10px !important;
-    color: #6b7280 !important;
+    color: #f3f4f6 !important; /* Light color on purple background */
     max-width: 200px !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -784,10 +787,11 @@ html.pdf-template body.pdf-template-body:root {
 .pdf-container .pdf-file-url {
     font-family: 'Courier New', monospace !important;
     font-size: 9px !important;
-    background: #f3f4f6 !important;
+    background: rgba(255, 255, 255, 0.2) !important; /* Semi-transparent white background */
     padding: 2px 6px !important;
     border-radius: 4px !important;
-    color: #4b5563 !important;
+    color: #ffffff !important; /* White text */
+    border: 1px solid rgba(255, 255, 255, 0.3) !important; /* Subtle white border */
 }
 
 /* ========================================

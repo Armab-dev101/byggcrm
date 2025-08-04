@@ -626,62 +626,23 @@ class QuotePDFTemplate {
             try {
                 const imageDataUrl = await this.loadImageAsDataUrl(fileUrl);
                 
+                // Full-page image without header or description
                 attachmentItem.innerHTML = `
-                    <div class="pdf-attachment-header">
-                        <div class="attachment-quote-icon">
-                            <i class="${fileIcon}"></i>
-                        </div>
-                        <div class="attachment-quote-details">
-                            <div class="attachment-quote-name">${filename}</div>
-                            <div class="attachment-quote-size">Image attachment</div>
-                        </div>
-                    </div>
-                    <div class="pdf-attachment-content">
-                        <img src="${imageDataUrl}" alt="${filename}" class="pdf-embedded-image" />
-                    </div>
+                    <img src="${imageDataUrl}" alt="${filename}" class="pdf-embedded-image-fullsize" />
                 `;
             } catch (error) {
                 console.error(`📄 Failed to load image ${filename}:`, error);
-                this.renderAttachmentFallback(attachmentItem, filename, fileIcon, 'Failed to load image');
+                // Skip failed images completely - don't show error cards
+                return; // Don't append failed images
             }
-        } else if (fileExtension === 'pdf') {
-            // For PDF files, show info (can't embed PDF in PDF easily)
-            this.renderAttachmentInfo(attachmentItem, filename, fileIcon, 'PDF Document - Available separately');
         } else {
-            // For other files, show file info
-            this.renderAttachmentInfo(attachmentItem, filename, fileIcon, `${fileExtension.toUpperCase()} File - Download separately`);
+            // Skip non-image files completely - only show images in PDF
+            return; // Don't append non-image attachments
         }
         
         container.appendChild(attachmentItem);
     }
-    
-    renderAttachmentInfo(element, filename, fileIcon, description) {
-        element.innerHTML = `
-            <div class="pdf-attachment-header">
-                <div class="attachment-quote-icon">
-                    <i class="${fileIcon}"></i>
-                </div>
-                <div class="attachment-quote-details">
-                    <div class="attachment-quote-name">${filename}</div>
-                    <div class="attachment-quote-size">${description}</div>
-                </div>
-            </div>
-        `;
-    }
-    
-    renderAttachmentFallback(element, filename, fileIcon, errorMessage) {
-        element.innerHTML = `
-            <div class="pdf-attachment-header">
-                <div class="attachment-quote-icon">
-                    <i class="fas fa-exclamation-triangle"></i>
-                </div>
-                <div class="attachment-quote-details">
-                    <div class="attachment-quote-name">${filename}</div>
-                    <div class="attachment-quote-size">${errorMessage}</div>
-                </div>
-            </div>
-        `;
-    }
+    // Removed renderAttachmentInfo and renderAttachmentFallback - not needed for fullsize images
     
     async loadImageAsDataUrl(imageUrl) {
         return new Promise((resolve, reject) => {

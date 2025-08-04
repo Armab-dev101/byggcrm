@@ -620,6 +620,14 @@ class QuotePDFTemplate {
         attachmentItem.className = 'attachment-quote-item pdf-attachment-item';
         attachmentItem.id = `attachment-${index}`;
         
+        // Skip PDF files completely - they are handled by backend PDF merging
+        // PDF attachments are automatically merged as separate pages after HTML→PDF conversion
+        // This prevents duplicate display (once in HTML template + once as merged pages)
+        if (fileExtension === 'pdf') {
+            console.log(`📄 Skipping PDF attachment ${filename} - will be merged as separate pages by server`);
+            return; // PDF files are merged as separate pages, not shown in HTML template
+        }
+        
         // Check if it's an image that we can embed
         if (this.isImageFile(fileExtension)) {
             try {
@@ -635,7 +643,7 @@ class QuotePDFTemplate {
                 return; // Don't append failed images
             }
         } else {
-            // For non-image files, show filename with file type info
+            // For non-image, non-PDF files (Word, Excel, etc.), show filename with file type info
             const fileIcon = this.getFileIcon(fileExtension);
             const fileType = fileExtension.toUpperCase() || 'FILE';
             

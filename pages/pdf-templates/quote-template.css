@@ -712,27 +712,26 @@ html.pdf-template body.pdf-template-body:root {
     padding: 0 !important;
 }
 
-/* Hide any old attachment styling that might cause duplicates */
+/* Ensure clean attachment display - no old elements visible */
 .pdf-template-body .attachment-quote-item:not(.pdf-attachment-item),
-.pdf-container .attachment-quote-item:not(.pdf-attachment-item),
-.attachments-quote-list .attachment-quote-item:not(.pdf-attachment-item) {
-    display: none !important; /* Hide old attachment styling completely */
+.pdf-container .attachment-quote-item:not(.pdf-attachment-item) {
+    display: none !important;
 }
 
-/* Hide all old attachment styling - not needed for fullsize images */
+/* Hide any legacy attachment elements that might cause issues */
 .pdf-template-body .attachment-quote-icon,
 .pdf-container .attachment-quote-icon,
 .pdf-template-body .attachment-quote-details,
 .pdf-container .attachment-quote-details,
-.pdf-template-body .attachment-quote-name,
-.pdf-container .attachment-quote-name,
+.pdf-template-body .attachment-quote-name:not(.pdf-attachment-filename),
+.pdf-container .attachment-quote-name:not(.pdf-attachment-filename),
 .pdf-template-body .attachment-quote-size,
 .pdf-container .attachment-quote-size,
 .pdf-template-body .attachment-quote-download,
 .pdf-container .attachment-quote-download,
 .pdf-template-body .pdf-file-url,
 .pdf-container .pdf-file-url {
-    display: none !important; /* Hide all old attachment elements */
+    display: none !important;
 }
 
 /* ========================================
@@ -813,6 +812,7 @@ html.pdf-template body.pdf-template-body:root {
     overflow: visible !important;
     background: transparent !important;
     border: none !important;
+    display: block !important;
 }
 
 

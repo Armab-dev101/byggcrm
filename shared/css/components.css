@@ -196,6 +196,12 @@
   color: #FFFFFF !important;
 }
 
+.btn-primary:active {
+  background-color: var(--light-purple) !important;
+  color: #FFFFFF !important;
+  transform: scale(0.98);
+}
+
 .btn-dark {
   background: var(--dark-purple);
   color: #FFFFFF !important;
@@ -230,6 +236,20 @@
 
 .btn-light:hover i {
   color: #FFFFFF !important;
+}
+
+.btn-light:active {
+  background-color: var(--light-purple) !important;
+  color: #FFFFFF !important;
+  transform: scale(0.98);
+}
+
+/* Specific styling for PDF download buttons */
+[data-pdf-download]:active,
+button[data-pdf-download]:active {
+  background-color: var(--light-purple) !important;
+  color: #FFFFFF !important;
+  transform: scale(0.98);
 }
 
 .btn-danger {

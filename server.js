@@ -11,6 +11,7 @@ const fetch = require('node-fetch');
 const path = require('path');
 const multer = require('multer');
 const puppeteer = require('puppeteer');
+const { PDFDocument } = require('pdf-lib');
 require('dotenv').config();
 
 const app = express();
@@ -2485,6 +2486,112 @@ app.post('/api/public/quotes/:id/track-open', async (req, res) => {
     }
 });
 
+/**
+ * Merge main PDF with attachment PDFs
+ * @param {Buffer} mainPdfBuffer - The main PDF (quote) as buffer
+ * @param {Array} attachmentPdfBuffers - Array of PDF attachment buffers
+ * @returns {Buffer} - Merged PDF as buffer
+ */
+async function mergePdfsWithAttachments(mainPdfBuffer, attachmentPdfBuffers = []) {
+    try {
+        console.log('📄 Starting PDF merge process:', {
+            mainPdfSize: mainPdfBuffer.length,
+            attachmentCount: attachmentPdfBuffers.length,
+            attachmentSizes: attachmentPdfBuffers.map(buf => buf.length)
+        });
+
+        // Create new PDF document
+        const mergedPdf = await PDFDocument.create();
+
+        // Add main PDF pages
+        const mainPdf = await PDFDocument.load(mainPdfBuffer);
+        const mainPages = await mergedPdf.copyPages(mainPdf, mainPdf.getPageIndices());
+        mainPages.forEach((page) => mergedPdf.addPage(page));
+        
+        console.log('📄 Added main PDF pages:', mainPages.length);
+
+        // Add attachment PDF pages
+        for (let i = 0; i < attachmentPdfBuffers.length; i++) {
+            try {
+                const attachmentBuffer = attachmentPdfBuffers[i];
+                console.log(`📄 Processing attachment ${i + 1}/${attachmentPdfBuffers.length}, size: ${attachmentBuffer.length} bytes`);
+                
+                const attachmentPdf = await PDFDocument.load(attachmentBuffer);
+                const attachmentPages = await mergedPdf.copyPages(attachmentPdf, attachmentPdf.getPageIndices());
+                attachmentPages.forEach((page) => mergedPdf.addPage(page));
+                
+                console.log(`📄 Added attachment ${i + 1} pages:`, attachmentPages.length);
+            } catch (attachmentError) {
+                console.error(`❌ Error processing attachment ${i + 1}:`, attachmentError);
+                // Continue with other attachments even if one fails
+            }
+        }
+
+        // Generate final merged PDF
+        const mergedPdfBytes = await mergedPdf.save();
+        console.log('✅ PDF merge completed, final size:', mergedPdfBytes.length);
+        
+        return Buffer.from(mergedPdfBytes);
+    } catch (error) {
+        console.error('❌ Error merging PDFs:', error);
+        // Return original PDF if merge fails
+        return mainPdfBuffer;
+    }
+}
+
+/**
+ * Fetch PDF attachments from PocketBase
+ * @param {Object} quote - Quote object with attachments
+ * @param {string} adminToken - Admin token for PocketBase API
+ * @returns {Array} - Array of PDF attachment buffers
+ */
+async function fetchPdfAttachments(quote, adminToken) {
+    const pdfAttachments = [];
+    
+    if (!quote.attachments || quote.attachments.length === 0) {
+        console.log('📄 No attachments found for quote');
+        return pdfAttachments;
+    }
+
+    console.log('📄 Fetching PDF attachments:', quote.attachments.length, 'total attachments');
+
+    for (const filename of quote.attachments) {
+        try {
+            // Only process PDF files
+            if (!filename.toLowerCase().endsWith('.pdf')) {
+                console.log(`📄 Skipping non-PDF attachment: ${filename}`);
+                continue;
+            }
+
+            console.log(`📄 Fetching PDF attachment: ${filename}`);
+            
+            // Construct file URL
+            const fileUrl = `${process.env.POCKETBASE_URL}/api/files/quotes/${quote.id}/${filename}`;
+            
+            // Fetch file with admin token
+            const response = await fetch(fileUrl, {
+                method: 'GET',
+                headers: {
+                    'Authorization': adminToken
+                }
+            });
+
+            if (response.ok) {
+                const buffer = await response.buffer();
+                pdfAttachments.push(buffer);
+                console.log(`✅ Successfully fetched PDF: ${filename}, size: ${buffer.length} bytes`);
+            } else {
+                console.warn(`⚠️ Failed to fetch PDF attachment ${filename}:`, response.status, response.statusText);
+            }
+        } catch (error) {
+            console.error(`❌ Error fetching PDF attachment ${filename}:`, error);
+        }
+    }
+
+    console.log(`📄 Successfully fetched ${pdfAttachments.length} PDF attachments`);
+    return pdfAttachments;
+}
+
 // Public PDF generation endpoint (no auth required - uses public quote endpoint for data)
 app.get('/api/public/quotes/:id/pdf', async (req, res) => {
     let browser;
@@ -2629,14 +2736,18 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         
         await browser.close();
         
+        // Fetch PDF attachments and merge with main PDF
+        const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
+        const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
+        
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
-        res.setHeader('Content-Length', pdf.length);
+        res.setHeader('Content-Length', finalPdf.length);
         res.setHeader('Cache-Control', 'no-cache');
         
         // Send PDF as binary data
-        res.end(pdf, 'binary');
+        res.end(finalPdf, 'binary');
         
         console.log('✅ Public PDF generated and sent successfully');
         
@@ -2798,14 +2909,18 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         
         await browser.close();
         
+        // Fetch PDF attachments and merge with main PDF
+        const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
+        const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
+        
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
-        res.setHeader('Content-Length', pdf.length);
+        res.setHeader('Content-Length', finalPdf.length);
         res.setHeader('Cache-Control', 'no-cache');
         
         // Send PDF as binary data
-        res.end(pdf, 'binary');
+        res.end(finalPdf, 'binary');
         
         console.log('✅ Admin PDF generated and sent successfully');
         

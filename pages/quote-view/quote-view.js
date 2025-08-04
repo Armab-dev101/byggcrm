@@ -1481,7 +1481,8 @@ class QuoteViewPage {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
-                    btn.style.color = ''; // Keep button's original color
+                    // Override disabled button color with important to show proper color
+                    btn.style.setProperty('color', 'var(--light-purple)', 'important');
                 }
             });
             
@@ -1538,7 +1539,8 @@ class QuoteViewPage {
             printButtons.forEach(btn => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.style.color = ''; // Reset to original button color
+                    // Remove the important color override to restore original button styling
+                    btn.style.removeProperty('color');
                     // Restore original button content based on context
                     const icon = '<i class="fas fa-download"></i>';
                     if (btn.textContent.includes('Signed')) {

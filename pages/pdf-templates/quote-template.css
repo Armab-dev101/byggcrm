@@ -795,6 +795,88 @@ html.pdf-template body.pdf-template-body:root {
 }
 
 /* ========================================
+   EMBEDDED ATTACHMENTS STYLING
+   ======================================== */
+
+/* Attachment header styling */
+.pdf-template-body .pdf-attachment-header,
+.pdf-container .pdf-attachment-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 12px 16px !important;
+    background: #A64D79 !important; /* Light purple background */
+    border: 1px solid #741C47 !important; /* Darker purple border */
+    border-radius: 8px 8px 0 0 !important; /* Rounded top corners only */
+    color: #ffffff !important; /* White text */
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+}
+
+/* Attachment content area */
+.pdf-template-body .pdf-attachment-content,
+.pdf-container .pdf-attachment-content {
+    background: #ffffff !important;
+    border: 1px solid #741C47 !important;
+    border-top: none !important; /* Connect to header */
+    border-radius: 0 0 8px 8px !important; /* Rounded bottom corners only */
+    padding: 16px !important;
+    text-align: center !important;
+    page-break-inside: avoid !important;
+}
+
+/* Embedded images in PDF */
+.pdf-template-body .pdf-embedded-image,
+.pdf-container .pdf-embedded-image {
+    max-width: 100% !important;
+    max-height: 400px !important; /* Limit height to prevent page overflow */
+    width: auto !important;
+    height: auto !important;
+    border-radius: 4px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+    display: block !important;
+    margin: 0 auto !important;
+    page-break-inside: avoid !important;
+}
+
+/* Attachment items with embedded content */
+.pdf-template-body .pdf-attachment-item,
+.pdf-container .pdf-attachment-item {
+    margin-bottom: 20px !important;
+    page-break-inside: avoid !important;
+    overflow: hidden !important;
+}
+
+/* Override previous attachment styling for new structure */
+.pdf-template-body .pdf-attachment-item:not(.pdf-attachment-item) .attachment-quote-item,
+.pdf-container .pdf-attachment-item:not(.pdf-attachment-item) .attachment-quote-item {
+    /* Keep old styling for non-embedded attachments */
+}
+
+/* Ensure attachment section has proper spacing */
+.pdf-template-body .attachments-quote-list,
+.pdf-container .attachments-quote-list {
+    display: block !important; /* Change from flex to block for better PDF layout */
+    margin-top: 16px !important;
+}
+
+/* Page break optimization for attachments */
+@media print {
+    .pdf-template-body .pdf-attachment-item,
+    .pdf-container .pdf-attachment-item {
+        page-break-inside: avoid !important;
+        page-break-after: auto !important;
+    }
+    
+    .pdf-template-body .pdf-embedded-image,
+    .pdf-container .pdf-embedded-image {
+        page-break-inside: avoid !important;
+        max-height: 350px !important; /* Slightly smaller for print */
+    }
+}
+
+/* ========================================
    RESPONSIVE DESIGN OVERRIDES
    ======================================== */
 

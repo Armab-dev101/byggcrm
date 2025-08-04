@@ -2589,6 +2589,12 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
             // Check if we have line items (if any exist) - don't require them
             const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
             
+            // Check if attachments are done loading
+            const attachmentsLoading = window.attachmentsLoading;
+            const attachmentsLoaded = window.attachmentsLoaded || 0;
+            const totalAttachments = window.totalAttachments || 0;
+            const attachmentsDone = !attachmentsLoading && (totalAttachments === 0 || attachmentsLoaded >= totalAttachments);
+            
             // Log current state for debugging
             if (typeof window.puppeteerPublicDebugLog === 'undefined') {
                 window.puppeteerPublicDebugLog = true;
@@ -2596,13 +2602,17 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
                     loadingDone,
                     hasQuoteContent,
                     hasLineItems,
+                    attachmentsDone,
+                    attachmentsLoading,
+                    attachmentsLoaded,
+                    totalAttachments,
                     lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
                     quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
                 });
             }
             
-            return loadingDone && hasQuoteContent;
-        }, { timeout: 25000 });
+            return loadingDone && hasQuoteContent && attachmentsDone;
+        }, { timeout: 45000 }); // Increased timeout for attachment loading
         
         // Minimal wait for final rendering
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -2748,6 +2758,12 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
             // Check if we have line items
             const hasLineItems = !lineItemsBody || lineItemsBody.children.length > 0;
             
+            // Check if attachments are done loading
+            const attachmentsLoading = window.attachmentsLoading;
+            const attachmentsLoaded = window.attachmentsLoaded || 0;
+            const totalAttachments = window.totalAttachments || 0;
+            const attachmentsDone = !attachmentsLoading && (totalAttachments === 0 || attachmentsLoaded >= totalAttachments);
+            
             // Log current state for debugging
             if (typeof window.puppeteerAdminDebugLog === 'undefined') {
                 window.puppeteerAdminDebugLog = true;
@@ -2755,13 +2771,17 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
                     loadingDone,
                     hasQuoteContent,
                     hasLineItems,
+                    attachmentsDone,
+                    attachmentsLoading,
+                    attachmentsLoaded,
+                    totalAttachments,
                     lineItemsCount: lineItemsBody ? lineItemsBody.children.length : 'element not found',
                     quoteContentVisible: quoteContent ? quoteContent.style.display : 'element not found'
                 });
             }
             
-            return loadingDone && hasQuoteContent;
-        }, { timeout: 25000 });
+            return loadingDone && hasQuoteContent && attachmentsDone;
+        }, { timeout: 45000 }); // Increased timeout for attachment loading
         
         // Minimal wait for final rendering
         await new Promise(resolve => setTimeout(resolve, 500));

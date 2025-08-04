@@ -169,7 +169,7 @@ class QuotePDFTemplate {
             });
             
             // Populate template
-            this.populateTemplate();
+            await this.populateTemplate();
             this.hideLoading();
             
         } catch (error) {
@@ -182,14 +182,14 @@ class QuotePDFTemplate {
             // Try fallback to demo data if API fails (for PDF generation reliability)
             if (isPdfContext) {
                 console.warn('📄 API failed in PDF context, falling back to demo data to prevent empty PDF');
-                this.loadDemoData();
+                await this.loadDemoData();
             } else {
                 this.showError(`Failed to load quote: ${error.message}`);
             }
         }
     }
     
-    loadDemoData() {
+    async loadDemoData() {
         console.log('📄 Loading demo data for quote ID:', this.quoteId);
         
         // Create demo data
@@ -253,7 +253,7 @@ class QuotePDFTemplate {
         };
         
         // Populate template with demo data
-        this.populateTemplate();
+        await this.populateTemplate();
         this.hideLoading();
         
         // Show demo notice
@@ -272,7 +272,7 @@ class QuotePDFTemplate {
         }
     }
     
-    populateTemplate() {
+    async populateTemplate() {
         // Update page title
         document.title = `Quote ${this.quote.quote_number || this.quoteId} - PDF`;
         
@@ -288,8 +288,8 @@ class QuotePDFTemplate {
         // Populate description and terms
         this.populateDescriptionAndTerms();
         
-        // Populate attachments
-        this.populateAttachments();
+        // Populate attachments (async)
+        await this.populateAttachments();
         
         console.log('✅ Template populated successfully');
     }
@@ -551,7 +551,7 @@ class QuotePDFTemplate {
             .join('');
     }
     
-    populateAttachments() {
+    async populateAttachments() {
         const attachmentsElement = document.getElementById('quote-attachments-list');
         const attachmentsSection = document.getElementById('quote-attachments-section');
         
@@ -566,47 +566,163 @@ class QuotePDFTemplate {
             const attachments = this.quote.attachments || [];
             
             if (attachments.length > 0) {
-                console.log('📄 PDF Template: Rendering', attachments.length, 'attachments');
+                console.log('📄 PDF Template: Loading and rendering', attachments.length, 'attachments');
                 
                 // Clear container
                 attachmentsElement.innerHTML = '';
                 
-                // Create attachment items
-                attachments.forEach(filename => {
-                    const fileUrl = window.apiClient.getFileUrl('quotes', this.quote.id, filename);
-                    const fileSize = this.getFileSizeDisplay(''); // We don't have size info from PocketBase
-                    const fileIcon = this.getFileIcon(filename);
-                    
-                    const attachmentItem = document.createElement('div');
-                    attachmentItem.className = 'attachment-quote-item pdf-attachment-item';
-                    
-                    attachmentItem.innerHTML = `
-                        <div class="attachment-quote-icon">
-                            <i class="${fileIcon}"></i>
-                        </div>
-                        <div class="attachment-quote-details">
-                            <div class="attachment-quote-name">${filename}</div>
-                            <div class="attachment-quote-size">${fileSize}</div>
-                        </div>
-                        <div class="attachment-quote-download">
-                            <span class="pdf-file-url">${fileUrl}</span>
-                        </div>
-                    `;
-                    
-                    attachmentsElement.appendChild(attachmentItem);
-                });
+                // Track loading state for puppeteer
+                window.attachmentsLoading = true;
+                window.attachmentsLoaded = 0;
+                window.totalAttachments = attachments.length;
+                
+                // Process each attachment
+                for (let i = 0; i < attachments.length; i++) {
+                    const filename = attachments[i];
+                    try {
+                        await this.renderAttachment(filename, attachmentsElement, i);
+                        window.attachmentsLoaded++;
+                        console.log(`📄 Attachment ${i+1}/${attachments.length} processed: ${filename}`);
+                    } catch (error) {
+                        console.error(`📄 Error processing attachment ${filename}:`, error);
+                        window.attachmentsLoaded++;
+                    }
+                }
+                
+                // Mark loading as complete
+                window.attachmentsLoading = false;
+                console.log('📄 All attachments processed successfully');
                 
                 // Show attachments section
                 if (attachmentsSection) attachmentsSection.style.display = 'block';
                 
             } else {
                 console.log('📄 PDF Template: Hiding attachments section (no attachments)');
-                // Hide section if no attachments
+                // Mark as complete even with no attachments
+                window.attachmentsLoading = false;
+                window.attachmentsLoaded = 0;
+                window.totalAttachments = 0;
                 if (attachmentsSection) attachmentsSection.style.display = 'none';
             }
         } else {
             console.warn('📄 PDF Template: Attachments element not found!');
+            window.attachmentsLoading = false;
         }
+    }
+    
+    async renderAttachment(filename, container, index) {
+        const fileUrl = window.apiClient.getFileUrl('quotes', this.quote.id, filename);
+        const fileExtension = this.getFileExtension(filename);
+        const fileIcon = this.getFileIcon(filename);
+        
+        console.log(`📄 Processing attachment: ${filename} (${fileExtension})`);
+        
+        const attachmentItem = document.createElement('div');
+        attachmentItem.className = 'attachment-quote-item pdf-attachment-item';
+        attachmentItem.id = `attachment-${index}`;
+        
+        // Check if it's an image that we can embed
+        if (this.isImageFile(fileExtension)) {
+            try {
+                const imageDataUrl = await this.loadImageAsDataUrl(fileUrl);
+                
+                attachmentItem.innerHTML = `
+                    <div class="pdf-attachment-header">
+                        <div class="attachment-quote-icon">
+                            <i class="${fileIcon}"></i>
+                        </div>
+                        <div class="attachment-quote-details">
+                            <div class="attachment-quote-name">${filename}</div>
+                            <div class="attachment-quote-size">Image attachment</div>
+                        </div>
+                    </div>
+                    <div class="pdf-attachment-content">
+                        <img src="${imageDataUrl}" alt="${filename}" class="pdf-embedded-image" />
+                    </div>
+                `;
+            } catch (error) {
+                console.error(`📄 Failed to load image ${filename}:`, error);
+                this.renderAttachmentFallback(attachmentItem, filename, fileIcon, 'Failed to load image');
+            }
+        } else if (fileExtension === 'pdf') {
+            // For PDF files, show info (can't embed PDF in PDF easily)
+            this.renderAttachmentInfo(attachmentItem, filename, fileIcon, 'PDF Document - Available separately');
+        } else {
+            // For other files, show file info
+            this.renderAttachmentInfo(attachmentItem, filename, fileIcon, `${fileExtension.toUpperCase()} File - Download separately`);
+        }
+        
+        container.appendChild(attachmentItem);
+    }
+    
+    renderAttachmentInfo(element, filename, fileIcon, description) {
+        element.innerHTML = `
+            <div class="pdf-attachment-header">
+                <div class="attachment-quote-icon">
+                    <i class="${fileIcon}"></i>
+                </div>
+                <div class="attachment-quote-details">
+                    <div class="attachment-quote-name">${filename}</div>
+                    <div class="attachment-quote-size">${description}</div>
+                </div>
+            </div>
+        `;
+    }
+    
+    renderAttachmentFallback(element, filename, fileIcon, errorMessage) {
+        element.innerHTML = `
+            <div class="pdf-attachment-header">
+                <div class="attachment-quote-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="attachment-quote-details">
+                    <div class="attachment-quote-name">${filename}</div>
+                    <div class="attachment-quote-size">${errorMessage}</div>
+                </div>
+            </div>
+        `;
+    }
+    
+    async loadImageAsDataUrl(imageUrl) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous'; // Handle CORS
+            
+            img.onload = function() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Set canvas size to image size
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    
+                    // Draw image to canvas
+                    ctx.drawImage(img, 0, 0);
+                    
+                    // Convert to data URL
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                    resolve(dataUrl);
+                } catch (error) {
+                    reject(error);
+                }
+            };
+            
+            img.onerror = function() {
+                reject(new Error('Failed to load image'));
+            };
+            
+            img.src = imageUrl;
+        });
+    }
+    
+    getFileExtension(filename) {
+        return filename.toLowerCase().split('.').pop() || '';
+    }
+    
+    isImageFile(extension) {
+        const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+        return imageExtensions.includes(extension.toLowerCase());
     }
     
     getFileIcon(filename) {

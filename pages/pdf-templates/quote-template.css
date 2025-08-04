@@ -740,19 +740,19 @@ html.pdf-template body.pdf-template-body:root {
 
 /* Remove old header and content styling - not used for fullsize images */
 
-/* Embedded images in PDF - Inline with content (no separate pages) */
+/* Embedded images in PDF - Compact inline display */
 .pdf-template-body .pdf-embedded-image-fullsize,
 .pdf-container .pdf-embedded-image-fullsize {
     width: 100% !important;
     height: auto !important;
     max-width: 100% !important;
-    max-height: 400px !important; /* Limit height to prevent page overflow */
-    display: block !important;
-    margin: 16px 0 !important; /* Add some spacing around images */
+    max-height: 250px !important; /* Smaller height to stay inline */
+    display: inline-block !important; /* Keep inline with text */
+    margin: 8px 0 !important; /* Smaller spacing */
     padding: 0 !important;
-    page-break-inside: avoid !important;
     border: none !important;
     box-shadow: none !important;
+    object-fit: contain !important; /* Maintain aspect ratio */
 }
 
 /* Non-image files display - enhanced with icon and type */
@@ -825,8 +825,8 @@ html.pdf-template body.pdf-template-body:root {
     
     .pdf-template-body .pdf-embedded-image-fullsize,
     .pdf-container .pdf-embedded-image-fullsize {
-        page-break-inside: avoid !important;
-        max-height: 400px !important; /* Prevent page overflow in print */
+        max-height: 200px !important; /* Even smaller in print to stay inline */
+        display: inline-block !important;
     }
     
     .pdf-template-body .pdf-attachment-file-display,

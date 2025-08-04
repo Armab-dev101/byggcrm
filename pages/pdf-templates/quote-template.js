@@ -11,6 +11,7 @@ class QuotePDFTemplate {
         this.quote = null;
         this.company = null;
         this.client = null;
+        this.templatePopulated = false; // Guard to prevent duplicate population
         
         this.init();
     }
@@ -273,6 +274,15 @@ class QuotePDFTemplate {
     }
     
     async populateTemplate() {
+        // Guard against duplicate population
+        if (this.templatePopulated) {
+            console.log('📄 ⚠️ Template already populated, skipping duplicate call');
+            return;
+        }
+        
+        console.log('📄 🔧 Starting template population (first time)');
+        this.templatePopulated = true;
+        
         // Update page title
         document.title = `Quote ${this.quote.quote_number || this.quoteId} - PDF`;
         

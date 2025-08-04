@@ -1017,6 +1017,7 @@ class QuotePreviewPage {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+                    btn.style.color = ''; // Keep button's original color
                 }
             });
             
@@ -1092,6 +1093,7 @@ class QuotePreviewPage {
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-download"></i> Download';
+                    btn.style.color = ''; // Reset to original button color
                 }
             });
         }

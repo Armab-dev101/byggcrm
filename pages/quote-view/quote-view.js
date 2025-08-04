@@ -1481,6 +1481,7 @@ class QuoteViewPage {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+                    btn.style.color = ''; // Keep button's original color
                 }
             });
             
@@ -1537,6 +1538,7 @@ class QuoteViewPage {
             printButtons.forEach(btn => {
                 if (btn) {
                     btn.disabled = false;
+                    btn.style.color = ''; // Reset to original button color
                     // Restore original button content based on context
                     const icon = '<i class="fas fa-download"></i>';
                     if (btn.textContent.includes('Signed')) {

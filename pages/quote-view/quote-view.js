@@ -1538,11 +1538,11 @@ class QuoteViewPage {
                 if (btn) {
                     btn.disabled = false;
                     // Restore original button content based on context
-                    const icon = '<i class="fas fa-print"></i>';
+                    const icon = '<i class="fas fa-download"></i>';
                     if (btn.textContent.includes('Signed')) {
-                        btn.innerHTML = `${icon} Print Signed Quote`;
+                        btn.innerHTML = `${icon} Download Signed Quote`;
                     } else {
-                        btn.innerHTML = `${icon} Print Quote`;
+                        btn.innerHTML = `${icon} Download`;
                     }
                 }
             });

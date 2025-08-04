@@ -213,7 +213,7 @@ class QuotePreviewPage {
             // Print button is always available - use ID for PDF generation
             headerActions.innerHTML += `
                 <button class="btn btn-light" id="print-quote-btn-top-dynamic">
-                    <i class="fas fa-print"></i> Print Quote
+                    <i class="fas fa-download"></i> Download
                 </button>
             `;
         }
@@ -254,7 +254,7 @@ class QuotePreviewPage {
             // Print button - use ID for PDF generation
             customerActions.innerHTML += `
                 <button type="button" class="btn btn-light" id="print-quote-btn-bottom-dynamic">
-                    <i class="fas fa-print"></i> Print Quote
+                    <i class="fas fa-download"></i> Download
                 </button>
             `;
         }
@@ -1010,8 +1010,10 @@ class QuotePreviewPage {
             // Show loading state on buttons
             const printBtnTop = document.getElementById('print-quote-btn-top');
             const printBtnBottom = document.getElementById('print-quote-btn-bottom');
+            const printBtnTopDynamic = document.getElementById('print-quote-btn-top-dynamic');
+            const printBtnBottomDynamic = document.getElementById('print-quote-btn-bottom-dynamic');
             
-            [printBtnTop, printBtnBottom].forEach(btn => {
+            [printBtnTop, printBtnBottom, printBtnTopDynamic, printBtnBottomDynamic].forEach(btn => {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
@@ -1083,11 +1085,13 @@ class QuotePreviewPage {
             // Reset button states
             const printBtnTop = document.getElementById('print-quote-btn-top');
             const printBtnBottom = document.getElementById('print-quote-btn-bottom');
+            const printBtnTopDynamic = document.getElementById('print-quote-btn-top-dynamic');
+            const printBtnBottomDynamic = document.getElementById('print-quote-btn-bottom-dynamic');
             
-            [printBtnTop, printBtnBottom].forEach(btn => {
+            [printBtnTop, printBtnBottom, printBtnTopDynamic, printBtnBottomDynamic].forEach(btn => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-print"></i> Print Quote';
+                    btn.innerHTML = '<i class="fas fa-download"></i> Download';
                 }
             });
         }

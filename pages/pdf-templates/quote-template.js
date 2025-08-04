@@ -620,8 +620,11 @@ class QuotePDFTemplate {
         attachmentItem.className = 'attachment-quote-item pdf-attachment-item';
         attachmentItem.id = `attachment-${index}`;
         
-        // Note: PDF files shown in HTML template for now, and also merged as separate pages
-        // TODO: Once backend PDF merging is confirmed working, can skip PDFs in HTML to avoid duplicates
+        // Skip PDF files - they are merged as separate pages by backend
+        if (fileExtension === 'pdf') {
+            console.log(`📄 Skipping PDF attachment ${filename} - will be merged as separate pages by server`);
+            return; // PDF files are merged as separate pages, not shown in HTML template
+        }
         
         // Check if it's an image that we can embed
         if (this.isImageFile(fileExtension)) {
@@ -638,7 +641,8 @@ class QuotePDFTemplate {
                 return; // Don't append failed images
             }
         } else {
-            // For non-image files (PDF, Word, Excel, etc.), show filename with file type info
+            // For non-image, non-PDF files (Word, Excel, etc.), show filename with file type info
+            // Note: PDF files are skipped above and handled by backend merging
             const fileIcon = this.getFileIcon(fileExtension);
             const fileType = fileExtension.toUpperCase() || 'FILE';
             

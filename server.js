@@ -2566,7 +2566,7 @@ async function fetchPdfAttachments(quote, adminToken) {
             console.log(`📄 Fetching PDF attachment: ${filename}`);
             
             // Construct file URL
-            const fileUrl = `${process.env.POCKETBASE_URL}/api/files/quotes/${quote.id}/${filename}`;
+            const fileUrl = `${PB_URL}/api/files/quotes/${quote.id}/${filename}`;
             
             // Fetch file with admin token
             const response = await fetch(fileUrl, {

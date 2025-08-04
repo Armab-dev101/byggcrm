@@ -553,11 +553,10 @@ class QuotePDFTemplate {
     
     async populateAttachments() {
         const attachmentsElement = document.getElementById('quote-attachments-list');
-        const attachmentsSection = document.getElementById('quote-attachments-section');
+
         
         console.log('📄 PDF Template: Populating attachments...', {
             hasElement: !!attachmentsElement,
-            hasSection: !!attachmentsSection,
             attachments: this.quote.attachments || 'None',
             attachmentsCount: this.quote.attachments?.length || 0
         });
@@ -593,16 +592,16 @@ class QuotePDFTemplate {
                 window.attachmentsLoading = false;
                 console.log('📄 All attachments processed successfully');
                 
-                // Show attachments section
-                if (attachmentsSection) attachmentsSection.style.display = 'block';
+                // Show attachments list
+                attachmentsElement.style.display = 'block';
                 
             } else {
-                console.log('📄 PDF Template: Hiding attachments section (no attachments)');
+                console.log('📄 PDF Template: Hiding attachments list (no attachments)');
                 // Mark as complete even with no attachments
                 window.attachmentsLoading = false;
                 window.attachmentsLoaded = 0;
                 window.totalAttachments = 0;
-                if (attachmentsSection) attachmentsSection.style.display = 'none';
+                attachmentsElement.style.display = 'none';
             }
         } else {
             console.warn('📄 PDF Template: Attachments element not found!');
@@ -636,10 +635,17 @@ class QuotePDFTemplate {
                 return; // Don't append failed images
             }
         } else {
-            // For non-image files, show filename in minimal style
+            // For non-image files, show filename with file type info
+            const fileIcon = this.getFileIcon(fileExtension);
+            const fileType = fileExtension.toUpperCase() || 'FILE';
+            
             attachmentItem.innerHTML = `
                 <div class="pdf-attachment-file-display">
+                    <div class="pdf-attachment-file-icon">
+                        <i class="${fileIcon}"></i>
+                    </div>
                     <div class="pdf-attachment-filename">${filename}</div>
+                    <div class="pdf-attachment-filetype">${fileType} Document</div>
                 </div>
             `;
         }

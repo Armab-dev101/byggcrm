@@ -704,19 +704,19 @@ html.pdf-template body.pdf-template-body:root {
    PDF ATTACHMENTS STYLING
    ======================================== */
 
-/* Attachments list for PDF */
+/* Clean attachment list - no extra styling */
 .pdf-template-body .attachments-quote-list,
 .pdf-container .attachments-quote-list {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 12px !important;
-    margin-top: 16px !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
 
-/* Disable old attachment styling - only use new fullsize styling */
+/* Hide any old attachment styling that might cause duplicates */
 .pdf-template-body .attachment-quote-item:not(.pdf-attachment-item),
-.pdf-container .attachment-quote-item:not(.pdf-attachment-item) {
-    display: none !important; /* Hide old attachment styling */
+.pdf-container .attachment-quote-item:not(.pdf-attachment-item),
+.attachments-quote-list .attachment-quote-item:not(.pdf-attachment-item) {
+    display: none !important; /* Hide old attachment styling completely */
 }
 
 /* Hide all old attachment styling - not needed for fullsize images */
@@ -758,30 +758,50 @@ html.pdf-template body.pdf-template-body:root {
     box-shadow: none !important;
 }
 
-/* Non-image files display - minimal filename only */
+/* Non-image files display - enhanced with icon and type */
 .pdf-template-body .pdf-attachment-file-display,
 .pdf-container .pdf-attachment-file-display {
     width: 100% !important;
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    min-height: 200px !important;
+    min-height: 300px !important;
     page-break-before: always !important; /* Each file on new page */
     page-break-inside: avoid !important;
     page-break-after: auto !important;
     background: transparent !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 40px !important;
+    text-align: center !important;
+}
+
+.pdf-template-body .pdf-attachment-file-icon,
+.pdf-container .pdf-attachment-file-icon {
+    font-size: 80px !important;
+    color: var(--light-purple) !important;
+    margin-bottom: 24px !important;
 }
 
 .pdf-template-body .pdf-attachment-filename,
 .pdf-container .pdf-attachment-filename {
-    font-size: 24px !important;
+    font-size: 28px !important;
     font-weight: 600 !important;
     color: var(--text-dark) !important;
     text-align: center !important;
     word-break: break-word !important;
     max-width: 90% !important;
+    margin-bottom: 12px !important;
+    line-height: 1.3 !important;
+}
+
+.pdf-template-body .pdf-attachment-filetype,
+.pdf-container .pdf-attachment-filetype {
+    font-size: 18px !important;
+    font-weight: 400 !important;
+    color: var(--text-gray) !important;
+    text-align: center !important;
+    margin-top: 8px !important;
 }
 
 /* Attachment items with embedded content - Full page */
@@ -795,13 +815,7 @@ html.pdf-template body.pdf-template-body:root {
     border: none !important;
 }
 
-/* Ensure attachment section has proper spacing */
-.pdf-template-body .attachments-quote-list,
-.pdf-container .attachments-quote-list {
-    display: block !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
+
 
 /* Page break optimization for all attachments */
 @media print {

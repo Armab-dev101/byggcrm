@@ -701,6 +701,96 @@ html.pdf-template body.pdf-template-body:root {
 }
 
 /* ========================================
+   PDF ATTACHMENTS STYLING
+   ======================================== */
+
+/* Attachments list for PDF */
+.pdf-template-body .attachments-quote-list,
+.pdf-container .attachments-quote-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    margin-top: 16px !important;
+}
+
+/* Attachment items in PDF - non-clickable, informational display */
+.pdf-template-body .attachment-quote-item,
+.pdf-container .attachment-quote-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 12px 16px !important;
+    background: #f8f9fa !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+    text-decoration: none !important;
+    color: #374151 !important;
+    page-break-inside: avoid !important;
+}
+
+/* Attachment icon styling for PDF */
+.pdf-template-body .attachment-quote-icon,
+.pdf-container .attachment-quote-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    background: #741C47 !important; /* Purple theme color */
+    color: white !important;
+    border-radius: 6px !important;
+    font-size: 14px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Attachment details for PDF */
+.pdf-template-body .attachment-quote-details,
+.pdf-container .attachment-quote-details {
+    flex: 1 !important;
+}
+
+/* Attachment name styling */
+.pdf-template-body .attachment-quote-name,
+.pdf-container .attachment-quote-name {
+    font-weight: 500 !important;
+    color: #374151 !important;
+    margin-bottom: 2px !important;
+    font-size: 14px !important;
+}
+
+/* Attachment size/description */
+.pdf-template-body .attachment-quote-size,
+.pdf-container .attachment-quote-size {
+    font-size: 12px !important;
+    color: #6b7280 !important;
+}
+
+/* URL display for PDF context */
+.pdf-template-body .attachment-quote-download,
+.pdf-container .attachment-quote-download {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    font-size: 10px !important;
+    color: #6b7280 !important;
+    max-width: 200px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+/* PDF file URL styling */
+.pdf-template-body .pdf-file-url,
+.pdf-container .pdf-file-url {
+    font-family: 'Courier New', monospace !important;
+    font-size: 9px !important;
+    background: #f3f4f6 !important;
+    padding: 2px 6px !important;
+    border-radius: 4px !important;
+    color: #4b5563 !important;
+}
+
+/* ========================================
    RESPONSIVE DESIGN OVERRIDES
    ======================================== */
 

@@ -626,36 +626,32 @@ class QuotePDFTemplate {
             return; // PDF files are merged as separate pages, not shown in HTML template
         }
         
-        // Check if it's an image that we can embed
+        // Skip images - they will be merged as separate PDF pages by backend
         if (this.isImageFile(fileExtension)) {
-            try {
-                const imageDataUrl = await this.loadImageAsDataUrl(fileUrl);
-                
-                // Full-page image without header or description
-                attachmentItem.innerHTML = `
-                    <img src="${imageDataUrl}" alt="${filename}" class="pdf-embedded-image-fullsize" />
-                `;
-            } catch (error) {
-                console.error(`📄 Failed to load image ${filename}:`, error);
-                // Skip failed images completely - don't show error cards
-                return; // Don't append failed images
-            }
-        } else {
-            // For non-image, non-PDF files (Word, Excel, etc.), show filename with file type info
-            // Note: PDF files are skipped above and handled by backend merging
-            const fileIcon = this.getFileIcon(fileExtension);
-            const fileType = fileExtension.toUpperCase() || 'FILE';
-            
-            attachmentItem.innerHTML = `
-                <div class="pdf-attachment-file-display">
-                    <div class="pdf-attachment-file-icon">
-                        <i class="${fileIcon}"></i>
-                    </div>
-                    <div class="pdf-attachment-filename">${filename}</div>
-                    <div class="pdf-attachment-filetype">${fileType} Document</div>
-                </div>
-            `;
+            console.log(`📄 Skipping image attachment ${filename} - will be merged as separate PDF page by server`);
+            return; // Images are converted to PDF pages and merged, not shown in HTML template
         }
+        
+        // Skip Word documents - they will be processed by backend (placeholder or conversion)
+        if (['docx', 'doc'].includes(fileExtension)) {
+            console.log(`📄 Skipping Word document ${filename} - will be processed by server`);
+            return; // Word documents are handled by backend
+        }
+        
+        // For other non-image, non-PDF, non-Word files (Excel, etc.), show filename with file type info
+        // Note: PDF files, images, and Word docs are skipped above and handled by backend merging
+        const fileIcon = this.getFileIcon(fileExtension);
+        const fileType = fileExtension.toUpperCase() || 'FILE';
+        
+        attachmentItem.innerHTML = `
+            <div class="pdf-attachment-file-display">
+                <div class="pdf-attachment-file-icon">
+                    <i class="${fileIcon}"></i>
+                </div>
+                <div class="pdf-attachment-filename">${filename}</div>
+                <div class="pdf-attachment-filetype">${fileType} Document</div>
+            </div>
+        `;
         
         container.appendChild(attachmentItem);
     }

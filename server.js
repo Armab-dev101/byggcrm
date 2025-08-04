@@ -2540,30 +2540,153 @@ async function mergePdfsWithAttachments(mainPdfBuffer, attachmentPdfBuffers = []
 }
 
 /**
- * Fetch PDF attachments from PocketBase
+ * Convert image buffer to PDF page
+ * @param {Buffer} imageBuffer - Image file buffer
+ * @param {string} filename - Original filename for reference
+ * @returns {Buffer} - PDF buffer with embedded image
+ */
+async function convertImageToPdf(imageBuffer, filename) {
+    try {
+        const pdfDoc = await PDFDocument.create();
+        
+        // Determine image type and embed
+        let image;
+        const fileExtension = filename.split('.').pop()?.toLowerCase() || '';
+        
+        if (['jpg', 'jpeg'].includes(fileExtension)) {
+            image = await pdfDoc.embedJpg(imageBuffer);
+        } else if (fileExtension === 'png') {
+            image = await pdfDoc.embedPng(imageBuffer);
+        } else {
+            // For other formats, try PNG first, then JPG
+            try {
+                image = await pdfDoc.embedPng(imageBuffer);
+            } catch {
+                image = await pdfDoc.embedJpg(imageBuffer);
+            }
+        }
+        
+        // Create page with image dimensions
+        const { width, height } = image.scale(1);
+        
+        // Determine page size - use A4 if image is too large, otherwise use image size
+        let pageWidth = width;
+        let pageHeight = height;
+        
+        const maxWidth = 595; // A4 width in points
+        const maxHeight = 842; // A4 height in points
+        
+        if (width > maxWidth || height > maxHeight) {
+            // Scale to fit A4
+            const scaleX = maxWidth / width;
+            const scaleY = maxHeight / height;
+            const scale = Math.min(scaleX, scaleY);
+            
+            pageWidth = maxWidth;
+            pageHeight = maxHeight;
+            
+            const scaledWidth = width * scale;
+            const scaledHeight = height * scale;
+            
+            // Center the image on the page
+            const x = (pageWidth - scaledWidth) / 2;
+            const y = (pageHeight - scaledHeight) / 2;
+            
+            const page = pdfDoc.addPage([pageWidth, pageHeight]);
+            page.drawImage(image, {
+                x,
+                y,
+                width: scaledWidth,
+                height: scaledHeight,
+            });
+        } else {
+            // Use original image size
+            const page = pdfDoc.addPage([pageWidth, pageHeight]);
+            page.drawImage(image, {
+                x: 0,
+                y: 0,
+                width,
+                height,
+            });
+        }
+        
+        const pdfBytes = await pdfDoc.save();
+        return Buffer.from(pdfBytes);
+    } catch (error) {
+        console.error(`❌ Error converting image ${filename} to PDF:`, error);
+        throw error;
+    }
+}
+
+/**
+ * Create placeholder PDF page for unsupported file types
+ * @param {string} filename - Original filename
+ * @param {string} fileExtension - File extension
+ * @returns {Buffer} - PDF buffer with placeholder page
+ */
+async function createPlaceholderPdf(filename, fileExtension) {
+    try {
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage([595, 842]); // A4 size
+        
+        const fontSize = 24;
+        const fileType = fileExtension.toUpperCase();
+        
+        // Add title
+        page.drawText(`${fileType} Document`, {
+            x: 50,
+            y: 750,
+            size: fontSize,
+        });
+        
+        // Add filename
+        page.drawText(`Filename: ${filename}`, {
+            x: 50,
+            y: 700,
+            size: 16,
+        });
+        
+        // Add note
+        page.drawText(`This ${fileType} document is attached to the quote.`, {
+            x: 50,
+            y: 650,
+            size: 14,
+        });
+        
+        page.drawText(`Please refer to the original file for full content.`, {
+            x: 50,
+            y: 620,
+            size: 14,
+        });
+        
+        const pdfBytes = await pdfDoc.save();
+        return Buffer.from(pdfBytes);
+    } catch (error) {
+        console.error(`❌ Error creating placeholder PDF for ${filename}:`, error);
+        throw error;
+    }
+}
+
+/**
+ * Fetch all attachments and convert them to PDF format
  * @param {Object} quote - Quote object with attachments
  * @param {string} adminToken - Admin token for PocketBase API
- * @returns {Array} - Array of PDF attachment buffers
+ * @returns {Array} - Array of PDF buffers (converted from various file types)
  */
-async function fetchPdfAttachments(quote, adminToken) {
-    const pdfAttachments = [];
+async function fetchAllAttachmentsForPdf(quote, adminToken) {
+    const attachmentPdfs = [];
     
     if (!quote.attachments || quote.attachments.length === 0) {
         console.log('📄 No attachments found for quote');
-        return pdfAttachments;
+        return attachmentPdfs;
     }
 
-    console.log('📄 Fetching PDF attachments:', quote.attachments.length, 'total attachments');
+    console.log('📄 Fetching all attachments for PDF merge:', quote.attachments.length, 'total attachments');
 
     for (const filename of quote.attachments) {
         try {
-            // Only process PDF files
-            if (!filename.toLowerCase().endsWith('.pdf')) {
-                console.log(`📄 Skipping non-PDF attachment: ${filename}`);
-                continue;
-            }
-
-            console.log(`📄 Fetching PDF attachment: ${filename}`);
+            const fileExtension = filename.split('.').pop()?.toLowerCase() || '';
+            console.log(`📄 Processing attachment: ${filename} (${fileExtension})`);
             
             // Construct file URL
             const fileUrl = `${PB_URL}/api/files/quotes/${quote.id}/${filename}`;
@@ -2576,20 +2699,48 @@ async function fetchPdfAttachments(quote, adminToken) {
                 }
             });
 
-            if (response.ok) {
-                const buffer = await response.buffer();
-                pdfAttachments.push(buffer);
-                console.log(`✅ Successfully fetched PDF: ${filename}, size: ${buffer.length} bytes`);
+            if (!response.ok) {
+                console.warn(`⚠️ Failed to fetch attachment ${filename}:`, response.status, response.statusText);
+                continue;
+            }
+
+            const buffer = await response.buffer();
+            console.log(`✅ Successfully fetched ${filename}, size: ${buffer.length} bytes`);
+
+            // Convert different file types to PDF
+            if (fileExtension === 'pdf') {
+                // PDF files: add directly
+                attachmentPdfs.push(buffer);
+                console.log(`📄 Added PDF directly: ${filename}`);
+            } else if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].includes(fileExtension)) {
+                // Image files: convert to PDF page
+                try {
+                    const imagePdf = await convertImageToPdf(buffer, filename);
+                    attachmentPdfs.push(imagePdf);
+                    console.log(`🖼️ Converted image to PDF: ${filename}`);
+                } catch (error) {
+                    console.error(`❌ Failed to convert image ${filename} to PDF:`, error);
+                }
+            } else if (['docx', 'doc'].includes(fileExtension)) {
+                // Word documents: create placeholder PDF page for now
+                // TODO: Implement DOCX to PDF conversion
+                try {
+                    const placeholderPdf = await createPlaceholderPdf(filename, fileExtension);
+                    attachmentPdfs.push(placeholderPdf);
+                    console.log(`📄 Created placeholder PDF for: ${filename}`);
+                } catch (error) {
+                    console.error(`❌ Failed to create placeholder for ${filename}:`, error);
+                }
             } else {
-                console.warn(`⚠️ Failed to fetch PDF attachment ${filename}:`, response.status, response.statusText);
+                console.log(`📄 Skipping unsupported file type: ${filename} (${fileExtension})`);
             }
         } catch (error) {
-            console.error(`❌ Error fetching PDF attachment ${filename}:`, error);
+            console.error(`❌ Error processing attachment ${filename}:`, error);
         }
     }
 
-    console.log(`📄 Successfully fetched ${pdfAttachments.length} PDF attachments`);
-    return pdfAttachments;
+    console.log(`📄 Successfully processed ${attachmentPdfs.length} attachments for PDF merge`);
+    return attachmentPdfs;
 }
 
 // Public PDF generation endpoint (no auth required - uses public quote endpoint for data)
@@ -2736,9 +2887,9 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         
         await browser.close();
         
-        // Fetch PDF attachments and merge with main PDF
-        const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
-        const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
+        // Fetch all attachments (convert to PDF) and merge with main PDF
+        const allAttachmentPdfs = await fetchAllAttachmentsForPdf(quote, adminToken);
+        const finalPdf = await mergePdfsWithAttachments(pdf, allAttachmentPdfs);
         
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
@@ -2909,9 +3060,9 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         
         await browser.close();
         
-        // Fetch PDF attachments and merge with main PDF
-        const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
-        const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
+        // Fetch all attachments (convert to PDF) and merge with main PDF
+        const allAttachmentPdfs = await fetchAllAttachmentsForPdf(quote, adminToken);
+        const finalPdf = await mergePdfsWithAttachments(pdf, allAttachmentPdfs);
         
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');

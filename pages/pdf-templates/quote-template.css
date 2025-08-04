@@ -62,7 +62,7 @@ body.pdf-template-body .document-section {
 /* Force light theme and remove animations */
 .pdf-template-body {
     margin: 0 auto !important;
-    padding: 15px !important; /* Reduced from 30px for less margin */
+    padding: 0 !important; /* No padding for full A4 usage */
     background: #ffffff !important;
     font-family: 'Poppins', Arial, sans-serif !important;
     color: #374151 !important;
@@ -154,7 +154,7 @@ html .pdf-container .container-center {
    PDF SPECIFIC OPTIMIZATIONS
    ======================================== */
 @page {
-    margin: 8mm; /* Reduced from 12mm for less margin */
+    margin: 0; /* No margin for full A4 usage */
     size: A4;
 }
 
@@ -241,7 +241,7 @@ html .pdf-container .container-center {
     align-items: flex-start !important;
     gap: 32px !important;
     /* Updated styling with design tokens */
-    padding: var(--spacing-xl);
+    padding: 0 !important; /* No padding for full A4 usage */
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 12px 12px 0 0 !important;
@@ -311,7 +311,7 @@ html .pdf-container .container-center {
     background: #f8f9fa !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 8px !important;
-    padding: var(--spacing-lg) !important;
+    padding: 0 !important; /* No padding for full A4 usage */
     margin-top: var(--spacing-md) !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
@@ -322,7 +322,7 @@ html .pdf-container .container-center {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 8px !important;
-    padding: var(--spacing-lg) !important;
+    padding: 0 !important; /* No padding for full A4 usage */
     margin-top: var(--spacing-md) !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
@@ -389,7 +389,7 @@ html .pdf-container .container-center {
     background: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 8px !important;
-    padding: var(--spacing-lg) !important;
+    padding: 0 !important; /* No padding for full A4 usage */
     margin-top: var(--spacing-md) !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
 }
@@ -412,7 +412,7 @@ html .pdf-container .container-center {
 /* Clean section styling WITHOUT borders for professional PDF look */
 .pdf-template-body .document-section,
 .pdf-container .document-section {
-    padding: var(--spacing-xl) !important;
+    padding: 0 !important; /* No padding for full A4 usage */
     margin: 0 0 var(--spacing-lg) 0 !important; /* Add gap between sections */
     border: none !important;
     border-radius: 0 !important;
@@ -450,7 +450,7 @@ html .pdf-container .line-items-table-header {
     border-bottom: none !important;
     border: none !important;
     border-radius: 0 !important;
-    padding: var(--line-items-padding) !important;
+    padding: 0 !important; /* No padding for full A4 usage */
     margin: 0 !important;
     font-weight: 600 !important;
     font-size: 0.8rem !important;
@@ -532,7 +532,7 @@ html.pdf-template body.pdf-template-body:root {
     .pdf-template-body .line-item-row,
     .pdf-container .line-item-row {
         display: grid !important;
-        padding: var(--line-items-padding) !important;
+        padding: 0 !important; /* No padding for full A4 usage */
         border: none !important;
         border-radius: 0 !important;
         margin-bottom: 0 !important;
@@ -594,7 +594,7 @@ html.pdf-template body.pdf-template-body:root {
 .pdf-container .line-item-row {
     border-bottom: 1px solid #f1f3f5 !important;
     background: transparent !important;
-    padding: 12px 16px !important; /* Same spacing as review page for consistent UX */
+    padding: 0 !important; /* No padding for full A4 usage */
     display: grid !important;
     grid-template-columns: 1.4fr 0.5fr 0.8fr 0.8fr 0.6fr 0.8fr 0 !important; /* Match header columns */
     gap: 12px !important;

@@ -611,17 +611,11 @@
     font-weight: 600;
 }
 
-.format-details ul {
+.format-details p {
     margin: 0;
-    padding-left: 20px;
-    list-style-type: disc;
-}
-
-.format-details li {
-    margin-bottom: 6px;
     font-size: 0.85rem;
     color: var(--text-gray);
-    line-height: 1.4;
+    line-height: 1.6;
 }
 
 .format-details strong {

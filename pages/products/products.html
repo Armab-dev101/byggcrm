@@ -301,30 +301,11 @@
                                 </p>
                                 <div class="format-details">
                                     <h5>Field Details:</h5>
-                                    <ul>
-                                        <li><strong>name:</strong> Product name (required)</li>
-                                        <li><strong>description:</strong> Product description (optional)</li>
-                                        <li><strong>cost_price:</strong> Cost price in NOK (e.g., 150.50)</li>
-                                        <li><strong>markup_value:</strong> Markup value (e.g., 25 for 25% or 50 for fixed 50 kr)</li>
-                                        <li><strong>markup_type:</strong> Either "percent" or "fixed"</li>
-                                        <li><strong>vat_rate:</strong> VAT percentage (e.g., 25 for 25%)</li>
-                                        <li><strong>unit_type:</strong> Unit type (hours, pieces, m2, meters, kg, liters, days, each)</li>
-                                    </ul>
+                                    <p><strong>name:</strong> Product name (required), <strong>description:</strong> Product description (optional), <strong>cost_price:</strong> Cost price in NOK (e.g., 150.50), <strong>markup_value:</strong> Markup value (e.g., 25 for 25% or 50 for fixed 50 kr), <strong>markup_type:</strong> Either "percent" or "fixed", <strong>vat_rate:</strong> VAT percentage (e.g., 25 for 25%), <strong>unit_type:</strong> Unit type (hours, pieces, m2, meters, kg, liters, days, each)</p>
                                 </div>
                             </div>
                             <input type="file" id="products-file-input" accept=".csv" style="display: none;">
                             <div id="products-file-info" class="file-info" style="display: none;"></div>
-                        </div>
-                    </div>
-
-                    <!-- Example Section -->
-                    <div class="example-section">
-                        <h5><i class="fas fa-info-circle"></i> Example CSV Content:</h5>
-                        <div class="example-content">
-                            <pre>name,description,cost_price,markup_value,markup_type,vat_rate,unit_type
-"Labor",,"450",25,"percent",25,"hours"
-"Paint - White","High quality wall paint","120",50,"fixed",25,"liters"
-"Installation Fee","Service fee","200",30,"percent",25,"each"</pre>
                         </div>
                     </div>
                 </div>

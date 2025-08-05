@@ -311,6 +311,9 @@ class ClientDetailPage {
             const author = comment.expand?.author || { name: 'User', email: 'unknown' };
             const canEdit = comment.author === window.authManager.getUser()?.id;
             
+            // Show "System" for system comments instead of actual author name
+            const displayAuthor = comment.is_system_comment ? 'System' : (author.name || author.email || 'User');
+            
             return `
                 <div class="comment-item" data-comment-id="${comment.id}">
                     <div class="comment-avatar">
@@ -319,7 +322,7 @@ class ClientDetailPage {
                     <div class="comment-content">
                         <div class="comment-header">
                             <div>
-                                <div class="comment-author">${author.name || author.email || 'User'}</div>
+                                <div class="comment-author">${displayAuthor}</div>
                                 <div class="comment-time">${this.formatDateTime(comment.created)}</div>
                             </div>
                             ${canEdit ? `

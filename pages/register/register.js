@@ -39,23 +39,17 @@ document.addEventListener('DOMContentLoaded', () => {
             postalCode: document.getElementById('postalCode'),
             city: document.getElementById('city'),
             companyPhone: document.getElementById('companyPhone'),
-            companyEmail: document.getElementById('companyEmail'),
-            companyWebsite: document.getElementById('companyWebsite')
+            companyEmail: document.getElementById('companyEmail')
         },
         step3: {
             language: document.getElementById('language'),
             currency: document.getElementById('currency'),
             default_vat: document.getElementById('default_vat'),
-            timezone: document.getElementById('timezone'),
-            theme_color: document.getElementById('theme_color'),
-            dateFormat: document.getElementById('dateFormat')
+            theme_color: document.getElementById('theme_color')
         },
         step4: {
             standardExpiryDays: document.getElementById('standardExpiryDays'),
-            defaultTerms: document.getElementById('defaultTerms'),
-            defaultFooter: document.getElementById('defaultFooter'),
-            defaultPaymentTerms: document.getElementById('defaultPaymentTerms'),
-            bankDetails: document.getElementById('bankDetails')
+            defaultTerms: document.getElementById('defaultTerms')
         }
     };
 

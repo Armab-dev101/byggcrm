@@ -139,11 +139,6 @@
                         <label for="companyEmail">Company Email</label>
                         <input type="email" id="companyEmail" name="companyEmail">
                     </div>
-
-                    <div class="form-group">
-                        <label for="companyWebsite">Company Website</label>
-                        <input type="url" id="companyWebsite" name="companyWebsite" placeholder="https://">
-                    </div>
                 </div>
 
                 <!-- Step 3: Regional & Financial + Appearance -->
@@ -188,6 +183,7 @@
                                 <option value="Europe/London">Europe/London (GMT)</option>
                                 <option value="UTC">UTC</option>
                             </select>
+                            <small class="text-muted">Note: Field not stored during registration, can be set later</small>
                         </div>
                     </div>
 
@@ -211,6 +207,7 @@
                                 <option value="MM/DD/YYYY">MM/DD/YYYY (US)</option>
                                 <option value="DD/MM/YYYY">DD/MM/YYYY (UK)</option>
                             </select>
+                            <small class="text-muted">Note: Field not stored during registration, can be set later</small>
                         </div>
                     </div>
                 </div>
@@ -234,7 +231,7 @@
                     <div class="form-group">
                         <label for="defaultFooter">Email Signature / Footer</label>
                         <textarea id="defaultFooter" name="defaultFooter" rows="3" placeholder="Enter your default email signature or footer..."></textarea>
-                        <small>Will be used in automated emails</small>
+                        <small>Note: Field not stored during registration, can be set later in company settings</small>
                     </div>
 
                     <div class="form-group">
@@ -246,12 +243,13 @@
                             <option value="net30">Net 30 days</option>
                             <option value="net60">Net 60 days</option>
                         </select>
+                        <small>Note: Field not stored during registration, can be set later</small>
                     </div>
 
                     <div class="form-group">
                         <label for="bankDetails">Bank Account Details</label>
                         <textarea id="bankDetails" name="bankDetails" rows="3" placeholder="Bank name, account number, etc. (will appear on invoices)"></textarea>
-                        <small>Optional: For invoice payment information</small>
+                        <small>Note: Field not stored during registration, can be set later in company settings</small>
                     </div>
                 </div>
 

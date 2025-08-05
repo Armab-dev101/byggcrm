@@ -628,8 +628,10 @@ app.post('/api/auth/register', async (req, res) => {
                     address: formData.companyAddress || '',
                     postal_code: formData.postalCode || '',
                     city: formData.city || '',
-                    company_email: formData.email, // Use user email as company email initially
-                    expiry_time: mapExpiryTime(formData.standardExpiryDays || 30)
+                    company_email: formData.companyEmail || formData.email, // Use companyEmail if provided, otherwise user email
+                    company_phone: formData.companyPhone || '',
+                    expiry_time: mapExpiryTime(formData.standardExpiryDays || 30),
+                    default_quote_terms: formData.defaultTerms || ''
                 };
                 
                 console.log('🏢 Creating company with data:', companyData);

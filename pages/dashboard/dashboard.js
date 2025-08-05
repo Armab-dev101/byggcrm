@@ -663,10 +663,10 @@ class DashboardPage {
             // Build company filter for PocketBase
             const companyFilter = userCompanies.map(companyId => `company="${companyId}"`).join('||');
             
-            // Fetch data from user's companies only
+            // Fetch data from user's companies only (exclude archived clients)
             const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
                 window.apiClient.getRecords('clients', {
-                    filter: companyFilter,
+                    filter: `(${companyFilter}) && archived!=true`,
                     sort: '-created',
                     perPage: 10,
                     expand: 'company'
@@ -727,10 +727,10 @@ class DashboardPage {
             // Build company filter for PocketBase
             const companyFilter = `company="${companyId}"`;
             
-            // Fetch data for specific company only
+            // Fetch data for specific company only (exclude archived clients)
             const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
                 window.apiClient.getRecords('clients', {
-                    filter: companyFilter,
+                    filter: `${companyFilter} && archived!=true`,
                     sort: '-created',
                     perPage: 10,
                     expand: 'company'

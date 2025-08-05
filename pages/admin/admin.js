@@ -1492,9 +1492,9 @@ class AdminDashboard {
             
             this.activities = [];
             
-            // Filter and add activities for selected company only
+            // Filter and add activities for selected company only (exclude archived clients)
             (response.clients.items || []).forEach(client => {
-                if (client.company === this.selectedCompany) {
+                if (client.company === this.selectedCompany && !client.archived) {
                     this.activities.push({
                         type: 'new-client',
                         title: `New client "${client.name}" added`,

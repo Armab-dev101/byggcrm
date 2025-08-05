@@ -1333,7 +1333,7 @@ app.get('/api/admin/activity', async (req, res) => {
         
         // Load recent items from different collections with admin token (limited for performance)
         const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
-            fetch(`${PB_URL}/api/collections/clients/records?perPage=10&sort=-created&expand=company`, {
+            fetch(`${PB_URL}/api/collections/clients/records?perPage=10&sort=-created&expand=company&filter=archived!=true`, {
                 headers: { 'Authorization': `Bearer ${adminToken}` }
             }),
             fetch(`${PB_URL}/api/collections/quotes/records?perPage=15&sort=-created&expand=client,company,created_by`, {

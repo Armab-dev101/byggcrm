@@ -25,12 +25,50 @@
                 <p>Create your account</p>
             </div>
 
+            <!-- Step Progress Indicator -->
+            <div class="step-progress">
+                <div class="step-item active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Personal Info</div>
+                </div>
+                <div class="step-item" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Company Info</div>
+                </div>
+                <div class="step-item" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">Regional & Financial</div>
+                </div>
+                <div class="step-item" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-label">Default Content</div>
+                </div>
+            </div>
+
             <form id="register-form" class="register-form">
-                <h2>Sign Up</h2>
-                
-                <!-- Personal Information -->
-                <div class="form-section">
-                    <h3>Personal Information</h3>
+                <!-- Step 1: Personal Information -->
+                <div class="form-step active" id="step-1">
+                    <h2>Personal Information</h2>
+                    
+                    <!-- Profile Image Upload -->
+                    <div class="form-group">
+                        <label>Profile Image</label>
+                        <div class="image-upload-container">
+                            <div class="image-preview" id="image-preview">
+                                <i class="fas fa-user"></i>
+                                <span>Upload your photo</span>
+                            </div>
+                            <input type="file" id="profileImage" name="profileImage" accept="image/*" style="display: none;">
+                            <div class="image-upload-actions">
+                                <button type="button" class="btn btn-light" id="upload-btn">
+                                    <i class="fas fa-upload"></i> Choose Image
+                                </button>
+                                <button type="button" class="btn btn-light hidden" id="remove-image-btn">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                     
                     <div class="form-group">
                         <label for="name">Full Name *</label>
@@ -56,14 +94,14 @@
                     </div>
                     
                     <div class="form-group">
-                        <label for="website">Website</label>
+                        <label for="website">Personal Website</label>
                         <input type="url" id="website" name="website" placeholder="https://">
                     </div>
                 </div>
-                
-                <!-- Company Information -->
-                <div class="form-section">
-                    <h3>Company Information</h3>
+
+                <!-- Step 2: Company Information -->
+                <div class="form-step" id="step-2">
+                    <h2>Company Information</h2>
                     
                     <div class="form-group">
                         <label for="companyName">Company Name *</label>
@@ -91,11 +129,26 @@
                             <input type="text" id="city" name="city">
                         </div>
                     </div>
+
+                    <div class="form-group">
+                        <label for="companyPhone">Company Phone</label>
+                        <input type="tel" id="companyPhone" name="companyPhone">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="companyEmail">Company Email</label>
+                        <input type="email" id="companyEmail" name="companyEmail">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="companyWebsite">Company Website</label>
+                        <input type="url" id="companyWebsite" name="companyWebsite" placeholder="https://">
+                    </div>
                 </div>
-                
-                <!-- Settings -->
-                <div class="form-section">
-                    <h3>Default Settings</h3>
+
+                <!-- Step 3: Regional & Financial + Appearance -->
+                <div class="form-step" id="step-3">
+                    <h2>Regional & Financial Settings</h2>
                     
                     <div class="form-row">
                         <div class="form-group">
@@ -115,7 +168,7 @@
                                 <option value="DKK">DKK</option>
                                 <option value="EUR">EUR</option>
                                 <option value="USD">USD</option>
-                                <option value="GB">GBP</option>
+                                <option value="GBP">GBP</option>
                             </select>
                         </div>
                     </div>
@@ -127,6 +180,21 @@
                         </div>
                         
                         <div class="form-group">
+                            <label for="timezone">Timezone</label>
+                            <select id="timezone" name="timezone">
+                                <option value="Europe/Oslo">Europe/Oslo (CET)</option>
+                                <option value="Europe/Stockholm">Europe/Stockholm (CET)</option>
+                                <option value="Europe/Copenhagen">Europe/Copenhagen (CET)</option>
+                                <option value="Europe/London">Europe/London (GMT)</option>
+                                <option value="UTC">UTC</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h3>Appearance Settings</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
                             <label for="theme_color">Theme</label>
                             <select id="theme_color" name="theme_color">
                                 <option value="system default">System Default</option>
@@ -134,21 +202,76 @@
                                 <option value="light">Light</option>
                             </select>
                         </div>
+
+                        <div class="form-group">
+                            <label for="dateFormat">Date Format</label>
+                            <select id="dateFormat" name="dateFormat">
+                                <option value="DD.MM.YYYY">DD.MM.YYYY (Norwegian)</option>
+                                <option value="YYYY-MM-DD">YYYY-MM-DD (ISO)</option>
+                                <option value="MM/DD/YYYY">MM/DD/YYYY (US)</option>
+                                <option value="DD/MM/YYYY">DD/MM/YYYY (UK)</option>
+                            </select>
+                        </div>
                     </div>
+                </div>
+
+                <!-- Step 4: Default Content -->
+                <div class="form-step" id="step-4">
+                    <h2>Default Content & Settings</h2>
                     
                     <div class="form-group">
                         <label for="standardExpiryDays">Quote Expiry (days)</label>
                         <input type="number" id="standardExpiryDays" name="standardExpiryDays" value="30" min="1" max="365">
-                        <small>This will be used for your company settings</small>
+                        <small>Default expiry period for new quotes</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="defaultTerms">Default Terms & Conditions</label>
+                        <textarea id="defaultTerms" name="defaultTerms" rows="4" placeholder="Enter your standard terms and conditions for quotes..."></textarea>
+                        <small>These will be automatically added to new quotes</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="defaultFooter">Email Signature / Footer</label>
+                        <textarea id="defaultFooter" name="defaultFooter" rows="3" placeholder="Enter your default email signature or footer..."></textarea>
+                        <small>Will be used in automated emails</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="defaultPaymentTerms">Default Payment Terms</label>
+                        <select id="defaultPaymentTerms" name="defaultPaymentTerms">
+                            <option value="immediate">Payment on delivery</option>
+                            <option value="net7">Net 7 days</option>
+                            <option value="net14">Net 14 days</option>
+                            <option value="net30">Net 30 days</option>
+                            <option value="net60">Net 60 days</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bankDetails">Bank Account Details</label>
+                        <textarea id="bankDetails" name="bankDetails" rows="3" placeholder="Bank name, account number, etc. (will appear on invoices)"></textarea>
+                        <small>Optional: For invoice payment information</small>
                     </div>
                 </div>
-                
-                <button type="submit" class="btn btn-primary btn-full" id="submit-btn">
-                    <span id="btn-text">Create Account</span>
-                    <span id="btn-loading" style="display: none;">
-                        <i class="fas fa-spinner fa-spin"></i> Creating account...
-                    </span>
-                </button>
+
+                <!-- Navigation Buttons -->
+                <div class="step-navigation">
+                    <button type="button" class="btn btn-light" id="prev-btn" style="display: none;">
+                        <i class="fas fa-arrow-left"></i> Previous
+                    </button>
+                    
+                    <button type="button" class="btn btn-primary" id="next-btn">
+                        Next <i class="fas fa-arrow-right"></i>
+                    </button>
+                    
+                    <button type="submit" class="btn btn-primary" id="submit-btn" style="display: none;">
+                        <span id="btn-text">Create Account</span>
+                        <span id="btn-loading" style="display: none;">
+                            <i class="fas fa-spinner fa-spin"></i> Creating account...
+                        </span>
+                    </button>
+                </div>
                 
                 <div id="error-message" class="error-message" style="display: none;"></div>
                 <div id="success-message" class="success-message" style="display: none;"></div>

@@ -1,78 +1,404 @@
 /**
- * Register Page JavaScript
+ * Multi-Step Register Page JavaScript
  */
 
 document.addEventListener('DOMContentLoaded', () => {
     const registerForm = document.getElementById('register-form');
+    const nextBtn = document.getElementById('next-btn');
+    const prevBtn = document.getElementById('prev-btn');
     const submitBtn = document.getElementById('submit-btn');
     const btnText = document.getElementById('btn-text');
     const btnLoading = document.getElementById('btn-loading');
     const errorMessage = document.getElementById('error-message');
     const successMessage = document.getElementById('success-message');
     
-    // All form inputs
+    // Image upload elements
+    const profileImageInput = document.getElementById('profileImage');
+    const uploadBtn = document.getElementById('upload-btn');
+    const removeImageBtn = document.getElementById('remove-image-btn');
+    const imagePreview = document.getElementById('image-preview');
+    
+    // Multi-step state
+    let currentStep = 1;
+    const totalSteps = 4;
+    let uploadedImageFile = null;
+    
+    // All form inputs - organized by step
     const formInputs = {
-        name: document.getElementById('name'),
-        email: document.getElementById('email'),
-        password: document.getElementById('password'),
-        passwordConfirm: document.getElementById('passwordConfirm'),
-        website: document.getElementById('website'),
-        companyName: document.getElementById('companyName'),
-        orgNumber: document.getElementById('orgNumber'),
-        companyAddress: document.getElementById('companyAddress'),
-        postalCode: document.getElementById('postalCode'),
-        city: document.getElementById('city'),
-        language: document.getElementById('language'),
-        currency: document.getElementById('currency'),
-        default_vat: document.getElementById('default_vat'),
-        theme_color: document.getElementById('theme_color'),
-        standardExpiryDays: document.getElementById('standardExpiryDays')
+        step1: {
+            name: document.getElementById('name'),
+            email: document.getElementById('email'),
+            password: document.getElementById('password'),
+            passwordConfirm: document.getElementById('passwordConfirm'),
+            website: document.getElementById('website')
+        },
+        step2: {
+            companyName: document.getElementById('companyName'),
+            orgNumber: document.getElementById('orgNumber'),
+            companyAddress: document.getElementById('companyAddress'),
+            postalCode: document.getElementById('postalCode'),
+            city: document.getElementById('city'),
+            companyPhone: document.getElementById('companyPhone'),
+            companyEmail: document.getElementById('companyEmail'),
+            companyWebsite: document.getElementById('companyWebsite')
+        },
+        step3: {
+            language: document.getElementById('language'),
+            currency: document.getElementById('currency'),
+            default_vat: document.getElementById('default_vat'),
+            timezone: document.getElementById('timezone'),
+            theme_color: document.getElementById('theme_color'),
+            dateFormat: document.getElementById('dateFormat')
+        },
+        step4: {
+            standardExpiryDays: document.getElementById('standardExpiryDays'),
+            defaultTerms: document.getElementById('defaultTerms'),
+            defaultFooter: document.getElementById('defaultFooter'),
+            defaultPaymentTerms: document.getElementById('defaultPaymentTerms'),
+            bankDetails: document.getElementById('bankDetails')
+        }
     };
 
-    // Focus on first input
-    formInputs.name.focus();
+    // Initialize
+    init();
 
-    // Form submission
-    registerForm.addEventListener('submit', handleRegister);
+    function init() {
+        // Focus on first input
+        formInputs.step1.name.focus();
+        
+        // Setup event listeners
+        setupEventListeners();
+        
+        // Initialize step display
+        updateStepDisplay();
+    }
 
-    /**
-     * Handle registration form submission
-     */
+    function setupEventListeners() {
+        // Navigation buttons
+        nextBtn.addEventListener('click', handleNext);
+        prevBtn.addEventListener('click', handlePrevious);
+        
+        // Form submission
+        registerForm.addEventListener('submit', handleRegister);
+        
+        // Image upload
+        uploadBtn.addEventListener('click', () => profileImageInput.click());
+        removeImageBtn.addEventListener('click', removeImage);
+        profileImageInput.addEventListener('change', handleImageUpload);
+        imagePreview.addEventListener('click', () => profileImageInput.click());
+        
+        // Step indicator clicks
+        document.querySelectorAll('.step-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const stepNum = parseInt(e.currentTarget.dataset.step);
+                if (stepNum < currentStep || (stepNum === currentStep + 1 && validateCurrentStep())) {
+                    goToStep(stepNum);
+                }
+            });
+        });
+        
+        // Real-time validation for password confirmation
+        formInputs.step1.passwordConfirm.addEventListener('input', () => {
+            const password = formInputs.step1.password.value;
+            const confirmPassword = formInputs.step1.passwordConfirm.value;
+            
+            if (confirmPassword && password !== confirmPassword) {
+                formInputs.step1.passwordConfirm.setCustomValidity('Passwords do not match');
+            } else {
+                formInputs.step1.passwordConfirm.setCustomValidity('');
+            }
+        });
+
+        // Auto-format website URLs
+        [formInputs.step1.website, formInputs.step2.companyWebsite].forEach(input => {
+            input.addEventListener('blur', () => {
+                let value = input.value.trim();
+                if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
+                    input.value = 'https://' + value;
+                }
+            });
+        });
+    }
+
+    // ========================================
+    // STEP NAVIGATION
+    // ========================================
+
+    function handleNext() {
+        if (validateCurrentStep()) {
+            if (currentStep < totalSteps) {
+                goToStep(currentStep + 1);
+            }
+        }
+    }
+
+    function handlePrevious() {
+        if (currentStep > 1) {
+            goToStep(currentStep - 1);
+        }
+    }
+
+    function goToStep(stepNum) {
+        if (stepNum < 1 || stepNum > totalSteps) return;
+        
+        // Hide current step
+        const currentStepEl = document.getElementById(`step-${currentStep}`);
+        currentStepEl.classList.remove('active');
+        
+        // Update step number
+        currentStep = stepNum;
+        
+        // Show new step
+        const newStepEl = document.getElementById(`step-${currentStep}`);
+        newStepEl.classList.add('active');
+        
+        // Update UI
+        updateStepDisplay();
+        hideMessages();
+        
+        // Focus first input in new step
+        focusFirstInput();
+        
+        // Scroll to top
+        document.querySelector('.register-card').scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+    }
+
+    function updateStepDisplay() {
+        // Update progress indicator
+        document.querySelectorAll('.step-item').forEach((item, index) => {
+            const stepNum = index + 1;
+            item.classList.remove('active', 'completed');
+            
+            if (stepNum === currentStep) {
+                item.classList.add('active');
+            } else if (stepNum < currentStep) {
+                item.classList.add('completed');
+            }
+        });
+        
+        // Update navigation buttons
+        prevBtn.style.display = currentStep > 1 ? 'inline-flex' : 'none';
+        nextBtn.style.display = currentStep < totalSteps ? 'inline-flex' : 'none';
+        submitBtn.style.display = currentStep === totalSteps ? 'inline-flex' : 'none';
+        
+        // Update next button text
+        if (currentStep < totalSteps) {
+            nextBtn.innerHTML = 'Next <i class="fas fa-arrow-right"></i>';
+        }
+    }
+
+    function focusFirstInput() {
+        const stepInputs = Object.values(formInputs[`step${currentStep}`]);
+        const firstInput = stepInputs.find(input => input && !input.disabled);
+        if (firstInput) {
+            setTimeout(() => firstInput.focus(), 100);
+        }
+    }
+
+    // ========================================
+    // VALIDATION
+    // ========================================
+
+    function validateCurrentStep() {
+        hideMessages();
+        
+        const stepInputs = formInputs[`step${currentStep}`];
+        
+        switch (currentStep) {
+            case 1:
+                return validateStep1(stepInputs);
+            case 2:
+                return validateStep2(stepInputs);
+            case 3:
+                return validateStep3(stepInputs);
+            case 4:
+                return validateStep4(stepInputs);
+            default:
+                return true;
+        }
+    }
+
+    function validateStep1(inputs) {
+        // Check required fields
+        if (!inputs.name.value.trim()) {
+            showError('Full name is required');
+            inputs.name.focus();
+            return false;
+        }
+        
+        if (!inputs.email.value.trim()) {
+            showError('Email is required');
+            inputs.email.focus();
+            return false;
+        }
+        
+        if (!Utils.validateEmail(inputs.email.value)) {
+            showError('Please enter a valid email address');
+            inputs.email.focus();
+            return false;
+        }
+        
+        if (!inputs.password.value) {
+            showError('Password is required');
+            inputs.password.focus();
+            return false;
+        }
+        
+        if (inputs.password.value.length < 8) {
+            showError('Password must be at least 8 characters long');
+            inputs.password.focus();
+            return false;
+        }
+        
+        if (inputs.password.value !== inputs.passwordConfirm.value) {
+            showError('Passwords do not match');
+            inputs.passwordConfirm.focus();
+            return false;
+        }
+        
+        // Validate website URL if provided
+        if (inputs.website.value && !isValidUrl(inputs.website.value)) {
+            showError('Please enter a valid website URL');
+            inputs.website.focus();
+            return false;
+        }
+        
+        return true;
+    }
+
+    function validateStep2(inputs) {
+        if (!inputs.companyName.value.trim()) {
+            showError('Company name is required');
+            inputs.companyName.focus();
+            return false;
+        }
+        
+        // Validate company website URL if provided
+        if (inputs.companyWebsite.value && !isValidUrl(inputs.companyWebsite.value)) {
+            showError('Please enter a valid company website URL');
+            inputs.companyWebsite.focus();
+            return false;
+        }
+        
+        // Validate company email if provided
+        if (inputs.companyEmail.value && !Utils.validateEmail(inputs.companyEmail.value)) {
+            showError('Please enter a valid company email address');
+            inputs.companyEmail.focus();
+            return false;
+        }
+        
+        return true;
+    }
+
+    function validateStep3(inputs) {
+        // Validate VAT
+        const vat = parseFloat(inputs.default_vat.value);
+        if (isNaN(vat) || vat < 0 || vat > 100) {
+            showError('VAT must be between 0 and 100');
+            inputs.default_vat.focus();
+            return false;
+        }
+        
+        return true;
+    }
+
+    function validateStep4(inputs) {
+        // Validate quote expiry
+        const expiry = parseInt(inputs.standardExpiryDays.value);
+        if (isNaN(expiry) || expiry < 1 || expiry > 365) {
+            showError('Quote expiry must be between 1 and 365 days');
+            inputs.standardExpiryDays.focus();
+            return false;
+        }
+        
+        return true;
+    }
+
+    // ========================================
+    // IMAGE UPLOAD
+    // ========================================
+
+    function handleImageUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            showError('Please select a valid image file');
+            return;
+        }
+        
+        // Validate file size (5MB max)
+        if (file.size > 5 * 1024 * 1024) {
+            showError('Image file must be smaller than 5MB');
+            return;
+        }
+        
+        // Store file reference
+        uploadedImageFile = file;
+        
+        // Create preview
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            imagePreview.innerHTML = `<img src="${e.target.result}" alt="Profile preview">`;
+            imagePreview.classList.add('has-image');
+            removeImageBtn.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function removeImage() {
+        uploadedImageFile = null;
+        imagePreview.innerHTML = `
+            <i class="fas fa-user"></i>
+            <span>Upload your photo</span>
+        `;
+        imagePreview.classList.remove('has-image');
+        removeImageBtn.classList.add('hidden');
+        profileImageInput.value = '';
+    }
+
+    // ========================================
+    // FORM SUBMISSION
+    // ========================================
+
     async function handleRegister(e) {
         e.preventDefault();
+        
+        // Final validation
+        if (!validateCurrentStep()) {
+            return;
+        }
         
         // Clear previous messages
         hideMessages();
         
-        // Get form values
+        // Collect all form data
         const formData = {};
-        for (const [key, input] of Object.entries(formInputs)) {
-            formData[key] = input.value.trim();
-        }
+        Object.values(formInputs).forEach(stepInputs => {
+            Object.entries(stepInputs).forEach(([key, input]) => {
+                formData[key] = input.value.trim();
+            });
+        });
         
-        // Add additional metadata for webhook
+        // Add metadata
         formData.userAgent = navigator.userAgent;
         formData.registrationTimestamp = new Date().toISOString();
         
-        // Debug logging
+        // Add image if uploaded
+        if (uploadedImageFile) {
+            formData.profileImage = uploadedImageFile;
+        }
+        
         console.log('📝 Sending registration data:', {
-            name: formData.name,
-            email: formData.email,
+            ...formData,
             password: formData.password ? '[SET]' : '[MISSING]',
             passwordConfirm: formData.passwordConfirm ? '[SET]' : '[MISSING]',
-            companyName: formData.companyName,
-            website: formData.website,
-            theme_color: formData.theme_color,
-            userAgent: formData.userAgent.substring(0, 50) + '...',
-            allKeys: Object.keys(formData)
+            profileImage: uploadedImageFile ? `[FILE: ${uploadedImageFile.name}]` : '[NONE]'
         });
-        
-        // Validate form
-        const validation = validateForm(formData);
-        if (!validation.valid) {
-            showError(validation.message);
-            return;
-        }
         
         // Show loading state
         setLoading(true);
@@ -84,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Show enhanced success message
             showSuccess('🎉 Kontoen din er opprettet! Du blir automatisk sendt til innloggingssiden...');
             
-            // Redirect to login after 3 seconds (give more time to read message)
+            // Redirect to login after 3 seconds
             setTimeout(() => {
                 window.location.href = '/login';
             }, 3000);
@@ -95,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Show error message
             if (error.message.includes('already exists')) {
                 showError('An account with this email already exists');
+                goToStep(1); // Go back to step 1 to fix email
             } else if (error.message.includes('network')) {
                 showError('Network error. Please check your connection.');
             } else {
@@ -105,61 +432,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /**
-     * Validate form data
-     */
-    function validateForm(data) {
-        // Check required fields
-        if (!data.name) {
-            return { valid: false, message: 'Full name is required' };
-        }
-        
-        if (!data.email) {
-            return { valid: false, message: 'Email is required' };
-        }
-        
-        if (!Utils.validateEmail(data.email)) {
-            return { valid: false, message: 'Please enter a valid email address' };
-        }
-        
-        if (!data.password) {
-            return { valid: false, message: 'Password is required' };
-        }
-        
-        if (data.password.length < 8) {
-            return { valid: false, message: 'Password must be at least 8 characters long' };
-        }
-        
-        if (data.password !== data.passwordConfirm) {
-            return { valid: false, message: 'Passwords do not match' };
-        }
-        
-        if (!data.companyName) {
-            return { valid: false, message: 'Company name is required' };
-        }
-        
-        // Validate website URL if provided
-        if (data.website && !isValidUrl(data.website)) {
-            return { valid: false, message: 'Please enter a valid website URL' };
-        }
-        
-        // Validate numeric fields
-        const vat = parseFloat(data.default_vat);
-        if (isNaN(vat) || vat < 0 || vat > 100) {
-            return { valid: false, message: 'VAT must be between 0 and 100' };
-        }
-        
-        const expiry = parseInt(data.standardExpiryDays);
-        if (isNaN(expiry) || expiry < 1 || expiry > 365) {
-            return { valid: false, message: 'Quote expiry must be between 1 and 365 days' };
-        }
-        
-        return { valid: true };
-    }
+    // ========================================
+    // UTILITY FUNCTIONS
+    // ========================================
 
-    /**
-     * Validate URL
-     */
     function isValidUrl(string) {
         try {
             new URL(string);
@@ -169,21 +445,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /**
-     * Show error message
-     */
     function showError(message) {
         errorMessage.textContent = message;
         errorMessage.style.display = 'block';
         successMessage.style.display = 'none';
         
         // Scroll to top to show message
-        registerForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelector('.register-card').scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
     }
 
-    /**
-     * Show success message with enhanced visual feedback
-     */
     function showSuccess(message) {
         successMessage.textContent = message;
         successMessage.style.display = 'block';
@@ -193,7 +466,10 @@ document.addEventListener('DOMContentLoaded', () => {
         successMessage.classList.add('show');
         
         // Scroll to top to show message
-        registerForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelector('.register-card').scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
         
         // Flash the page briefly to draw attention
         document.body.style.backgroundColor = 'rgba(34, 197, 94, 0.05)';
@@ -207,9 +483,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 600);
     }
 
-    /**
-     * Hide all messages
-     */
     function hideMessages() {
         errorMessage.style.display = 'none';
         errorMessage.textContent = '';
@@ -217,34 +490,38 @@ document.addEventListener('DOMContentLoaded', () => {
         successMessage.textContent = '';
     }
 
-    /**
-     * Set loading state
-     */
     function setLoading(loading) {
+        // Disable navigation during loading
+        nextBtn.disabled = loading;
+        prevBtn.disabled = loading;
         submitBtn.disabled = loading;
+        
+        // Update submit button
         btnText.style.display = loading ? 'none' : 'inline';
         btnLoading.style.display = loading ? 'inline' : 'none';
         
         // Disable all inputs during loading
-        Object.values(formInputs).forEach(input => {
-            input.disabled = loading;
+        Object.values(formInputs).forEach(stepInputs => {
+            Object.values(stepInputs).forEach(input => {
+                input.disabled = loading;
+            });
         });
+        
+        // Disable image upload
+        uploadBtn.disabled = loading;
+        removeImageBtn.disabled = loading;
+        profileImageInput.disabled = loading;
     }
 
-    // Real-time validation for password confirmation
-    formInputs.passwordConfirm.addEventListener('input', () => {
-        if (formInputs.passwordConfirm.value && formInputs.password.value !== formInputs.passwordConfirm.value) {
-            formInputs.passwordConfirm.setCustomValidity('Passwords do not match');
-        } else {
-            formInputs.passwordConfirm.setCustomValidity('');
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.ctrlKey) {
+            // Ctrl+Enter to go to next step or submit
+            if (currentStep < totalSteps) {
+                handleNext();
+            } else {
+                registerForm.dispatchEvent(new Event('submit'));
+            }
         }
     });
-
-    // Auto-format website URL
-    formInputs.website.addEventListener('blur', () => {
-        let value = formInputs.website.value.trim();
-        if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
-            formInputs.website.value = 'https://' + value;
-        }
-    });
-}); 
+});

@@ -55,16 +55,9 @@
                             <h1 class="fs-1-5">Products</h1>
                             <p class="fs-0-9 text-gray">Manage your product catalog and pricing</p>
                         </div>
-                        <!-- Hidden file input for import -->
-                        <input type="file" 
-                               id="csv-input" 
-                               accept=".csv" 
-                               class="hidden" 
-                               style="display: none;">
-                        
                         <div class="flex gap-16">
                             <button class="btn btn-light" id="import-btn">
-                                <i class="fas fa-upload"></i> Import
+                                <i class="fas fa-upload"></i> Import Products
                             </button>
                             <button class="btn btn-dark" id="new-product-btn">
                                 <i class="fas fa-plus"></i> New Product
@@ -271,6 +264,181 @@
                 </div>
             </div>
         </main>
+    </div>
+
+    <!-- Import Products Modal -->
+    <div id="import-products-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-upload"></i>
+                    Import Products
+                </h3>
+                <button type="button" id="close-import-modal" class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Step 1: Upload File -->
+                <div id="import-step-1" class="import-step">
+                    <div class="step-header">
+                        <h4><i class="fas fa-file-upload"></i> Step 1: Upload CSV File</h4>
+                        <p class="text-gray">Upload your product data from an Excel/CSV file.</p>
+                    </div>
+                    
+                    <div class="upload-section">
+                        <div class="upload-group">
+                            <label class="upload-label">
+                                <i class="fas fa-box"></i> Product Data (Required)
+                            </label>
+                            <div class="file-upload-area" id="products-upload-area">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <p>Click to select product CSV file or drag and drop here</p>
+                                <p class="upload-hint">
+                                    <strong>Required CSV format (comma separated):</strong><br>
+                                    <code>name,description,cost_price,markup_value,markup_type,vat_rate,unit_type</code>
+                                </p>
+                                <div class="format-details">
+                                    <h5>Field Details:</h5>
+                                    <ul>
+                                        <li><strong>name:</strong> Product name (required)</li>
+                                        <li><strong>description:</strong> Product description (optional)</li>
+                                        <li><strong>cost_price:</strong> Cost price in NOK (e.g., 150.50)</li>
+                                        <li><strong>markup_value:</strong> Markup value (e.g., 25 for 25% or 50 for fixed 50 kr)</li>
+                                        <li><strong>markup_type:</strong> Either "percent" or "fixed"</li>
+                                        <li><strong>vat_rate:</strong> VAT percentage (e.g., 25 for 25%)</li>
+                                        <li><strong>unit_type:</strong> Unit type (hours, pieces, m2, meters, kg, liters, days, each)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <input type="file" id="products-file-input" accept=".csv" style="display: none;">
+                            <div id="products-file-info" class="file-info" style="display: none;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Example Section -->
+                    <div class="example-section">
+                        <h5><i class="fas fa-info-circle"></i> Example CSV Content:</h5>
+                        <div class="example-content">
+                            <pre>name,description,cost_price,markup_value,markup_type,vat_rate,unit_type
+"Labor",,"450",25,"percent",25,"hours"
+"Paint - White","High quality wall paint","120",50,"fixed",25,"liters"
+"Installation Fee","Service fee","200",30,"percent",25,"each"</pre>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Preview Data -->
+                <div id="import-step-2" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-eye"></i> Step 2: Preview & Validate</h4>
+                        <p class="text-gray">Review your product data before importing.</p>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <div class="preview-stats">
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-products-count">0</div>
+                                <div class="stat-label">Products</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-errors-count">0</div>
+                                <div class="stat-label">Errors</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="preview-total-value">0 kr</div>
+                                <div class="stat-label">Total Value</div>
+                            </div>
+                        </div>
+                        
+                        <div class="preview-tabs">
+                            <button class="tab-btn active" data-tab="products">Products Preview</button>
+                            <button class="tab-btn" data-tab="errors">Validation Errors</button>
+                        </div>
+                        
+                        <div class="preview-content">
+                            <div id="preview-products" class="tab-content active">
+                                <div class="preview-table-container">
+                                    <table class="preview-table">
+                                        <thead id="products-preview-header"></thead>
+                                        <tbody id="products-preview-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div id="preview-errors" class="tab-content">
+                                <div id="errors-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Import Progress -->
+                <div id="import-step-3" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-cog fa-spin"></i> Step 3: Importing Products</h4>
+                        <p class="text-gray">Please wait while we import your products...</p>
+                    </div>
+                    
+                    <div class="progress-section">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="import-progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="import-progress-text">Preparing import...</div>
+                        
+                        <div class="import-log" id="import-log">
+                            <!-- Import progress messages will appear here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 4: Import Complete -->
+                <div id="import-step-4" class="import-step" style="display: none;">
+                    <div class="step-header">
+                        <h4><i class="fas fa-check-circle text-success"></i> Import Complete!</h4>
+                        <p class="text-gray">Your products have been successfully imported.</p>
+                    </div>
+                    
+                    <div class="results-section">
+                        <div class="results-stats">
+                            <div class="stat-card success">
+                                <div class="stat-number" id="results-products-success">0</div>
+                                <div class="stat-label">Products Imported</div>
+                            </div>
+                            <div class="stat-card error">
+                                <div class="stat-number" id="results-errors">0</div>
+                                <div class="stat-label">Errors</div>
+                            </div>
+                        </div>
+                        
+                        <div class="results-actions">
+                            <button class="btn btn-primary" onclick="window.location.reload()">
+                                <i class="fas fa-sync"></i> Refresh Product List
+                            </button>
+                            <button class="btn btn-light" id="close-import-success">
+                                <i class="fas fa-times"></i> Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-light" id="import-back-btn" style="display: none;">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <button class="btn btn-light" id="import-cancel-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-primary" id="import-next-btn" disabled>
+                    <i class="fas fa-arrow-right"></i> Next
+                </button>
+                <button class="btn btn-success" id="import-start-btn" style="display: none;">
+                    <i class="fas fa-play"></i> Start Import
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Scripts -->

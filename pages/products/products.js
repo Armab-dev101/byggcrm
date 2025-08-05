@@ -487,15 +487,131 @@ class ProductsPage {
     }
     
     // ========================================
-    // CSV IMPORT METHODS
+    // IMPORT MODAL METHODS
     // ========================================
     
-    async importProducts(event) {
+    showImportModal() {
+        this.importState = {
+            currentStep: 1,
+            file: null,
+            products: [],
+            errors: [],
+            totalValue: 0
+        };
+        
+        this.showImportStep(1);
+        document.getElementById('import-products-modal').style.display = 'flex';
+    }
+    
+    hideImportModal() {
+        document.getElementById('import-products-modal').style.display = 'none';
+        this.resetImportModal();
+    }
+    
+    resetImportModal() {
+        this.importState = null;
+        this.showImportStep(1);
+        document.getElementById('products-file-input').value = '';
+        document.getElementById('products-file-info').style.display = 'none';
+        document.getElementById('import-next-btn').disabled = true;
+    }
+    
+    showImportStep(step) {
+        // Hide all steps
+        for (let i = 1; i <= 4; i++) {
+            const stepEl = document.getElementById(`import-step-${i}`);
+            if (stepEl) stepEl.style.display = 'none';
+        }
+        
+        // Show current step
+        const currentStepEl = document.getElementById(`import-step-${step}`);
+        if (currentStepEl) currentStepEl.style.display = 'block';
+        
+        // Update navigation buttons
+        const backBtn = document.getElementById('import-back-btn');
+        const nextBtn = document.getElementById('import-next-btn');
+        const startBtn = document.getElementById('import-start-btn');
+        
+        if (backBtn) backBtn.style.display = step > 1 ? 'inline-flex' : 'none';
+        if (nextBtn) nextBtn.style.display = step < 3 ? 'inline-flex' : 'none';
+        if (startBtn) startBtn.style.display = step === 2 ? 'inline-flex' : 'none';
+        
+        this.importState.currentStep = step;
+    }
+    
+    initializeImportModalListeners() {
+        // Modal close buttons
+        document.getElementById('close-import-modal')?.addEventListener('click', () => this.hideImportModal());
+        document.getElementById('import-cancel-btn')?.addEventListener('click', () => this.hideImportModal());
+        document.getElementById('close-import-success')?.addEventListener('click', () => this.hideImportModal());
+        
+        // Navigation buttons
+        document.getElementById('import-back-btn')?.addEventListener('click', () => {
+            if (this.importState.currentStep > 1) {
+                this.showImportStep(this.importState.currentStep - 1);
+            }
+        });
+        
+        document.getElementById('import-next-btn')?.addEventListener('click', () => {
+            if (this.importState.currentStep === 1 && this.importState.file) {
+                this.processImportFile();
+            }
+        });
+        
+        document.getElementById('import-start-btn')?.addEventListener('click', () => {
+            this.startImport();
+        });
+        
+        // File upload
+        document.getElementById('products-upload-area')?.addEventListener('click', () => {
+            document.getElementById('products-file-input').click();
+        });
+        
+        document.getElementById('products-file-input')?.addEventListener('change', (e) => {
+            this.handleFileUpload(e);
+        });
+        
+        // Tab switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const tab = e.target.dataset.tab;
+                this.switchTab(tab);
+            });
+        });
+    }
+    
+    handleFileUpload(event) {
         const file = event.target.files[0];
         if (!file) return;
         
+        // Validate file type
+        if (!file.name.toLowerCase().endsWith('.csv')) {
+            Utils.showNotification('Please select a CSV file', 'error');
+            return;
+        }
+        
+        this.importState.file = file;
+        
+        // Show file info
+        const fileInfo = document.getElementById('products-file-info');
+        fileInfo.innerHTML = `
+            <div class="file-selected">
+                <i class="fas fa-file-csv"></i>
+                <span>${file.name}</span>
+                <small>(${(file.size / 1024).toFixed(1)} KB)</small>
+            </div>
+        `;
+        fileInfo.style.display = 'block';
+        
+        // Enable next button
+        document.getElementById('import-next-btn').disabled = false;
+    }
+    
+    async processImportFile() {
+        if (!this.importState.file) return;
+        
         try {
-            const text = await file.text();
+            const text = await this.importState.file.text();
             const lines = text.split('\n').filter(line => line.trim());
             
             if (lines.length === 0) {
@@ -505,13 +621,17 @@ class ProductsPage {
             
             // Parse CSV header
             const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-            const expectedHeaders = ['name', 'description', 'cost_price', 'markup_value', 'markup_type', 'vat_rate'];
+            const expectedHeaders = ['name', 'description', 'cost_price', 'markup_value', 'markup_type', 'vat_rate', 'unit_type'];
             
             // Validate headers
             const missingHeaders = expectedHeaders.filter(h => !headers.includes(h));
+            this.importState.errors = [];
+            
             if (missingHeaders.length > 0) {
-                Utils.showNotification(`Missing CSV headers: ${missingHeaders.join(', ')}`, 'error');
-                return;
+                this.importState.errors.push({
+                    type: 'header',
+                    message: `Missing required CSV headers: ${missingHeaders.join(', ')}`
+                });
             }
             
             // Get current user's company
@@ -519,16 +639,19 @@ class ProductsPage {
             const companyId = user?.company?.[0];
             
             if (!companyId) {
-                Utils.showNotification('User company not found', 'error');
-                return;
+                this.importState.errors.push({
+                    type: 'system',
+                    message: 'User company not found'
+                });
             }
             
             const products = [];
+            let totalValue = 0;
             
             // Parse data rows
             for (let i = 1; i < lines.length; i++) {
                 const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
-                const product = {};
+                const product = { row: i + 1 };
                 
                 headers.forEach((header, index) => {
                     if (expectedHeaders.includes(header)) {
@@ -540,38 +663,190 @@ class ProductsPage {
                     }
                 });
                 
+                // Validate required fields
+                if (!product.name) {
+                    this.importState.errors.push({
+                        type: 'validation',
+                        row: i + 1,
+                        message: 'Product name is required'
+                    });
+                    continue;
+                }
+                
+                // Validate markup_type
+                if (product.markup_type && !['percent', 'fixed'].includes(product.markup_type)) {
+                    this.importState.errors.push({
+                        type: 'validation',
+                        row: i + 1,
+                        message: 'markup_type must be either "percent" or "fixed"'
+                    });
+                }
+                
+                // Set defaults
+                product.markup_type = product.markup_type || 'percent';
+                product.unit_type = product.unit_type || 'hours';
+                product.vat_rate = product.vat_rate || 25;
+                
                 // Calculate price and add company
                 product.price = this.calculatePriceIncVat(product);
                 product.company = companyId;
                 
+                totalValue += product.price;
                 products.push(product);
             }
             
-            // Save products to database
-            let successCount = 0;
-            for (const product of products) {
-                try {
-                    await window.apiClient.createRecord('products', product);
-                    successCount++;
-                } catch (error) {
-                    console.error('Failed to import product:', product.name, error);
-                }
-            }
+            this.importState.products = products;
+            this.importState.totalValue = totalValue;
             
-            // Refresh data and show result
-            await this.fetchProducts();
-            this.applyFilters();
-            this.render();
+            // Update preview
+            this.updateImportPreview();
             
-            Utils.showNotification(`Successfully imported ${successCount} of ${products.length} products`, 'success');
+            // Move to step 2
+            this.showImportStep(2);
             
         } catch (error) {
-            console.error('Failed to import CSV:', error);
-            Utils.showNotification('Failed to import CSV file', 'error');
+            console.error('Failed to process CSV file:', error);
+            Utils.showNotification('Failed to process CSV file', 'error');
+        }
+    }
+    
+    updateImportPreview() {
+        // Update stats
+        document.getElementById('preview-products-count').textContent = this.importState.products.length;
+        document.getElementById('preview-errors-count').textContent = this.importState.errors.length;
+        document.getElementById('preview-total-value').textContent = this.formatNOK(this.importState.totalValue);
+        
+        // Update products preview
+        this.renderProductsPreview();
+        this.renderErrorsPreview();
+    }
+    
+    renderProductsPreview() {
+        const header = document.getElementById('products-preview-header');
+        const body = document.getElementById('products-preview-body');
+        
+        header.innerHTML = `
+            <tr>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Cost Price</th>
+                <th>Markup</th>
+                <th>VAT Rate</th>
+                <th>Final Price</th>
+                <th>Unit Type</th>
+            </tr>
+        `;
+        
+        body.innerHTML = this.importState.products.slice(0, 10).map(product => `
+            <tr>
+                <td>${product.name}</td>
+                <td>${product.description || '-'}</td>
+                <td>${this.formatNOK(product.cost_price)}</td>
+                <td>${product.markup_value}${product.markup_type === 'percent' ? '%' : ' kr'}</td>
+                <td>${product.vat_rate}%</td>
+                <td>${this.formatNOK(product.price)}</td>
+                <td>${product.unit_type}</td>
+            </tr>
+        `).join('');
+        
+        if (this.importState.products.length > 10) {
+            body.innerHTML += `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">... and ${this.importState.products.length - 10} more</td></tr>`;
+        }
+    }
+    
+    renderErrorsPreview() {
+        const errorsList = document.getElementById('errors-list');
+        
+        if (this.importState.errors.length === 0) {
+            errorsList.innerHTML = `
+                <div class="no-errors">
+                    <i class="fas fa-check-circle text-success"></i>
+                    <p>No validation errors found. Your data is ready for import!</p>
+                </div>
+            `;
+        } else {
+            errorsList.innerHTML = this.importState.errors.map(error => `
+                <div class="error-item">
+                    <i class="fas fa-exclamation-triangle text-warning"></i>
+                    <div>
+                        ${error.row ? `<strong>Row ${error.row}:</strong> ` : ''}
+                        ${error.message}
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+    
+    switchTab(tab) {
+        // Update tab buttons
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        
+        // Update tab content
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.toggle('active', content.id === `preview-${tab}`);
+        });
+    }
+    
+    async startImport() {
+        if (this.importState.products.length === 0) {
+            Utils.showNotification('No products to import', 'error');
+            return;
         }
         
-        // Reset file input
-        event.target.value = '';
+        this.showImportStep(3);
+        
+        const progressFill = document.getElementById('import-progress-fill');
+        const progressText = document.getElementById('import-progress-text');
+        const importLog = document.getElementById('import-log');
+        
+        let successCount = 0;
+        let errorCount = 0;
+        const total = this.importState.products.length;
+        
+        for (let i = 0; i < this.importState.products.length; i++) {
+            const product = this.importState.products[i];
+            
+            try {
+                // Update progress
+                const progress = ((i + 1) / total) * 100;
+                progressFill.style.width = `${progress}%`;
+                progressText.textContent = `Importing product ${i + 1} of ${total}: ${product.name}`;
+                
+                // Remove row number from product data
+                const { row, ...productData } = product;
+                
+                // Import product
+                await window.apiClient.createRecord('products', productData);
+                
+                successCount++;
+                importLog.innerHTML += `<div class="log-entry success">✓ Imported: ${product.name}</div>`;
+                
+            } catch (error) {
+                errorCount++;
+                console.error('Failed to import product:', product.name, error);
+                importLog.innerHTML += `<div class="log-entry error">✗ Failed: ${product.name} - ${error.message}</div>`;
+            }
+            
+            // Scroll to bottom of log
+            importLog.scrollTop = importLog.scrollHeight;
+            
+            // Small delay to show progress
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        
+        // Update results
+        document.getElementById('results-products-success').textContent = successCount;
+        document.getElementById('results-errors').textContent = errorCount;
+        
+        // Refresh data
+        await this.fetchProducts();
+        this.applyFilters();
+        this.render();
+        
+        // Show completion step
+        this.showImportStep(4);
     }
     
     // ========================================
@@ -813,11 +1088,11 @@ class ProductsPage {
         document.getElementById('new-product-btn')?.addEventListener('click', () => this.showAddForm());
         document.getElementById('add-first-product-btn')?.addEventListener('click', () => this.showAddForm());
         document.getElementById('import-btn')?.addEventListener('click', () => {
-            document.getElementById('csv-input').click();
+            this.showImportModal();
         });
         
-        // CSV import
-        document.getElementById('csv-input')?.addEventListener('change', (e) => this.importProducts(e));
+        // Import modal event listeners
+        this.initializeImportModalListeners();
         
         // Form buttons
         document.getElementById('cancel-add-btn')?.addEventListener('click', () => this.cancelAdd());

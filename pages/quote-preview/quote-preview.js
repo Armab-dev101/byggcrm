@@ -196,15 +196,14 @@ class QuotePreviewPage {
                 `;
             } else if (isLocked) {
                 const statusInfo = this.getStatusDisplayInfo(status);
-                const buttonClass = status === 'accepted' ? 'btn btn-success' : 'btn btn-light';
                 headerActions.innerHTML += `
-                    <button class="${buttonClass}" disabled>
+                    <button class="btn btn-primary" disabled>
                         <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                     </button>
                 `;
             } else {
                 headerActions.innerHTML += `
-                    <button class="btn btn-secondary" disabled>
+                    <button class="btn btn-primary" disabled>
                         <i class="fas fa-check-circle"></i> Already Sent
                     </button>
                 `;
@@ -239,13 +238,13 @@ class QuotePreviewPage {
             } else if (isLocked) {
                 const statusInfo = this.getStatusDisplayInfo(status);
                 customerActions.innerHTML += `
-                    <button type="button" class="btn btn-light" disabled>
+                    <button type="button" class="btn btn-primary" disabled>
                         <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
                     </button>
                 `;
             } else {
                 customerActions.innerHTML += `
-                    <button type="button" class="btn btn-secondary" disabled>
+                    <button type="button" class="btn btn-primary" disabled>
                         <i class="fas fa-check-circle"></i> Already Sent
                     </button>
                 `;

@@ -3407,7 +3407,7 @@ tbody tr:hover {
   justify-content: space-between;
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  /* Removed border-bottom to avoid double lines with .separator-line */
 }
 
 .sidebar-title {

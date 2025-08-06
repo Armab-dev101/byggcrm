@@ -3146,14 +3146,25 @@ class QuoteDetailPage {
     
     updateBottomActionButtons(canEdit, canSetToDraft, isLocked) {
         console.log('🔧 updateBottomActionButtons called:', { canEdit, canSetToDraft, isLocked });
+        
+        // Get the bottom-actions that's NOT in the menu (avoid theme toggle)
         const allBottomActions = document.querySelectorAll('.bottom-actions');
         console.log('🔍 Found .bottom-actions elements:', allBottomActions.length, allBottomActions);
-        const bottomActions = document.querySelector('.bottom-actions');
+        
+        // Find the one that contains action buttons (not theme toggle)
+        let bottomActions = null;
+        for (const element of allBottomActions) {
+            if (!element.querySelector('.theme-toggle-btn')) {
+                bottomActions = element;
+                break;
+            }
+        }
+        
         if (!bottomActions) {
-            console.error('❌ .bottom-actions element not found!');
+            console.error('❌ Quote .bottom-actions element not found!');
             return;
         }
-        console.log('✅ Found bottom-actions element:', bottomActions);
+        console.log('✅ Found correct bottom-actions element:', bottomActions);
         console.log('🔍 Current innerHTML before change:', bottomActions.innerHTML);
         
         if (canEdit) {

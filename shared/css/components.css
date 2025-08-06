@@ -265,6 +265,21 @@ button[data-pdf-download]:active {
   transform: scale(0.98);
 }
 
+/* Disabled state for PDF download buttons - maintain purple color */
+[data-pdf-download]:disabled,
+button[data-pdf-download]:disabled {
+  background: var(--light-purple) !important;
+  color: #FFFFFF !important;
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+[data-pdf-download]:disabled i,
+button[data-pdf-download]:disabled i {
+  color: #FFFFFF !important;
+}
+
 .btn-danger {
   background-color: #dc2626;
   color: #FFFFFF !important;

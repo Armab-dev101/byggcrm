@@ -55,11 +55,11 @@ class ClientDetailPage {
             await this.fetchComments();
             await this.fetchQuotes();
             
-            // Initialize event listeners
-            this.initializeEventListeners();
-            
             // Render content
             this.render();
+            
+            // Initialize event listeners (after render so elements exist)
+            this.initializeEventListeners();
             
             // Hide loading and show content
             this.loadingState.style.display = 'none';
@@ -387,8 +387,12 @@ class ClientDetailPage {
     }
     
     renderStatusDropdown() {
+        console.log('🎨 Rendering status dropdown options');
         const statusOptions = document.getElementById('status-options');
-        if (!statusOptions) return;
+        if (!statusOptions) {
+            console.error('❌ Status options container not found');
+            return;
+        }
         
         const optionsHtml = this.statusOptions.map(option => `
             <div class="status-option ${option.value === this.client.status ? 'active' : ''}" 
@@ -485,8 +489,10 @@ class ClientDetailPage {
     }
     
     toggleStatusDropdown() {
+        console.log('🔄 Toggle status dropdown clicked, current state:', this.showStatusDropdown);
         this.showStatusDropdown = !this.showStatusDropdown;
         const dropdown = document.getElementById('status-dropdown');
+        console.log('🔍 Status dropdown element found:', !!dropdown);
         
         if (this.showStatusDropdown) {
             this.renderStatusDropdown();
@@ -657,7 +663,13 @@ class ClientDetailPage {
         document.getElementById('save-edit-btn').addEventListener('click', () => this.saveEdit());
         
         // Status dropdown
-        document.getElementById('info-status-badge').addEventListener('click', () => this.toggleStatusDropdown());
+        const statusBadge = document.getElementById('info-status-badge');
+        if (statusBadge) {
+            statusBadge.addEventListener('click', () => this.toggleStatusDropdown());
+            console.log('✅ Status badge click listener attached');
+        } else {
+            console.error('❌ Could not find status badge element for click listener');
+        }
         
         // Comments
         document.getElementById('add-note-btn').addEventListener('click', () => this.toggleAddComment());
@@ -881,3 +893,7 @@ class ClientDetailPage {
 document.addEventListener('DOMContentLoaded', () => {
     window.clientDetailPage = new ClientDetailPage();
 }); 
+
+
+
+

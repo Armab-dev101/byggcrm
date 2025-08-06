@@ -1017,8 +1017,6 @@ class QuotePreviewPage {
                 if (btn) {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
-                    // Override disabled button color with important to show proper color
-                    btn.style.setProperty('color', 'var(--light-purple)', 'important');
                 }
             });
             
@@ -1094,8 +1092,6 @@ class QuotePreviewPage {
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-download"></i> Download';
-                    // Remove the important color override to restore original button styling
-                    btn.style.removeProperty('color');
                 }
             });
         }

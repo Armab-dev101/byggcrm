@@ -244,6 +244,19 @@
   transform: scale(0.98);
 }
 
+/* Disabled state for btn-light - maintain purple color */
+.btn-light:disabled {
+  background: var(--light-purple) !important;
+  color: #FFFFFF !important;
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn-light:disabled i {
+  color: #FFFFFF !important;
+}
+
 /* Specific styling for PDF download buttons */
 [data-pdf-download]:active,
 button[data-pdf-download]:active {

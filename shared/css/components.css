@@ -357,6 +357,20 @@ button[data-pdf-download]:active {
   color: #ffffff !important;
 }
 
+/* Exception for secondary buttons that should stay visible when disabled */
+.btn.btn-secondary:disabled {
+  background: var(--table-hover-bg) !important;
+  border: 1px solid var(--border-light) !important;
+  color: #ffffff !important;
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn.btn-secondary:disabled i {
+  color: #ffffff !important;
+}
+
 
 /* Icon Buttons */
 .btn-icon-small {

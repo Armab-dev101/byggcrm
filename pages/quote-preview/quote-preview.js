@@ -204,7 +204,7 @@ class QuotePreviewPage {
                 `;
             } else {
                 headerActions.innerHTML += `
-                    <button class="btn btn-light" disabled>
+                    <button class="btn btn-secondary" disabled>
                         <i class="fas fa-check-circle"></i> Already Sent
                     </button>
                 `;
@@ -212,7 +212,7 @@ class QuotePreviewPage {
             
             // Print button is always available - use ID for PDF generation
             headerActions.innerHTML += `
-                <button class="btn btn-light" id="print-quote-btn-top-dynamic">
+                <button class="btn btn-primary" id="print-quote-btn-top-dynamic">
                     <i class="fas fa-download"></i> Download
                 </button>
             `;
@@ -245,7 +245,7 @@ class QuotePreviewPage {
                 `;
             } else {
                 customerActions.innerHTML += `
-                    <button type="button" class="btn btn-light" disabled>
+                    <button type="button" class="btn btn-secondary" disabled>
                         <i class="fas fa-check-circle"></i> Already Sent
                     </button>
                 `;
@@ -253,7 +253,7 @@ class QuotePreviewPage {
             
             // Print button - use ID for PDF generation
             customerActions.innerHTML += `
-                <button type="button" class="btn btn-light" id="print-quote-btn-bottom-dynamic">
+                <button type="button" class="btn btn-primary" id="print-quote-btn-bottom-dynamic">
                     <i class="fas fa-download"></i> Download
                 </button>
             `;

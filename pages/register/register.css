@@ -363,6 +363,100 @@
     text-decoration: underline;
 }
 
+/* Rich Editor Styles */
+.rich-editor-container {
+    margin-top: 8px;
+}
+
+.rich-editor-toolbar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: var(--main-bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    border-bottom: none;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.toolbar-btn {
+    background: var(--table-bg);
+    border: 1px solid var(--border-dark);
+    color: var(--text-gray);
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+}
+
+.toolbar-btn:hover {
+    background: var(--light-purple);
+    color: white;
+    border-color: var(--light-purple);
+}
+
+.toolbar-btn:active {
+    transform: scale(0.95);
+}
+
+.toolbar-separator {
+    width: 1px;
+    background: var(--border-dark);
+    margin: 0 4px;
+}
+
+.rich-editor {
+    min-height: 100px;
+    padding: 12px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    background: var(--input-bg);
+    color: var(--text-white);
+    font-family: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.rich-editor:focus {
+    border-color: var(--light-purple);
+    box-shadow: 0 0 0 3px rgba(var(--light-purple-rgb), 0.1);
+}
+
+.rich-editor:empty:before {
+    content: attr(placeholder);
+    color: var(--text-gray);
+}
+
+.rich-editor p {
+    margin: 0 0 8px 0;
+}
+
+.rich-editor p:last-child {
+    margin-bottom: 0;
+}
+
+.rich-editor ul, .rich-editor ol {
+    margin: 8px 0;
+    padding-left: 20px;
+}
+
+.rich-editor li {
+    margin: 4px 0;
+}
+
 /* Custom scrollbar for register card */
 .register-card::-webkit-scrollbar {
     width: 8px;
@@ -450,5 +544,25 @@
 
     .image-upload-actions .btn {
         width: 150px;
+    }
+
+    /* Rich editor responsive */
+    .rich-editor-toolbar {
+        padding: 6px;
+        gap: 3px;
+        flex-wrap: wrap;
+    }
+
+    .toolbar-btn {
+        min-width: 26px;
+        height: 26px;
+        padding: 4px 6px;
+        font-size: 0.8rem;
+    }
+
+    .rich-editor {
+        min-height: 80px;
+        padding: 10px;
+        font-size: 0.85rem;
     }
 } 

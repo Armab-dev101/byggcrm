@@ -3145,11 +3145,17 @@ class QuoteDetailPage {
     }
     
     updateBottomActionButtons(canEdit, canSetToDraft, isLocked) {
+        console.log('🔧 updateBottomActionButtons called:', { canEdit, canSetToDraft, isLocked });
         const bottomActions = document.querySelector('.bottom-actions');
-        if (!bottomActions) return;
+        if (!bottomActions) {
+            console.error('❌ .bottom-actions element not found!');
+            return;
+        }
+        console.log('✅ Found bottom-actions element:', bottomActions);
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes
+            console.log('📝 Setting bottom buttons for DRAFT quote');
             bottomActions.innerHTML = `
                 <button class="btn btn-success" id="preview-btn-2">
                     <i class="fas fa-eye"></i> Preview & Send
@@ -3160,6 +3166,7 @@ class QuoteDetailPage {
             `;
         } else if (canSetToDraft) {
             // Show "Set to Draft" and "View Quote" buttons for sent/viewed quotes
+            console.log('📧 Setting bottom buttons for SENT/VIEWED quote');
             bottomActions.innerHTML = `
                 <button class="btn btn-warning" id="set-to-draft-btn-footer">
                     <i class="fas fa-edit"></i> Set to Draft
@@ -3170,6 +3177,7 @@ class QuoteDetailPage {
             `;
         } else if (isLocked) {
             // Show locked status for accepted/rejected quotes
+            console.log('🔒 Setting bottom buttons for LOCKED quote');
             const status = this.quote?.status || 'draft';
             const statusInfo = this.getStatusDisplayInfo(status);
             const buttonClass = status === 'accepted' ? 'btn btn-success' : 'btn btn-light';
@@ -3181,6 +3189,8 @@ class QuoteDetailPage {
                     <i class="fas fa-eye"></i> View Quote
                 </button>
             `;
+        } else {
+            console.log('❓ No condition matched for bottom buttons:', { canEdit, canSetToDraft, isLocked });
         }
     }
     

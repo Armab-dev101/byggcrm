@@ -405,7 +405,10 @@ class QuotesPage {
             console.log('✅ Quote duplication successful:', result);
             
             Utils.showNotification(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
-            this.loadQuotes();
+            
+            // Navigate to the new duplicated quote
+            console.log('🔗 Navigating to duplicated quote:', result.id);
+            window.location.href = `/quote-detail/?id=${result.id}`;
             
         } catch (error) {
             console.error('❌ Failed to duplicate quote:', error);

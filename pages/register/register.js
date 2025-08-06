@@ -65,6 +65,9 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Initialize step display
         updateStepDisplay();
+        
+        // Initialize rich editor
+        initializeRichEditor();
     }
 
     function setupEventListeners() {
@@ -293,15 +296,66 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function validateStep4(inputs) {
-        // Validate quote expiry
-        const expiry = parseInt(inputs.standardExpiryDays.value);
-        if (isNaN(expiry) || expiry < 1 || expiry > 365) {
-            showError('Quote expiry must be between 1 and 365 days');
+        // Validate quote expiry (now a select field, so just check if selected)
+        if (!inputs.standardExpiryDays.value) {
+            showError('Please select a quote expiry period');
             inputs.standardExpiryDays.focus();
             return false;
         }
         
         return true;
+    }
+
+    // ========================================
+    // RICH EDITOR
+    // ========================================
+    
+    function initializeRichEditor() {
+        // Initialize toolbar event listeners
+        const toolbar = document.querySelector('.rich-editor-toolbar');
+        if (toolbar) {
+            const buttons = toolbar.querySelectorAll('.toolbar-btn');
+            buttons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const command = button.getAttribute('data-command');
+                    executeRichTextCommand(command);
+                });
+            });
+        }
+        
+        // Initialize editor content area
+        const editor = document.getElementById('defaultTerms');
+        if (editor) {
+            editor.addEventListener('keydown', (e) => {
+                // Allow basic formatting shortcuts
+                if (e.ctrlKey || e.metaKey) {
+                    switch(e.key) {
+                        case 'b':
+                            e.preventDefault();
+                            executeRichTextCommand('bold');
+                            break;
+                        case 'i':
+                            e.preventDefault();
+                            executeRichTextCommand('italic');
+                            break;
+                        case 'u':
+                            e.preventDefault();
+                            executeRichTextCommand('underline');
+                            break;
+                    }
+                }
+            });
+        }
+    }
+    
+    function executeRichTextCommand(command) {
+        document.execCommand(command, false, null);
+        // Focus back to editor
+        const editor = document.getElementById('defaultTerms');
+        if (editor) {
+            editor.focus();
+        }
     }
 
     // ========================================
@@ -367,7 +421,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = {};
         Object.values(formInputs).forEach(stepInputs => {
             Object.entries(stepInputs).forEach(([key, input]) => {
-                formData[key] = input.value.trim();
+                if (key === 'defaultTerms') {
+                    // For rich editor, get innerHTML content
+                    formData[key] = input.innerHTML.trim();
+                } else {
+                    formData[key] = input.value.trim();
+                }
             });
         });
         

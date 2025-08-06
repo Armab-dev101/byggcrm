@@ -402,6 +402,8 @@ class ClientDetailPage {
         `).join('');
         
         statusOptions.innerHTML = optionsHtml;
+        console.log('📝 Status options HTML set:', optionsHtml.length > 0 ? 'Success' : 'Empty');
+        console.log('📝 Status options element innerHTML length:', statusOptions.innerHTML.length);
     }
     
     // ========================================
@@ -495,9 +497,13 @@ class ClientDetailPage {
         console.log('🔍 Status dropdown element found:', !!dropdown);
         
         if (this.showStatusDropdown) {
+            console.log('📝 Showing dropdown - rendering options and setting display block');
             this.renderStatusDropdown();
             dropdown.style.display = 'block';
+            console.log('📝 Dropdown display set to:', dropdown.style.display);
+            console.log('📝 Dropdown computed style display:', window.getComputedStyle(dropdown).display);
         } else {
+            console.log('📝 Hiding dropdown');
             dropdown.style.display = 'none';
         }
     }
@@ -893,6 +899,8 @@ class ClientDetailPage {
 document.addEventListener('DOMContentLoaded', () => {
     window.clientDetailPage = new ClientDetailPage();
 }); 
+
+
 
 
 

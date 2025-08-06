@@ -446,11 +446,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Ensure the editor has focus
             activeEditor.focus();
             
-            // Handle special commands
+            // Handle heading command specially
             if (command === 'heading') {
                 toggleHeading(activeEditor);
-            } else if (command === 'removeFormat') {
-                clearFormatting(activeEditor);
             } else {
                 // Use standard execCommand for other commands
                 document.execCommand(command, false, null);
@@ -492,67 +490,6 @@ document.addEventListener('DOMContentLoaded', () => {
             selection.removeAllRanges();
             selection.addRange(newRange);
         }
-    }
-    
-    function clearFormatting(editor) {
-        const selection = window.getSelection();
-        
-        if (selection.rangeCount === 0) {
-            // If no selection, clear formatting of entire editor
-            const content = editor.innerHTML;
-            // Strip all HTML tags except line breaks
-            editor.innerHTML = content
-                .replace(/<br\s*\/?>/gi, '\n')  // Convert <br> to newlines temporarily
-                .replace(/<[^>]+>/g, '')        // Remove all HTML tags
-                .replace(/\n/g, '<br>')         // Convert newlines back to <br>
-                .trim();
-        } else {
-            // If there's a selection, only clear formatting of selected text
-            try {
-                // Try the standard removeFormat command first
-                document.execCommand('removeFormat', false, null);
-                
-                // Also remove any remaining tags manually
-                const range = selection.getRangeAt(0);
-                const selectedContent = range.extractContents();
-                
-                // Create a temporary div to clean the content
-                const tempDiv = document.createElement('div');
-                tempDiv.appendChild(selectedContent);
-                
-                // Strip HTML but preserve text and line breaks
-                const cleanText = tempDiv.innerHTML
-                    .replace(/<br\s*\/?>/gi, '\n')
-                    .replace(/<[^>]+>/g, '')
-                    .replace(/\n/g, '<br>');
-                
-                // Create new text node and insert
-                const textFragment = document.createDocumentFragment();
-                if (cleanText.includes('<br>')) {
-                    // Handle line breaks
-                    const parts = cleanText.split('<br>');
-                    parts.forEach((part, index) => {
-                        if (index > 0) {
-                            textFragment.appendChild(document.createElement('br'));
-                        }
-                        if (part) {
-                            textFragment.appendChild(document.createTextNode(part));
-                        }
-                    });
-                } else {
-                    textFragment.appendChild(document.createTextNode(cleanText));
-                }
-                
-                range.insertNode(textFragment);
-                
-            } catch (error) {
-                console.error('Error clearing formatting:', error);
-                // Fallback: just use removeFormat
-                document.execCommand('removeFormat', false, null);
-            }
-        }
-        
-        console.log('🔧 Formatting cleared for editor:', editor.id);
     }
 
     // ========================================

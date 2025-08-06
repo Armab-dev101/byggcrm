@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         step4: {
             standardExpiryDays: document.getElementById('standardExpiryDays'),
+            defaultProjectDescription: document.getElementById('defaultProjectDescription'),
             defaultTerms: document.getElementById('defaultTerms')
         }
     };
@@ -311,9 +312,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // ========================================
     
     function initializeRichEditor() {
-        // Initialize toolbar event listeners
-        const toolbar = document.querySelector('.rich-editor-toolbar');
-        if (toolbar) {
+        // Initialize toolbar event listeners for all toolbars
+        const toolbars = document.querySelectorAll('.rich-editor-toolbar');
+        toolbars.forEach(toolbar => {
             const buttons = toolbar.querySelectorAll('.toolbar-btn');
             buttons.forEach(button => {
                 button.addEventListener('click', (e) => {
@@ -322,11 +323,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     executeRichTextCommand(command);
                 });
             });
-        }
+        });
         
-        // Initialize editor content area
-        const editor = document.getElementById('defaultTerms');
-        if (editor) {
+        // Initialize editor content areas
+        const editors = document.querySelectorAll('.rich-editor');
+        editors.forEach(editor => {
             editor.addEventListener('keydown', (e) => {
                 // Allow basic formatting shortcuts
                 if (e.ctrlKey || e.metaKey) {
@@ -346,15 +347,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             });
-        }
+        });
     }
     
     function executeRichTextCommand(command) {
         document.execCommand(command, false, null);
-        // Focus back to editor
-        const editor = document.getElementById('defaultTerms');
-        if (editor) {
-            editor.focus();
+        // Keep focus on the currently focused editor
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement.classList.contains('rich-editor')) {
+            activeElement.focus();
         }
     }
 
@@ -421,8 +422,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = {};
         Object.values(formInputs).forEach(stepInputs => {
             Object.entries(stepInputs).forEach(([key, input]) => {
-                if (key === 'defaultTerms') {
-                    // For rich editor, get innerHTML content
+                if (key === 'defaultTerms' || key === 'defaultProjectDescription') {
+                    // For rich editors, get innerHTML content
                     formData[key] = input.innerHTML.trim();
                 } else {
                     formData[key] = input.value.trim();

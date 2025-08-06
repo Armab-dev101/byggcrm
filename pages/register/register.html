@@ -215,32 +215,63 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="defaultTerms">Default Terms & Conditions</label>
+                        <label for="defaultProjectDescription">Default Project Description</label>
                         <div class="rich-editor-container">
                             <div class="rich-editor-toolbar">
-                                <button type="button" class="toolbar-btn" title="Bold" data-command="bold">
+                                <button type="button" class="toolbar-btn" data-command="bold" title="Bold">
                                     <i class="fas fa-bold"></i>
                                 </button>
-                                <button type="button" class="toolbar-btn" title="Italic" data-command="italic">
+                                <button type="button" class="toolbar-btn" data-command="italic" title="Italic">
                                     <i class="fas fa-italic"></i>
                                 </button>
-                                <button type="button" class="toolbar-btn" title="Underline" data-command="underline">
+                                <button type="button" class="toolbar-btn" data-command="underline" title="Underline">
                                     <i class="fas fa-underline"></i>
                                 </button>
                                 <div class="toolbar-separator"></div>
-                                <button type="button" class="toolbar-btn" title="Bullet List" data-command="insertUnorderedList">
+                                <button type="button" class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">
                                     <i class="fas fa-list-ul"></i>
                                 </button>
-                                <button type="button" class="toolbar-btn" title="Numbered List" data-command="insertOrderedList">
+                                <button type="button" class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">
                                     <i class="fas fa-list-ol"></i>
                                 </button>
+                                <div class="toolbar-separator"></div>
+                                <button type="button" class="toolbar-btn" data-command="heading" title="Heading">
+                                    <i class="fas fa-heading"></i>
+                                </button>
                             </div>
-                            <div class="rich-editor-content" 
-                                 contenteditable="true" 
-                                 id="defaultTerms"
-                                 name="defaultTerms"
-                                 data-placeholder="Enter your standard terms and conditions for quotes...">
+                            <div id="defaultProjectDescription" class="rich-editor" contenteditable="true" 
+                                 placeholder="Enter your default project description template..."></div>
+                        </div>
+                        <small>This template will be loaded when creating new quotes</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="defaultTerms">Default Terms & Conditions</label>
+                        <div class="rich-editor-container">
+                            <div class="rich-editor-toolbar">
+                                <button type="button" class="toolbar-btn" data-command="bold" title="Bold">
+                                    <i class="fas fa-bold"></i>
+                                </button>
+                                <button type="button" class="toolbar-btn" data-command="italic" title="Italic">
+                                    <i class="fas fa-italic"></i>
+                                </button>
+                                <button type="button" class="toolbar-btn" data-command="underline" title="Underline">
+                                    <i class="fas fa-underline"></i>
+                                </button>
+                                <div class="toolbar-separator"></div>
+                                <button type="button" class="toolbar-btn" data-command="insertUnorderedList" title="Bullet List">
+                                    <i class="fas fa-list-ul"></i>
+                                </button>
+                                <button type="button" class="toolbar-btn" data-command="insertOrderedList" title="Numbered List">
+                                    <i class="fas fa-list-ol"></i>
+                                </button>
+                                <div class="toolbar-separator"></div>
+                                <button type="button" class="toolbar-btn" data-command="heading" title="Heading">
+                                    <i class="fas fa-heading"></i>
+                                </button>
                             </div>
+                            <div id="defaultTerms" class="rich-editor" contenteditable="true" 
+                                 placeholder="Enter your standard terms and conditions for quotes..."></div>
                         </div>
                         <small>These will be automatically added to new quotes</small>
                     </div>

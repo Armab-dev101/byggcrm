@@ -330,18 +330,22 @@ button[data-pdf-download]:active {
   transform: none !important;
 }
 
-/* Exception for success buttons that should stay green when disabled */
+/* Exception for success buttons that should stay green when disabled - NO visual changes */
 .btn.btn-success:disabled {
   background: #22c55e !important;
   color: #ffffff !important;
-  opacity: 0.8;
+  opacity: 1 !important;
+  cursor: not-allowed;
+  transform: none !important;
 }
 
-/* Ensure disabled success buttons are green in light mode too */
+/* Ensure disabled success buttons are green in light mode too - NO visual changes */
 [data-theme="light"] .btn.btn-success:disabled {
   background: #16a34a !important;
   color: #ffffff !important;
-  opacity: 0.8;
+  opacity: 1 !important;
+  cursor: not-allowed;
+  transform: none !important;
 }
 
 /* Exception for primary buttons that should stay purple when disabled */

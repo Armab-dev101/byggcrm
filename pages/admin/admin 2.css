@@ -397,11 +397,7 @@
 
 /* All filter-card related styles now come from shared/css/components.css */
 
-.separator-line {
-    height: 1px;
-    background: var(--border-dark);
-    margin: 0 24px;
-}
+/* .separator-line styling moved to shared/css/components.css for consistency */
 
 .filter-actions {
     display: flex;

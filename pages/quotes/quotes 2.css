@@ -420,10 +420,6 @@
 }
 
 /* ========================================
-   SEPARATOR LINE
+   SEPARATOR LINE - REMOVED (NOW USING SHARED/CSS/COMPONENTS.CSS)
    ======================================== */
-.separator-line {
-    height: 1px;
-    background: var(--border-light);
-    margin: 16px 0;
-} 
+/* Moved to shared/css/components.css for consistency across all pages */ 

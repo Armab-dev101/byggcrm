@@ -147,11 +147,11 @@ class ClientDetailPage {
     async updateClient(updateData) {
         try {
             this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
-            Utils.showNotification('Client updated successfully', 'success');
+            Utils.showToast('Client updated successfully', 'success');
             this.render();
         } catch (error) {
             console.error('Failed to update client:', error);
-            Utils.showNotification('Failed to update client', 'error');
+            Utils.showToast('Failed to update client', 'error');
             throw error;
         }
     }
@@ -174,10 +174,10 @@ class ClientDetailPage {
             this.comments.unshift(newComment);
             this.renderComments();
             
-            Utils.showNotification('Comment added successfully', 'success');
+            Utils.showToast('Comment added successfully', 'success');
         } catch (error) {
             console.error('Failed to save comment:', error);
-            Utils.showNotification('Failed to add comment', 'error');
+            Utils.showToast('Failed to add comment', 'error');
             throw error;
         }
     }
@@ -195,10 +195,10 @@ class ClientDetailPage {
             }
             
             this.renderComments();
-            Utils.showNotification('Comment updated successfully', 'success');
+            Utils.showToast('Comment updated successfully', 'success');
         } catch (error) {
             console.error('Failed to update comment:', error);
-            Utils.showNotification('Failed to update comment', 'error');
+            Utils.showToast('Failed to update comment', 'error');
             throw error;
         }
     }
@@ -208,10 +208,10 @@ class ClientDetailPage {
             await window.apiClient.deleteRecord('client_comments', commentId);
             this.comments = this.comments.filter(c => c.id !== commentId);
             this.renderComments();
-            Utils.showNotification('Comment deleted successfully', 'success');
+            Utils.showToast('Comment deleted successfully', 'success');
         } catch (error) {
             console.error('Failed to delete comment:', error);
-            Utils.showNotification('Failed to delete comment', 'error');
+            Utils.showToast('Failed to delete comment', 'error');
         }
     }
     
@@ -471,7 +471,7 @@ class ClientDetailPage {
             };
             
             if (!updateData.name) {
-                Utils.showNotification('Name is required', 'error');
+                Utils.showToast('Name is required', 'error');
                 return;
             }
             
@@ -514,7 +514,7 @@ class ClientDetailPage {
                 archived: true
             });
             
-            Utils.showNotification('Client archived successfully', 'success');
+            Utils.showToast('Client archived successfully', 'success');
             
             // Redirect back to clients page after a short delay
             setTimeout(() => {
@@ -523,7 +523,7 @@ class ClientDetailPage {
             
         } catch (error) {
             console.error('Failed to archive client:', error);
-            Utils.showNotification('Failed to archive client', 'error');
+            Utils.showToast('Failed to archive client', 'error');
         }
     }
     
@@ -546,7 +546,7 @@ class ClientDetailPage {
     async submitComment() {
         const commentText = document.getElementById('new-comment').value.trim();
         if (!commentText) {
-            Utils.showNotification('Please enter a comment', 'error');
+            Utils.showToast('Please enter a comment', 'error');
             return;
         }
         
@@ -593,7 +593,7 @@ class ClientDetailPage {
         const newText = textarea.value.trim();
         
         if (!newText) {
-            Utils.showNotification('Please enter a comment', 'error');
+            Utils.showToast('Please enter a comment', 'error');
             return;
         }
         
@@ -825,7 +825,7 @@ class ClientDetailPage {
             
             // Validate required fields
             if (!updatedData.name) {
-                Utils.showNotification('Name is required', 'error');
+                Utils.showToast('Name is required', 'error');
                 return;
             }
             
@@ -842,12 +842,12 @@ class ClientDetailPage {
             this.renderClientInfo();
             this.renderClientHeader();
             
-            Utils.showNotification('Client updated successfully', 'success');
+            Utils.showToast('Client updated successfully', 'success');
             console.log('✅ Client updated successfully');
             
         } catch (error) {
             console.error('❌ Failed to update client:', error);
-            Utils.showNotification('Failed to update client', 'error');
+            Utils.showToast('Failed to update client', 'error');
         }
     }
     
@@ -890,12 +890,12 @@ class ClientDetailPage {
             const dropdown = document.getElementById('status-dropdown');
             dropdown.style.display = 'none';
             
-            Utils.showNotification('Status updated successfully', 'success');
+            Utils.showToast('Status updated successfully', 'success');
             console.log('✅ Status updated successfully');
             
         } catch (error) {
             console.error('❌ Failed to update status:', error);
-            Utils.showNotification('Failed to update status', 'error');
+            Utils.showToast('Failed to update status', 'error');
         }
     }
     
@@ -908,7 +908,7 @@ class ClientDetailPage {
                     archived: true
                 });
                 
-                Utils.showNotification('Client archived successfully', 'success');
+                Utils.showToast('Client archived successfully', 'success');
                 
                 // Redirect to clients list after short delay
                 setTimeout(() => {
@@ -917,7 +917,7 @@ class ClientDetailPage {
                 
             } catch (error) {
                 console.error('❌ Failed to archive client:', error);
-                Utils.showNotification('Failed to archive client', 'error');
+                Utils.showToast('Failed to archive client', 'error');
             }
         }
     }

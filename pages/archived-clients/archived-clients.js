@@ -47,7 +47,7 @@ class ArchivedClientsPage {
             this.render();
             
             // Show error notification but don't break the page
-            Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
+            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
         }
     }
     
@@ -83,10 +83,10 @@ class ArchivedClientsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Client unarchived successfully', 'success');
+            Utils.showToast('Client unarchived successfully', 'success');
         } catch (error) {
             console.error('Failed to unarchive client:', error);
-            Utils.showNotification('Failed to unarchive client', 'error');
+            Utils.showToast('Failed to unarchive client', 'error');
         }
     }
     
@@ -106,10 +106,10 @@ class ArchivedClientsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Status updated successfully', 'success');
+            Utils.showToast('Status updated successfully', 'success');
         } catch (error) {
             console.error('Failed to update client status:', error);
-            Utils.showNotification('Failed to update status', 'error');
+            Utils.showToast('Failed to update status', 'error');
         }
     }
     

@@ -63,7 +63,7 @@ class ClientsPage {
             this.render();
             
             // Show error notification but don't break the page
-            Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
+            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
         }
     }
     
@@ -117,7 +117,7 @@ class ClientsPage {
         try {
             // Validate required fields
             if (!this.newClient.name || !this.newClient.email) {
-                Utils.showNotification('Name and email are required', 'error');
+                Utils.showToast('Name and email are required', 'error');
                 return;
             }
             
@@ -126,7 +126,7 @@ class ClientsPage {
             const companyId = user?.company?.[0];
             
             if (!companyId) {
-                Utils.showNotification('User company not found', 'error');
+                Utils.showToast('User company not found', 'error');
                 return;
             }
             
@@ -147,10 +147,10 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Client added successfully', 'success');
+            Utils.showToast('Client added successfully', 'success');
         } catch (error) {
             console.error('Failed to save client:', error);
-            Utils.showNotification('Failed to add client', 'error');
+            Utils.showToast('Failed to add client', 'error');
         }
     }
     
@@ -170,10 +170,10 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Status updated successfully', 'success');
+            Utils.showToast('Status updated successfully', 'success');
         } catch (error) {
             console.error('Failed to update client status:', error);
-            Utils.showNotification('Failed to update status', 'error');
+            Utils.showToast('Failed to update status', 'error');
         }
     }
     

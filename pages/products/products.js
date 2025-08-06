@@ -66,7 +66,7 @@ class ProductsPage {
             this.render();
             
             // Show error notification but don't break the page
-            Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
+            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
         }
     }
     
@@ -126,7 +126,7 @@ class ProductsPage {
         try {
             // Validate required fields
             if (!this.newProduct.name) {
-                Utils.showNotification('Product name is required', 'error');
+                Utils.showToast('Product name is required', 'error');
                 return;
             }
             
@@ -135,7 +135,7 @@ class ProductsPage {
             const companyId = user?.company?.[0];
             
             if (!companyId) {
-                Utils.showNotification('User company not found', 'error');
+                Utils.showToast('User company not found', 'error');
                 return;
             }
             
@@ -160,10 +160,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product added successfully', 'success');
+            Utils.showToast('Product added successfully', 'success');
         } catch (error) {
             console.error('Failed to save product:', error);
-            Utils.showNotification('Failed to add product', 'error');
+            Utils.showToast('Failed to add product', 'error');
         }
     }
     
@@ -204,10 +204,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product updated successfully', 'success');
+            Utils.showToast('Product updated successfully', 'success');
         } catch (error) {
             console.error('Failed to update product:', error);
-            Utils.showNotification('Failed to update product', 'error');
+            Utils.showToast('Failed to update product', 'error');
         }
     }
     
@@ -222,10 +222,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product deleted successfully', 'success');
+            Utils.showToast('Product deleted successfully', 'success');
         } catch (error) {
             console.error('Failed to delete product:', error);
-            Utils.showNotification('Failed to delete product', 'error');
+            Utils.showToast('Failed to delete product', 'error');
         }
     }
     
@@ -586,7 +586,7 @@ class ProductsPage {
         
         // Validate file type
         if (!file.name.toLowerCase().endsWith('.csv')) {
-            Utils.showNotification('Please select a CSV file', 'error');
+            Utils.showToast('Please select a CSV file', 'error');
             return;
         }
         
@@ -615,7 +615,7 @@ class ProductsPage {
             const lines = text.split('\n').filter(line => line.trim());
             
             if (lines.length === 0) {
-                Utils.showNotification('CSV file is empty', 'error');
+                Utils.showToast('CSV file is empty', 'error');
                 return;
             }
             
@@ -706,7 +706,7 @@ class ProductsPage {
             
         } catch (error) {
             console.error('Failed to process CSV file:', error);
-            Utils.showNotification('Failed to process CSV file', 'error');
+            Utils.showToast('Failed to process CSV file', 'error');
         }
     }
     
@@ -791,7 +791,7 @@ class ProductsPage {
     
     async startImport() {
         if (this.importState.products.length === 0) {
-            Utils.showNotification('No products to import', 'error');
+            Utils.showToast('No products to import', 'error');
             return;
         }
         

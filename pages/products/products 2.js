@@ -60,7 +60,7 @@ class ProductsPage {
             this.render();
             
             // Show error notification but don't break the page
-            Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
+            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
         }
     }
     
@@ -120,7 +120,7 @@ class ProductsPage {
         try {
             // Validate required fields
             if (!this.newProduct.name) {
-                Utils.showNotification('Product name is required', 'error');
+                Utils.showToast('Product name is required', 'error');
                 return;
             }
             
@@ -129,7 +129,7 @@ class ProductsPage {
             const companyId = user?.company?.[0];
             
             if (!companyId) {
-                Utils.showNotification('User company not found', 'error');
+                Utils.showToast('User company not found', 'error');
                 return;
             }
             
@@ -155,10 +155,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product added successfully', 'success');
+            Utils.showToast('Product added successfully', 'success');
         } catch (error) {
             console.error('Failed to save product:', error);
-            Utils.showNotification('Failed to add product', 'error');
+            Utils.showToast('Failed to add product', 'error');
         }
     }
     
@@ -195,10 +195,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product updated successfully', 'success');
+            Utils.showToast('Product updated successfully', 'success');
         } catch (error) {
             console.error('Failed to update product:', error);
-            Utils.showNotification('Failed to update product', 'error');
+            Utils.showToast('Failed to update product', 'error');
         }
     }
     
@@ -213,10 +213,10 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification('Product deleted successfully', 'success');
+            Utils.showToast('Product deleted successfully', 'success');
         } catch (error) {
             console.error('Failed to delete product:', error);
-            Utils.showNotification('Failed to delete product', 'error');
+            Utils.showToast('Failed to delete product', 'error');
         }
     }
     
@@ -489,7 +489,7 @@ class ProductsPage {
             const lines = text.split('\n').filter(line => line.trim());
             
             if (lines.length === 0) {
-                Utils.showNotification('CSV file is empty', 'error');
+                Utils.showToast('CSV file is empty', 'error');
                 return;
             }
             
@@ -500,7 +500,7 @@ class ProductsPage {
             // Validate headers
             const missingHeaders = expectedHeaders.filter(h => !headers.includes(h));
             if (missingHeaders.length > 0) {
-                Utils.showNotification(`Missing CSV headers: ${missingHeaders.join(', ')}`, 'error');
+                Utils.showToast(`Missing CSV headers: ${missingHeaders.join(', ')}`, 'error');
                 return;
             }
             
@@ -509,7 +509,7 @@ class ProductsPage {
             const companyId = user?.company?.[0];
             
             if (!companyId) {
-                Utils.showNotification('User company not found', 'error');
+                Utils.showToast('User company not found', 'error');
                 return;
             }
             
@@ -553,11 +553,11 @@ class ProductsPage {
             this.applyFilters();
             this.render();
             
-            Utils.showNotification(`Successfully imported ${successCount} of ${products.length} products`, 'success');
+            Utils.showToast(`Successfully imported ${successCount} of ${products.length} products`, 'success');
             
         } catch (error) {
             console.error('Failed to import CSV:', error);
-            Utils.showNotification('Failed to import CSV file', 'error');
+            Utils.showToast('Failed to import CSV file', 'error');
         }
         
         // Reset file input

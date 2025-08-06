@@ -254,7 +254,7 @@ class SettingsPage {
     
     async saveSettings() {
         try {
-            this.showNotification('Saving settings...', 'info');
+            Utils.showToast('Saving settings...', 'info');
             
             // Prepare user data
             const userData = {
@@ -323,11 +323,11 @@ class SettingsPage {
             // Store new original values
             this.storeOriginalValues();
             
-            this.showNotification('Settings saved successfully!', 'success');
+            Utils.showToast('Settings saved successfully!', 'success');
             
         } catch (error) {
             console.error('Failed to save settings:', error);
-            this.showNotification('Failed to save settings. Please try again.', 'error');
+            Utils.showToast('Failed to save settings. Please try again.', 'error');
         }
     }
     
@@ -401,7 +401,7 @@ class SettingsPage {
         
         this.hasUnsavedChanges = false;
         this.updateSaveButton();
-        this.showNotification('Changes reset successfully!', 'info');
+        Utils.showToast('Changes reset successfully!', 'info');
     }
     
     // ========================================
@@ -491,31 +491,11 @@ class SettingsPage {
     }
     
     // ========================================
-    // NOTIFICATIONS
+    // NOTIFICATIONS - REMOVED (NOW USING UTILS.SHOWTOAST)
     // ========================================
     
-    showNotification(message, type = 'info') {
-        const notification = document.getElementById('save-notification');
-        const messageEl = document.getElementById('notification-message');
-        
-        if (notification && messageEl) {
-            messageEl.textContent = message;
-            notification.className = `notification ${type}`;
-            notification.style.display = 'block';
-            
-            // Auto-hide after 3 seconds
-            setTimeout(() => {
-                this.hideNotification();
-            }, 3000);
-        }
-    }
-    
-    hideNotification() {
-        const notification = document.getElementById('save-notification');
-        if (notification) {
-            notification.style.display = 'none';
-        }
-    }
+    // Custom notification methods removed - now using standardized Utils.showToast()
+    // for consistent UX across all pages
     
     // ========================================
     // EVENT LISTENERS
@@ -529,7 +509,7 @@ class SettingsPage {
         
         // Change password button
         document.getElementById('change-password-btn')?.addEventListener('click', () => {
-            this.showNotification('Password change feature coming soon', 'info');
+            Utils.showToast('Password change feature coming soon', 'info');
         });
         
         // Theme change immediate application

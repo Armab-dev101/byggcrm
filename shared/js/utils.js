@@ -184,42 +184,13 @@ const Utils = {
     },
 
     /**
-     * Show notification
-     * @param {string} message
-     * @param {string} type - 'success', 'error', 'warning', 'info'
-     * @param {number} duration - milliseconds
+     * Legacy showNotification method - DEPRECATED
+     * Use showToast() instead for consistent UX across all pages
+     * 
+     * This method has been removed as all pages now use showToast()
+     * for standardized notification styling and animations
      */
-    showNotification(message, type = 'info', duration = 3000) {
-        const notification = document.createElement('div');
-        notification.className = `alert alert-${type}`;
-        notification.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            z-index: 10000;
-            min-width: 300px;
-            animation: slideIn 0.3s ease;
-        `;
-        
-        const icon = {
-            success: 'fa-check-circle',
-            error: 'fa-exclamation-circle',
-            warning: 'fa-exclamation-triangle',
-            info: 'fa-info-circle'
-        }[type];
-        
-        notification.innerHTML = `
-            <i class="fas ${icon}"></i>
-            <span>${message}</span>
-        `;
-        
-        document.body.appendChild(notification);
-        
-        setTimeout(() => {
-            notification.style.animation = 'slideOut 0.3s ease';
-            setTimeout(() => notification.remove(), 300);
-        }, duration);
-    },
+    // showNotification() method removed - use showToast() instead
 
     /**
      * Get URL parameters

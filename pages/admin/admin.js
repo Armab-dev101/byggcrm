@@ -435,7 +435,7 @@ class AdminDashboard {
                 company: csm.company
             });
             
-            Utils.showNotification(`Updated ${csm.name}'s company access`, 'success');
+            Utils.showToast(`Updated ${csm.name}'s company access`, 'success');
             
             console.log('🔄 CSM COMPANY ACCESS UPDATED:', {
                 csm: csm.email,
@@ -446,7 +446,7 @@ class AdminDashboard {
             
         } catch (error) {
             console.error('Failed to save CSM changes:', error);
-            Utils.showNotification('Failed to save changes', 'error');
+            Utils.showToast('Failed to save changes', 'error');
         }
     }
     

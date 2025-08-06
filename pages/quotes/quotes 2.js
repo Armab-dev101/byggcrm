@@ -54,7 +54,7 @@ class QuotesPage {
             
         } catch (error) {
             console.error('Failed to load quotes:', error);
-            Utils.showNotification('Failed to load quotes', 'error');
+            Utils.showToast('Failed to load quotes', 'error');
             this.quotes = [];
             this.renderQuotes();
         } finally {
@@ -340,7 +340,7 @@ class QuotesPage {
         try {
             originalQuote = this.quotes.find(q => q.id === id);
             if (!originalQuote) {
-                Utils.showNotification('Quote not found', 'error');
+                Utils.showToast('Quote not found', 'error');
                 return;
             }
             
@@ -404,7 +404,7 @@ class QuotesPage {
             const result = await window.apiClient.createRecord('quotes', quoteCopy);
             console.log('✅ Quote duplication successful:', result);
             
-            Utils.showNotification(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
+            Utils.showToast(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
             
             // Navigate to the new duplicated quote
             console.log('🔗 Navigating to duplicated quote:', result.id);
@@ -428,7 +428,7 @@ class QuotesPage {
                 errorMessage = 'Invalid data - please check quote content';
             }
             
-            Utils.showNotification(errorMessage + ': ' + error.message, 'error');
+            Utils.showToast(errorMessage + ': ' + error.message, 'error');
         }
     }
     
@@ -441,12 +441,12 @@ class QuotesPage {
             await window.apiClient.updateRecord('quotes', id, {
                 archived: true
             });
-            Utils.showNotification('Quote archived successfully', 'success');
+            Utils.showToast('Quote archived successfully', 'success');
             this.loadQuotes();
             
         } catch (error) {
             console.error('Failed to archive quote:', error);
-            Utils.showNotification('Failed to archive quote', 'error');
+            Utils.showToast('Failed to archive quote', 'error');
         }
     }
     

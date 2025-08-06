@@ -38,7 +38,7 @@ class ArchivedQuotesPage {
             this.initializeEventListeners();
             this.applyFilters();
             this.renderQuotes();
-            Utils.showNotification('Unable to connect to database. Please check server configuration.', 'error');
+            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
         }
     }
     
@@ -64,7 +64,7 @@ class ArchivedQuotesPage {
             
         } catch (error) {
             console.error('Failed to load archived quotes:', error);
-            Utils.showNotification('Failed to load archived quotes', 'error');
+            Utils.showToast('Failed to load archived quotes', 'error');
             this.quotes = [];
             this.renderQuotes();
         } finally {
@@ -88,10 +88,10 @@ class ArchivedQuotesPage {
             this.applyFilters();
             this.renderQuotes();
             
-            Utils.showNotification('Quote restored successfully', 'success');
+            Utils.showToast('Quote restored successfully', 'success');
         } catch (error) {
             console.error('Failed to restore quote:', error);
-            Utils.showNotification('Failed to restore quote', 'error');
+            Utils.showToast('Failed to restore quote', 'error');
         }
     }
     
@@ -109,10 +109,10 @@ class ArchivedQuotesPage {
             this.applyFilters();
             this.renderQuotes();
             
-            Utils.showNotification('Quote permanently deleted', 'success');
+            Utils.showToast('Quote permanently deleted', 'success');
         } catch (error) {
             console.error('Failed to permanently delete quote:', error);
-            Utils.showNotification('Failed to permanently delete quote', 'error');
+            Utils.showToast('Failed to permanently delete quote', 'error');
         }
     }
     

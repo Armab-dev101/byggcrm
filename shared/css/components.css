@@ -345,13 +345,19 @@ button[data-pdf-download]:active {
 }
 
 /* Exception for primary buttons that should stay purple when disabled */
-.btn.btn-primary:disabled {
+.btn.btn-primary:disabled,
+button.btn-primary:disabled,
+button.btn.btn-primary:disabled {
   background: var(--light-purple) !important;
   color: #ffffff !important;
-  opacity: 0.8;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
 }
 
-.btn.btn-primary:disabled i {
+.btn.btn-primary:disabled i,
+button.btn-primary:disabled i,
+button.btn.btn-primary:disabled i {
   color: #ffffff !important;
 }
 

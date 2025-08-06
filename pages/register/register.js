@@ -104,14 +104,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Auto-format website URLs
-        [formInputs.step1.website, formInputs.step2.companyWebsite].forEach(input => {
-            input.addEventListener('blur', () => {
-                let value = input.value.trim();
+        if (formInputs.step1.website) {
+            formInputs.step1.website.addEventListener('blur', () => {
+                let value = formInputs.step1.website.value.trim();
                 if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
-                    input.value = 'https://' + value;
+                    formInputs.step1.website.value = 'https://' + value;
                 }
             });
-        });
+        }
     }
 
     // ========================================
@@ -267,13 +267,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!inputs.companyName.value.trim()) {
             showError('Company name is required');
             inputs.companyName.focus();
-            return false;
-        }
-        
-        // Validate company website URL if provided
-        if (inputs.companyWebsite.value && !isValidUrl(inputs.companyWebsite.value)) {
-            showError('Please enter a valid company website URL');
-            inputs.companyWebsite.focus();
             return false;
         }
         

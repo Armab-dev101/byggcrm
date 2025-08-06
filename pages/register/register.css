@@ -407,6 +407,12 @@
     transform: scale(0.95);
 }
 
+.toolbar-btn.active {
+    background: var(--light-purple);
+    color: white;
+    transform: scale(0.95);
+}
+
 .toolbar-separator {
     width: 1px;
     background: var(--border-dark);

@@ -317,17 +317,35 @@ document.addEventListener('DOMContentLoaded', () => {
         toolbars.forEach(toolbar => {
             const buttons = toolbar.querySelectorAll('.toolbar-btn');
             buttons.forEach(button => {
+                button.addEventListener('mousedown', (e) => {
+                    // Prevent the button from stealing focus but don't prevent the click
+                    e.preventDefault();
+                });
+                
                 button.addEventListener('click', (e) => {
                     e.preventDefault();
+                    e.stopPropagation();
+                    
                     const command = button.getAttribute('data-command');
+                    console.log('🔧 Toolbar button clicked:', command);
+                    
+                    // Add visual feedback
+                    button.classList.add('active');
+                    setTimeout(() => button.classList.remove('active'), 200);
+                    
                     executeRichTextCommand(command);
                 });
             });
         });
         
-        // Initialize editor content areas
+        // Initialize editor content areas - track active editor
         const editors = document.querySelectorAll('.rich-editor');
         editors.forEach(editor => {
+            editor.addEventListener('focus', () => {
+                console.log('🔧 Editor focused:', editor.id);
+                window.activeRichEditor = editor;
+            });
+            
             editor.addEventListener('keydown', (e) => {
                 // Allow basic formatting shortcuts
                 if (e.ctrlKey || e.metaKey) {
@@ -351,19 +369,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     function executeRichTextCommand(command) {
-        // Keep focus on the currently focused editor
-        const activeElement = document.activeElement;
-        if (activeElement && activeElement.classList.contains('rich-editor')) {
+        // Use the tracked active editor
+        const activeEditor = window.activeRichEditor || document.activeElement;
+        
+        if (!activeEditor || !activeEditor.classList.contains('rich-editor')) {
+            console.warn('No active rich editor found');
+            return;
+        }
+        
+        console.log('🔧 Executing command:', command, 'on editor:', activeEditor.id);
+        
+        try {
+            // Ensure the editor has focus
+            activeEditor.focus();
             
             // Handle heading command specially
             if (command === 'heading') {
-                toggleHeading(activeElement);
+                toggleHeading(activeEditor);
             } else {
                 // Use standard execCommand for other commands
                 document.execCommand(command, false, null);
             }
             
-            activeElement.focus();
+        } catch (error) {
+            console.error('Error executing command:', command, error);
         }
     }
     

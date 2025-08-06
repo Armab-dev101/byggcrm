@@ -881,4 +881,3 @@ class ClientDetailPage {
 document.addEventListener('DOMContentLoaded', () => {
     window.clientDetailPage = new ClientDetailPage();
 }); 
-}); 

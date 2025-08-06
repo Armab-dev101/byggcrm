@@ -391,36 +391,11 @@
 }
 
 /* ========================================
-   FILTER CARD - MATCHING CLIENTS/QUOTES DESIGN
+   FILTER CARD - REMOVED (NOW USING SHARED/CSS/COMPONENTS.CSS)
    ======================================== */
+/* Moved to shared/css/components.css for consistency across all pages */
 
-.filter-card {
-    background: var(--card-bg);
-    border-radius: var(--border-radius);
-    padding: 0;
-    margin-bottom: 24px;
-    border: 1px solid var(--border-dark);
-}
-
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    padding: 20px 24px 16px;
-}
-
-.filter-card .sidebar-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--text-white);
-    margin: 0;
-    display: flex;
-    align-items: center;
-}
-
-.sidebar-icon {
-    margin-right: 8px;
-    color: var(--light-purple);
-}
+/* All filter-card related styles now come from shared/css/components.css */
 
 .separator-line {
     height: 1px;

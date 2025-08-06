@@ -71,35 +71,13 @@
 }
 
 /* ========================================
-   FILTER CARD
+   FILTER CARD - REMOVED (NOW USING SHARED/CSS/COMPONENTS.CSS)
    ======================================== */
-.filter-card {
-    background: var(--section-bg);
-    border-radius: var(--border-radius);
-    border: 1px solid var(--border-dark);
-    padding: 20px;
-}
+/* Moved to shared/css/components.css for consistency across all pages */
 
-.filter-bar {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: flex-end;
-    gap: 16px;
-    margin-top: 16px;
-}
+/* .filter-bar styling moved to shared/css/components.css for consistency */
 
-.filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 120px;
-}
-
-.filter-group label {
-    font-size: 0.85rem;
-    color: var(--text-gray);
-    font-weight: 500;
-}
+/* .filter-group styling moved to shared/css/components.css for consistency */
 
 .filter-group input,
 .filter-group select {

@@ -3138,17 +3138,15 @@ class QuoteDetailPage {
         }
         
         // Update bottom action buttons visibility/state based on lock status
-        this.updateBottomActionButtons(canEdit, isLocked);
+        this.updateBottomActionButtons(canEdit, canSetToDraft, isLocked);
         
         // Re-attach event listeners to new buttons
         this.attachActionButtonListeners();
     }
     
-    updateBottomActionButtons(canEdit, isLocked) {
+    updateBottomActionButtons(canEdit, canSetToDraft, isLocked) {
         const bottomActions = document.querySelector('.bottom-actions');
         if (!bottomActions) return;
-        
-        const canSetToDraft = this.quote && (this.quote.status === 'sent' || this.quote.status === 'viewed');
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes

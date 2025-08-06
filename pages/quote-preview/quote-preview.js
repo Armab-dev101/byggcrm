@@ -211,7 +211,7 @@ class QuotePreviewPage {
             
             // Print button is always available - use ID for PDF generation
             headerActions.innerHTML += `
-                <button class="btn btn-success" id="print-quote-btn-top-dynamic">
+                <button class="btn btn-primary" id="print-quote-btn-top-dynamic">
                     <i class="fas fa-download"></i> Download
                 </button>
             `;
@@ -252,7 +252,7 @@ class QuotePreviewPage {
             
             // Print button - use ID for PDF generation
             customerActions.innerHTML += `
-                <button type="button" class="btn btn-success" id="print-quote-btn-bottom-dynamic">
+                <button type="button" class="btn btn-primary" id="print-quote-btn-bottom-dynamic">
                     <i class="fas fa-download"></i> Download
                 </button>
             `;

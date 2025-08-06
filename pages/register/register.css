@@ -100,10 +100,7 @@
     color: var(--success-color, #22c55e);
 }
 
-.step-item.completed .step-number::before {
-    content: '✓';
-    font-size: 0.9rem;
-}
+
 
 /* Multi-step Form */
 .form-step {

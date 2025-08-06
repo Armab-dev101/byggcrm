@@ -2600,6 +2600,11 @@ class QuoteDetailPage {
         }
     }
     
+    navigateToPreview() {
+        // Navigate to quote preview page
+        window.location.href = `/quote-preview/?id=${this.quoteId}`;
+    }
+    
     gatherQuoteData() {
         const expiryTimeSelect = document.getElementById('expiryTime');
         const currentUser = window.authManager?.getUser();
@@ -3113,8 +3118,8 @@ class QuoteDetailPage {
                 <button class="btn btn-warning" id="set-to-draft-btn">
                     <i class="fas fa-edit"></i> Set to Draft
                 </button>
-                <button class="btn btn-light" id="view-only-btn" disabled>
-                    <i class="fas fa-lock"></i> View Only (${this.getStatusDisplayInfo(this.quote?.status).label})
+                <button class="btn btn-primary" id="view-quote-btn">
+                    <i class="fas fa-eye"></i> View Quote
                 </button>
             `;
         } else if (isLocked) {
@@ -3140,28 +3145,44 @@ class QuoteDetailPage {
     }
     
     updateBottomActionButtons(canEdit, isLocked) {
-        // Get original bottom action buttons
-        const previewBtn2 = document.getElementById('preview-btn-2');
-        const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
+        const bottomActions = document.querySelector('.bottom-actions');
+        if (!bottomActions) return;
         
-        if (previewBtn2) {
-            if (canEdit) {
-                previewBtn2.disabled = false;
-                previewBtn2.style.pointerEvents = '';
-            } else {
-                previewBtn2.disabled = true;
-                previewBtn2.style.pointerEvents = 'none';
-            }
-        }
+        const canSetToDraft = this.quote && (this.quote.status === 'sent' || this.quote.status === 'viewed');
         
-        if (deleteBtnFooter) {
-            if (canEdit) {
-                deleteBtnFooter.disabled = false;
-                deleteBtnFooter.style.pointerEvents = '';
-            } else {
-                deleteBtnFooter.disabled = true;
-                deleteBtnFooter.style.pointerEvents = 'none';
-            }
+        if (canEdit) {
+            // Show normal editing buttons for draft quotes
+            bottomActions.innerHTML = `
+                <button class="btn btn-success" id="preview-btn-2">
+                    <i class="fas fa-eye"></i> Preview & Send
+                </button>
+                <button class="btn btn-danger" id="delete-quote-btn-footer">
+                    <i class="fas fa-archive"></i> Archive Quote
+                </button>
+            `;
+        } else if (canSetToDraft) {
+            // Show "Set to Draft" and "View Quote" buttons for sent/viewed quotes
+            bottomActions.innerHTML = `
+                <button class="btn btn-warning" id="set-to-draft-btn-footer">
+                    <i class="fas fa-edit"></i> Set to Draft
+                </button>
+                <button class="btn btn-primary" id="view-quote-btn-footer">
+                    <i class="fas fa-eye"></i> View Quote
+                </button>
+            `;
+        } else if (isLocked) {
+            // Show locked status for accepted/rejected quotes
+            const status = this.quote?.status || 'draft';
+            const statusInfo = this.getStatusDisplayInfo(status);
+            const buttonClass = status === 'accepted' ? 'btn btn-success' : 'btn btn-light';
+            bottomActions.innerHTML = `
+                <button class="${buttonClass}" disabled>
+                    <i class="${statusInfo.icon}"></i> ${statusInfo.label} (Locked)
+                </button>
+                <button class="btn btn-primary" id="view-quote-btn-footer">
+                    <i class="fas fa-eye"></i> View Quote
+                </button>
+            `;
         }
     }
     
@@ -3188,12 +3209,22 @@ class QuoteDetailPage {
         
         // Set to Draft buttons (both top and bottom)
         const setToDraftBtn = document.getElementById('set-to-draft-btn');
-        const setToDraftBtn2 = document.getElementById('set-to-draft-btn-2');
+        const setToDraftBtnFooter = document.getElementById('set-to-draft-btn-footer');
         if (setToDraftBtn) {
             setToDraftBtn.addEventListener('click', () => this.setToDraft());
         }
-        if (setToDraftBtn2) {
-            setToDraftBtn2.addEventListener('click', () => this.setToDraft());
+        if (setToDraftBtnFooter) {
+            setToDraftBtnFooter.addEventListener('click', () => this.setToDraft());
+        }
+        
+        // View Quote buttons (navigate to preview page)
+        const viewQuoteBtn = document.getElementById('view-quote-btn');
+        const viewQuoteBtnFooter = document.getElementById('view-quote-btn-footer');
+        if (viewQuoteBtn) {
+            viewQuoteBtn.addEventListener('click', () => this.navigateToPreview());
+        }
+        if (viewQuoteBtnFooter) {
+            viewQuoteBtnFooter.addEventListener('click', () => this.navigateToPreview());
         }
         
         // View Details buttons (for locked quotes, both top and bottom)

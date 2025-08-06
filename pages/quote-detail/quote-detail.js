@@ -3146,12 +3146,15 @@ class QuoteDetailPage {
     
     updateBottomActionButtons(canEdit, canSetToDraft, isLocked) {
         console.log('🔧 updateBottomActionButtons called:', { canEdit, canSetToDraft, isLocked });
+        const allBottomActions = document.querySelectorAll('.bottom-actions');
+        console.log('🔍 Found .bottom-actions elements:', allBottomActions.length, allBottomActions);
         const bottomActions = document.querySelector('.bottom-actions');
         if (!bottomActions) {
             console.error('❌ .bottom-actions element not found!');
             return;
         }
         console.log('✅ Found bottom-actions element:', bottomActions);
+        console.log('🔍 Current innerHTML before change:', bottomActions.innerHTML);
         
         if (canEdit) {
             // Show normal editing buttons for draft quotes
@@ -3175,6 +3178,14 @@ class QuoteDetailPage {
                     <i class="fas fa-eye"></i> View Quote
                 </button>
             `;
+            console.log('🔍 Bottom actions HTML after setting:', bottomActions.innerHTML);
+            console.log('🔍 Bottom actions children count:', bottomActions.children.length);
+            
+            // Check if HTML gets overwritten later
+            setTimeout(() => {
+                console.log('⏰ Bottom actions HTML after 2 seconds:', bottomActions.innerHTML);
+                console.log('⏰ Bottom actions children after 2 seconds:', bottomActions.children.length);
+            }, 2000);
         } else if (isLocked) {
             // Show locked status for accepted/rejected quotes
             console.log('🔒 Setting bottom buttons for LOCKED quote');

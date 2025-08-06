@@ -344,9 +344,72 @@ document.addEventListener('DOMContentLoaded', () => {
             editor.addEventListener('focus', () => {
                 console.log('🔧 Editor focused:', editor.id);
                 window.activeRichEditor = editor;
+                
+                // Add visual indicator for active editor
+                document.querySelectorAll('.rich-editor').forEach(e => e.classList.remove('editor-active'));
+                editor.classList.add('editor-active');
+            });
+            
+            // Handle paste events to clean up pasted content
+            editor.addEventListener('paste', (e) => {
+                e.preventDefault();
+                
+                // Get plain text from clipboard
+                const paste = (e.clipboardData || window.clipboardData).getData('text');
+                
+                // Insert as plain text but preserve line breaks
+                const selection = window.getSelection();
+                if (selection.getRangeAt && selection.rangeCount) {
+                    const range = selection.getRangeAt(0);
+                    range.deleteContents();
+                    
+                    // Split by line breaks and create paragraphs
+                    const lines = paste.split('\n');
+                    lines.forEach((line, index) => {
+                        if (index > 0) {
+                            const br = document.createElement('br');
+                            range.insertNode(br);
+                        }
+                        const textNode = document.createTextNode(line);
+                        range.insertNode(textNode);
+                    });
+                    
+                    // Move cursor to end
+                    range.collapse(false);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                }
             });
             
             editor.addEventListener('keydown', (e) => {
+                // Handle Enter key in headings
+                if (e.key === 'Enter') {
+                    const selection = window.getSelection();
+                    if (selection.rangeCount > 0) {
+                        const range = selection.getRangeAt(0);
+                        const element = range.startContainer.nodeType === Node.TEXT_NODE 
+                            ? range.startContainer.parentElement 
+                            : range.startContainer;
+                        
+                        // If we're in a heading, create a new paragraph
+                        if (element.tagName === 'H3') {
+                            e.preventDefault();
+                            const newParagraph = document.createElement('p');
+                            newParagraph.innerHTML = '<br>'; // Empty paragraph with line break
+                            
+                            // Insert after the heading
+                            element.parentNode.insertBefore(newParagraph, element.nextSibling);
+                            
+                            // Move cursor to the new paragraph
+                            const newRange = document.createRange();
+                            newRange.setStart(newParagraph, 0);
+                            newRange.collapse(true);
+                            selection.removeAllRanges();
+                            selection.addRange(newRange);
+                        }
+                    }
+                }
+                
                 // Allow basic formatting shortcuts
                 if (e.ctrlKey || e.metaKey) {
                     switch(e.key) {

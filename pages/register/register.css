@@ -457,6 +457,14 @@
     margin: 4px 0;
 }
 
+.rich-editor h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-white);
+    margin: 12px 0 8px 0;
+    line-height: 1.3;
+}
+
 /* Custom scrollbar for register card */
 .register-card::-webkit-scrollbar {
     width: 8px;

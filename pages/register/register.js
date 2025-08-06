@@ -351,11 +351,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     function executeRichTextCommand(command) {
-        document.execCommand(command, false, null);
         // Keep focus on the currently focused editor
         const activeElement = document.activeElement;
         if (activeElement && activeElement.classList.contains('rich-editor')) {
+            
+            // Handle heading command specially
+            if (command === 'heading') {
+                toggleHeading(activeElement);
+            } else {
+                // Use standard execCommand for other commands
+                document.execCommand(command, false, null);
+            }
+            
             activeElement.focus();
+        }
+    }
+    
+    function toggleHeading(editor) {
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        const selectedText = range.toString();
+        
+        if (selectedText) {
+            const heading = document.createElement('h3');
+            heading.textContent = selectedText;
+            range.deleteContents();
+            range.insertNode(heading);
+            
+            // Clear selection and place cursor after
+            selection.removeAllRanges();
+            const newRange = document.createRange();
+            newRange.setStartAfter(heading);
+            newRange.collapse(true);
+            selection.addRange(newRange);
+        } else {
+            // If no selection, create empty heading at cursor position
+            const heading = document.createElement('h3');
+            heading.innerHTML = 'Heading';
+            range.insertNode(heading);
+            
+            // Select the heading text for easy editing
+            const newRange = document.createRange();
+            newRange.selectNodeContents(heading);
+            selection.removeAllRanges();
+            selection.addRange(newRange);
         }
     }
 

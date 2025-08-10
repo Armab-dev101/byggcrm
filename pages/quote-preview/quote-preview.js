@@ -1063,11 +1063,22 @@ class QuotePreviewPage {
             // Get PDF blob
             const blob = await response.blob();
             
+            // Extract filename from Content-Disposition header
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = `quote-${this.quote?.quote_number || this.quoteId}.pdf`; // fallback
+            
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+                if (filenameMatch && filenameMatch[1]) {
+                    filename = filenameMatch[1];
+                }
+            }
+            
             // Create download link
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            // Let server determine filename via Content-Disposition header
+            a.download = filename; // Use backend filename but force download
             document.body.appendChild(a);
             a.click();
             

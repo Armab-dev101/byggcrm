@@ -813,13 +813,7 @@ class QuotePDFTemplate {
     }
 }
 
-// Initialize when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('🔧 DOM loaded, initializing PDF template...');
-    new QuotePDFTemplate();
-});
-
-// Also handle the case where script loads after DOM
+// Initialize when DOM is loaded - single initialization only
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         console.log('🔧 DOM loaded, initializing PDF template...');

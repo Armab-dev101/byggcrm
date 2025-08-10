@@ -2625,15 +2625,32 @@ async function convertDocxToPdf(docxBuffer, filename) {
             </html>
         `;
         
-        // Generate PDF using puppeteer
+        // Generate PDF using puppeteer with timeout
+        console.log(`📄 Starting Puppeteer for ${filename}...`);
         browser = await puppeteer.launch({
             headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+            args: [
+                '--no-sandbox', 
+                '--disable-setuid-sandbox', 
+                '--disable-dev-shm-usage',
+                '--disable-gpu',
+                '--disable-web-security',
+                '--disable-features=VizDisplayCompositor'
+            ]
         });
         
         const page = await browser.newPage();
-        await page.setContent(fullHtml, { waitUntil: 'networkidle0' });
         
+        // Set shorter timeout for DOCX conversion
+        page.setDefaultTimeout(30000); // 30 seconds
+        
+        console.log(`📄 Setting page content for ${filename}...`);
+        await page.setContent(fullHtml, { 
+            waitUntil: 'domcontentloaded', // Faster than networkidle0
+            timeout: 30000 
+        });
+        
+        console.log(`📄 Generating PDF for ${filename}...`);
         const pdfBuffer = await page.pdf({
             format: 'A4',
             margin: {
@@ -2642,7 +2659,8 @@ async function convertDocxToPdf(docxBuffer, filename) {
                 bottom: '20mm',
                 left: '20mm'
             },
-            printBackground: true
+            printBackground: true,
+            timeout: 30000 // 30 second timeout for PDF generation
         });
         
         await browser.close();
@@ -2652,9 +2670,19 @@ async function convertDocxToPdf(docxBuffer, filename) {
         
     } catch (error) {
         if (browser) {
-            await browser.close();
+            try {
+                await browser.close();
+            } catch (closeError) {
+                console.error(`⚠️ Error closing browser for ${filename}:`, closeError);
+            }
         }
-        console.error(`❌ Failed to convert DOCX to PDF: ${filename}`, error);
+        console.error(`❌ Failed to convert DOCX to PDF: ${filename}`, error.message);
+        
+        // For timeout errors, provide more specific error message
+        if (error.message.includes('timeout') || error.message.includes('Timeout')) {
+            throw new Error(`DOCX conversion timeout: ${filename} took longer than 30 seconds to convert`);
+        }
+        
         throw error;
     }
 }

@@ -2908,7 +2908,16 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         
         // Generate descriptive filename: "Quote Title | Company Name.pdf"
         const safeQuoteTitle = (quote.title || 'Quote').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
-        const safeCompanyName = (quote.expand?.company?.name || 'Company').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        
+        // Try different company name sources depending on data structure
+        let companyName = 'Company';
+        if (quote.company && typeof quote.company === 'string') {
+            companyName = quote.company; // Direct string value like 'Byggvekst.no AS'
+        } else if (quote.expand?.company?.name) {
+            companyName = quote.expand.company.name; // Expanded object
+        }
+        
+        const safeCompanyName = companyName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
         const filename = `${safeQuoteTitle} | ${safeCompanyName}.pdf`;
         
         // Set response headers for PDF download
@@ -3086,7 +3095,16 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         
         // Generate descriptive filename: "Quote Title | Company Name.pdf"
         const safeQuoteTitle = (quote.title || 'Quote').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
-        const safeCompanyName = (quote.expand?.company?.name || 'Company').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        
+        // Try different company name sources depending on data structure
+        let companyName = 'Company';
+        if (quote.company && typeof quote.company === 'string') {
+            companyName = quote.company; // Direct string value like 'Byggvekst.no AS'
+        } else if (quote.expand?.company?.name) {
+            companyName = quote.expand.company.name; // Expanded object
+        }
+        
+        const safeCompanyName = companyName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
         const filename = `${safeQuoteTitle} | ${safeCompanyName}.pdf`;
         
         // Set response headers for PDF download

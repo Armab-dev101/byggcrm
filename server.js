@@ -2906,9 +2906,14 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
         const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
         
+        // Generate descriptive filename: "Quote Title | Company Name.pdf"
+        const safeQuoteTitle = (quote.title || 'Quote').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        const safeCompanyName = (quote.expand?.company?.name || 'Company').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        const filename = `${safeQuoteTitle} | ${safeCompanyName}.pdf`;
+        
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.setHeader('Content-Length', finalPdf.length);
         res.setHeader('Cache-Control', 'no-cache');
         
@@ -3079,9 +3084,14 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         const pdfAttachments = await fetchPdfAttachments(quote, adminToken);
         const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
         
+        // Generate descriptive filename: "Quote Title | Company Name.pdf"
+        const safeQuoteTitle = (quote.title || 'Quote').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        const safeCompanyName = (quote.expand?.company?.name || 'Company').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
+        const filename = `${safeQuoteTitle} | ${safeCompanyName}.pdf`;
+        
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="quote-${quote.quote_number || quoteId}.pdf"`);
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         res.setHeader('Content-Length', finalPdf.length);
         res.setHeader('Cache-Control', 'no-cache');
         

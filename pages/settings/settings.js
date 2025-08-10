@@ -512,11 +512,6 @@ class SettingsPage {
             Utils.showToast('Password change feature coming soon', 'info');
         });
         
-        // Reset password button
-        document.getElementById('reset-password-btn')?.addEventListener('click', () => {
-            this.handleResetPassword();
-        });
-        
         // Theme change immediate application
         document.getElementById('theme')?.addEventListener('change', (e) => {
             this.applyTheme(e.target.value);

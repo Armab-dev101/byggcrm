@@ -111,6 +111,7 @@
     justify-content: center;
     z-index: 9999;
     padding: 20px;
+    box-sizing: border-box;
 }
 
 .modal-content {
@@ -122,6 +123,9 @@
     max-height: 90vh;
     overflow-y: auto;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    margin: auto;
+    position: relative;
+    transform: translateY(0);
 }
 
 .modal-header {

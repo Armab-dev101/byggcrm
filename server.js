@@ -2918,12 +2918,12 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         
         // Try different company name sources depending on data structure
         let companyName = 'Company';
-        if (quote.company && typeof quote.company === 'string') {
-            companyName = quote.company; // Direct string value like 'Byggvekst.no AS'
-            console.log('📄 Using direct company string:', companyName);
-        } else if (quote.expand?.company?.name) {
-            companyName = quote.expand.company.name; // Expanded object
+        if (quote.expand?.company?.name) {
+            companyName = quote.expand.company.name; // Expanded object (PRIORITIZE THIS)
             console.log('📄 Using expanded company name:', companyName);
+        } else if (quote.company && typeof quote.company === 'string') {
+            companyName = quote.company; // Direct string value fallback
+            console.log('📄 Using direct company string:', companyName);
         } else {
             console.log('📄 No valid company data found, using fallback:', companyName);
         }
@@ -3111,10 +3111,10 @@ app.get('/api/quotes/:id/pdf', async (req, res) => {
         
         // Try different company name sources depending on data structure
         let companyName = 'Company';
-        if (quote.company && typeof quote.company === 'string') {
-            companyName = quote.company; // Direct string value like 'Byggvekst.no AS'
-        } else if (quote.expand?.company?.name) {
-            companyName = quote.expand.company.name; // Expanded object
+        if (quote.expand?.company?.name) {
+            companyName = quote.expand.company.name; // Expanded object (PRIORITIZE THIS)
+        } else if (quote.company && typeof quote.company === 'string') {
+            companyName = quote.company; // Direct string value fallback
         }
         
         const safeCompanyName = companyName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();

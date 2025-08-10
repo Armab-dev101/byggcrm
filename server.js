@@ -2907,14 +2907,25 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         const finalPdf = await mergePdfsWithAttachments(pdf, pdfAttachments);
         
         // Generate descriptive filename: "Quote Title | Company Name.pdf"
+        console.log('📄 Quote object for filename generation:', {
+            title: quote.title,
+            company: quote.company,
+            expand: quote.expand,
+            companyType: typeof quote.company
+        });
+        
         const safeQuoteTitle = (quote.title || 'Quote').replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
         
         // Try different company name sources depending on data structure
         let companyName = 'Company';
         if (quote.company && typeof quote.company === 'string') {
             companyName = quote.company; // Direct string value like 'Byggvekst.no AS'
+            console.log('📄 Using direct company string:', companyName);
         } else if (quote.expand?.company?.name) {
             companyName = quote.expand.company.name; // Expanded object
+            console.log('📄 Using expanded company name:', companyName);
+        } else {
+            console.log('📄 No valid company data found, using fallback:', companyName);
         }
         
         const safeCompanyName = companyName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();

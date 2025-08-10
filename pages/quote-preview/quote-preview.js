@@ -1067,7 +1067,7 @@ class QuotePreviewPage {
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `quote-${this.quote?.quote_number || this.quoteId}.pdf`;
+            // Let server determine filename via Content-Disposition header
             document.body.appendChild(a);
             a.click();
             

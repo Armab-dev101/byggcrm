@@ -651,24 +651,154 @@ class QuotePDFTemplate {
                 return; // Don't append failed images
             }
         } else {
-            // For non-image, non-PDF files (Word, Excel, etc.), show filename with file type info
-            // Note: PDF files are skipped above and handled by backend merging
-            const fileIcon = this.getFileIcon(fileExtension);
-            const fileType = fileExtension.toUpperCase() || 'FILE';
-            
-            attachmentItem.innerHTML = `
-                <div class="pdf-attachment-file-display">
-                    <div class="pdf-attachment-file-icon">
-                        <i class="${fileIcon}"></i>
-                    </div>
-                    <div class="pdf-attachment-filename">${filename}</div>
-                    <div class="pdf-attachment-filetype">${fileType} Document</div>
-                </div>
-            `;
+            // For DOCX files, try to extract and display content
+            if (fileExtension === 'docx' || fileExtension === 'doc') {
+                try {
+                    console.log(`📄 Attempting to extract content from ${filename}`);
+                    const docContent = await this.extractDocxContent(fileUrl, filename);
+                    
+                    if (docContent) {
+                        attachmentItem.innerHTML = `
+                            <div class="pdf-attachment-document-content">
+                                <div class="pdf-attachment-document-header">
+                                    <i class="fas fa-file-word"></i>
+                                    <strong>${filename}</strong>
+                                </div>
+                                <div class="pdf-attachment-document-text">
+                                    ${docContent}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // Fallback to file display if extraction fails
+                        this.renderFileDisplayFallback(attachmentItem, filename, fileExtension);
+                    }
+                } catch (error) {
+                    console.error(`📄 Failed to extract content from ${filename}:`, error);
+                    // Fallback to file display
+                    this.renderFileDisplayFallback(attachmentItem, filename, fileExtension);
+                }
+            } else {
+                // For other non-image, non-PDF files (Excel, etc.), show filename with file type info
+                this.renderFileDisplayFallback(attachmentItem, filename, fileExtension);
+            }
         }
         
         container.appendChild(attachmentItem);
     }
+
+    renderFileDisplayFallback(attachmentItem, filename, fileExtension) {
+        const fileIcon = this.getFileIcon(fileExtension);
+        const fileType = fileExtension.toUpperCase() || 'FILE';
+        
+        attachmentItem.innerHTML = `
+            <div class="pdf-attachment-file-display">
+                <div class="pdf-attachment-file-icon">
+                    <i class="${fileIcon}"></i>
+                </div>
+                <div class="pdf-attachment-filename">${filename}</div>
+                <div class="pdf-attachment-filetype">${fileType} Document</div>
+            </div>
+        `;
+    }
+
+    async extractDocxContent(fileUrl, filename) {
+        try {
+            console.log(`📄 Downloading DOCX file: ${filename}`);
+            
+            // Fetch the DOCX file as blob
+            const response = await fetch(fileUrl);
+            if (!response.ok) {
+                throw new Error(`Failed to fetch ${filename}: ${response.status}`);
+            }
+            
+            const blob = await response.blob();
+            const arrayBuffer = await blob.arrayBuffer();
+            
+            console.log(`📄 Extracting text from DOCX: ${filename} (${arrayBuffer.byteLength} bytes)`);
+            
+            // Use JSZip to extract text from DOCX (which is a ZIP file)
+            const zip = new JSZip();
+            const zipContents = await zip.loadAsync(arrayBuffer);
+            
+            // Get the main document XML file
+            const docXml = await zipContents.file('word/document.xml').async('text');
+            
+            // Extract text from XML (basic extraction)
+            const textContent = this.parseDocxXmlToText(docXml);
+            
+            console.log(`📄 Extracted ${textContent.length} characters from ${filename}`);
+            
+            return textContent.length > 0 ? textContent : null;
+            
+        } catch (error) {
+            console.error(`📄 Failed to extract DOCX content from ${filename}:`, error);
+            return null;
+        }
+    }
+
+    parseDocxXmlToText(xmlContent) {
+        try {
+            // Create a DOM parser to parse the XML
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlContent, 'text/xml');
+            
+            // Get all text elements (<w:t>)
+            const textElements = xmlDoc.getElementsByTagName('w:t');
+            let extractedText = '';
+            
+            for (let i = 0; i < textElements.length; i++) {
+                const textContent = textElements[i].textContent;
+                if (textContent) {
+                    extractedText += textContent + ' ';
+                }
+            }
+            
+            // Get all paragraph breaks (<w:p>) and add line breaks
+            const paragraphs = xmlDoc.getElementsByTagName('w:p');
+            if (paragraphs.length > 1) {
+                // If we have multiple paragraphs, let's try to preserve structure
+                extractedText = '';
+                for (let i = 0; i < paragraphs.length; i++) {
+                    const pTextElements = paragraphs[i].getElementsByTagName('w:t');
+                    let paragraphText = '';
+                    
+                    for (let j = 0; j < pTextElements.length; j++) {
+                        paragraphText += pTextElements[j].textContent;
+                    }
+                    
+                    if (paragraphText.trim()) {
+                        extractedText += paragraphText.trim() + '\n\n';
+                    }
+                }
+            }
+            
+            // Clean up the text
+            extractedText = extractedText
+                .replace(/\s+/g, ' ')           // Replace multiple spaces with single space
+                .replace(/\n\s*\n/g, '\n\n')    // Clean up line breaks
+                .trim();
+            
+            // Convert to HTML with proper line breaks
+            return extractedText
+                .split('\n\n')
+                .map(paragraph => paragraph.trim())
+                .filter(paragraph => paragraph.length > 0)
+                .map(paragraph => `<p>${this.escapeHtml(paragraph)}</p>`)
+                .join('');
+                
+        } catch (error) {
+            console.error('📄 Failed to parse DOCX XML:', error);
+            return '';
+        }
+    }
+
+    escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
     // Removed renderAttachmentInfo and renderAttachmentFallback - not needed for fullsize images
     
     async loadImageAsDataUrl(imageUrl) {

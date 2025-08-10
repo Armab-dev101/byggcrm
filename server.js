@@ -2542,7 +2542,124 @@ async function mergePdfsWithAttachments(mainPdfBuffer, attachmentPdfBuffers = []
 }
 
 /**
- * Fetch PDF attachments from PocketBase
+ * Convert DOCX file to PDF using mammoth + puppeteer
+ * @param {Buffer} docxBuffer - DOCX file as buffer
+ * @param {string} filename - Original filename for logging
+ * @returns {Buffer} - PDF buffer
+ */
+async function convertDocxToPdf(docxBuffer, filename) {
+    let browser;
+    try {
+        console.log(`📄 Converting DOCX to PDF: ${filename} (${docxBuffer.length} bytes)`);
+        
+        // Convert DOCX to HTML using mammoth
+        const result = await mammoth.convertToHtml({ buffer: docxBuffer });
+        const htmlContent = result.value;
+        
+        if (result.messages.length > 0) {
+            console.log(`📄 Mammoth conversion messages for ${filename}:`, result.messages);
+        }
+        
+        console.log(`📄 Extracted HTML content: ${htmlContent.length} characters`);
+        
+        // Create a full HTML document for PDF generation
+        const fullHtml = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    body {
+                        font-family: 'Arial', sans-serif;
+                        line-height: 1.6;
+                        color: #333;
+                        max-width: 794px;
+                        margin: 0 auto;
+                        padding: 40px;
+                        background: white;
+                    }
+                    h1, h2, h3, h4, h5, h6 {
+                        color: #741C47;
+                        margin-top: 24px;
+                        margin-bottom: 12px;
+                    }
+                    p {
+                        margin-bottom: 12px;
+                    }
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin: 20px 0;
+                    }
+                    table, th, td {
+                        border: 1px solid #ddd;
+                    }
+                    th, td {
+                        padding: 8px;
+                        text-align: left;
+                    }
+                    th {
+                        background-color: #f5f5f5;
+                    }
+                    .document-header {
+                        text-align: center;
+                        margin-bottom: 40px;
+                        padding-bottom: 20px;
+                        border-bottom: 2px solid #741C47;
+                    }
+                    .document-title {
+                        font-size: 24px;
+                        font-weight: bold;
+                        color: #741C47;
+                        margin: 0;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="document-header">
+                    <h1 class="document-title">${filename}</h1>
+                </div>
+                ${htmlContent}
+            </body>
+            </html>
+        `;
+        
+        // Generate PDF using puppeteer
+        browser = await puppeteer.launch({
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        });
+        
+        const page = await browser.newPage();
+        await page.setContent(fullHtml, { waitUntil: 'networkidle0' });
+        
+        const pdfBuffer = await page.pdf({
+            format: 'A4',
+            margin: {
+                top: '20mm',
+                right: '20mm',
+                bottom: '20mm',
+                left: '20mm'
+            },
+            printBackground: true
+        });
+        
+        await browser.close();
+        
+        console.log(`✅ Successfully converted DOCX to PDF: ${filename} (${pdfBuffer.length} bytes)`);
+        return pdfBuffer;
+        
+    } catch (error) {
+        if (browser) {
+            await browser.close();
+        }
+        console.error(`❌ Failed to convert DOCX to PDF: ${filename}`, error);
+        throw error;
+    }
+}
+
+/**
+ * Fetch PDF attachments from PocketBase (including converted DOCX files)
  * @param {Object} quote - Quote object with attachments
  * @param {string} adminToken - Admin token for PocketBase API
  * @returns {Array} - Array of PDF attachment buffers
@@ -2555,17 +2672,21 @@ async function fetchPdfAttachments(quote, adminToken) {
         return pdfAttachments;
     }
 
-    console.log('📄 Fetching PDF attachments:', quote.attachments.length, 'total attachments');
+    console.log('📄 Fetching attachments for PDF conversion:', quote.attachments.length, 'total attachments');
 
     for (const filename of quote.attachments) {
         try {
-            // Only process PDF files
-            if (!filename.toLowerCase().endsWith('.pdf')) {
-                console.log(`📄 Skipping non-PDF attachment: ${filename}`);
+            const fileExtension = filename.toLowerCase().split('.').pop();
+            const isPdf = fileExtension === 'pdf';
+            const isDocx = fileExtension === 'docx' || fileExtension === 'doc';
+            
+            // Only process PDF and DOCX files
+            if (!isPdf && !isDocx) {
+                console.log(`📄 Skipping non-PDF/DOCX attachment: ${filename}`);
                 continue;
             }
 
-            console.log(`📄 Fetching PDF attachment: ${filename}`);
+            console.log(`📄 Fetching attachment: ${filename} (${fileExtension})`);
             
             // Construct file URL
             const fileUrl = `${PB_URL}/api/files/quotes/${quote.id}/${filename}`;
@@ -2580,17 +2701,31 @@ async function fetchPdfAttachments(quote, adminToken) {
 
             if (response.ok) {
                 const buffer = await response.buffer();
-                pdfAttachments.push(buffer);
-                console.log(`✅ Successfully fetched PDF: ${filename}, size: ${buffer.length} bytes`);
+                
+                if (isPdf) {
+                    // PDF files are used as-is
+                    pdfAttachments.push(buffer);
+                    console.log(`✅ Successfully fetched PDF: ${filename}, size: ${buffer.length} bytes`);
+                } else if (isDocx) {
+                    // Convert DOCX to PDF
+                    try {
+                        const pdfBuffer = await convertDocxToPdf(buffer, filename);
+                        pdfAttachments.push(pdfBuffer);
+                        console.log(`✅ Successfully converted and added DOCX: ${filename}`);
+                    } catch (conversionError) {
+                        console.error(`❌ Failed to convert DOCX ${filename}:`, conversionError);
+                        // Skip this attachment but continue with others
+                    }
+                }
             } else {
-                console.warn(`⚠️ Failed to fetch PDF attachment ${filename}:`, response.status, response.statusText);
+                console.warn(`⚠️ Failed to fetch attachment ${filename}:`, response.status, response.statusText);
             }
         } catch (error) {
-            console.error(`❌ Error fetching PDF attachment ${filename}:`, error);
+            console.error(`❌ Error processing attachment ${filename}:`, error);
         }
     }
 
-    console.log(`📄 Successfully fetched ${pdfAttachments.length} PDF attachments`);
+    console.log(`📄 Successfully processed ${pdfAttachments.length} attachments for PDF merging`);
     return pdfAttachments;
 }
 

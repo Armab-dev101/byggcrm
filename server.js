@@ -727,30 +727,24 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
 
         console.log('🔑 Password reset requested for:', email);
 
-        // Try to request password reset from users collection first
-        let response = await fetch(`${PB_URL}/api/collections/users/request-password-reset`, {
+        // Use n8n webhook for password reset email
+        const webhookUrl = 'https://base-n8n.fzpulp.easypanel.host/webhook/reset-password';
+        
+        const response = await fetch(webhookUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ email })
+            body: JSON.stringify({ 
+                email: email,
+                timestamp: new Date().toISOString(),
+                source: 'ByggCRM'
+            })
         });
-
-        // If users collection fails, try _superusers
-        if (!response.ok) {
-            console.log('🔄 Trying _superusers collection for password reset...');
-            response = await fetch(`${PB_URL}/api/collections/_superusers/request-password-reset`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ email })
-            });
-        }
 
         if (!response.ok) {
             const errorText = await response.text();
-            console.error('❌ Password reset request failed:', errorText);
+            console.error('❌ n8n webhook password reset failed:', errorText);
             
             // Return generic message for security (don't reveal if email exists)
             return res.status(400).json({ 
@@ -758,7 +752,7 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
             });
         }
 
-        console.log('✅ Password reset email sent successfully');
+        console.log('✅ Password reset email sent via n8n webhook successfully');
         
         // Always return success message for security
         res.json({ 

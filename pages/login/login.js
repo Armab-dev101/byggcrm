@@ -11,6 +11,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnText = document.getElementById('btn-text');
     const btnLoading = document.getElementById('btn-loading');
     const errorMessage = document.getElementById('error-message');
+    const successMessage = document.getElementById('success-message');
+
+    // Forgot password elements
+    const forgotPasswordBtn = document.getElementById('forgot-password-btn');
+    const forgotPasswordModal = document.getElementById('forgot-password-modal');
+    const closeForgotModal = document.getElementById('close-forgot-modal');
+    const forgotPasswordForm = document.getElementById('forgot-password-form');
+    const resetEmailInput = document.getElementById('reset-email');
+    const resetSubmitBtn = document.getElementById('reset-submit-btn');
+    const resetBtnText = document.getElementById('reset-btn-text');
+    const resetBtnLoading = document.getElementById('reset-btn-loading');
+    const resetErrorMessage = document.getElementById('reset-error-message');
+    const resetSuccessMessage = document.getElementById('reset-success-message');
 
     // Check if user is already logged in
     checkExistingSession();
@@ -20,6 +33,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Form submission
     loginForm.addEventListener('submit', handleLogin);
+
+    // Forgot password functionality
+    forgotPasswordBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openForgotPasswordModal();
+    });
+
+    closeForgotModal.addEventListener('click', closeForgotPasswordModal);
+    forgotPasswordModal.addEventListener('click', (e) => {
+        if (e.target === forgotPasswordModal) {
+            closeForgotPasswordModal();
+        }
+    });
+
+    forgotPasswordForm.addEventListener('submit', handleForgotPassword);
 
     /**
      * Check if user already has a session
@@ -162,4 +190,145 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    /**
+     * Open forgot password modal
+     */
+    function openForgotPasswordModal() {
+        forgotPasswordModal.style.display = 'flex';
+        resetEmailInput.value = emailInput.value; // Pre-fill with login email if available
+        resetEmailInput.focus();
+        hideResetError();
+        hideResetSuccess();
+    }
+
+    /**
+     * Close forgot password modal
+     */
+    function closeForgotPasswordModal() {
+        forgotPasswordModal.style.display = 'none';
+        resetEmailInput.value = '';
+        hideResetError();
+        hideResetSuccess();
+    }
+
+    /**
+     * Handle forgot password form submission
+     */
+    async function handleForgotPassword(e) {
+        e.preventDefault();
+        
+        // Clear previous messages
+        hideResetError();
+        hideResetSuccess();
+        
+        // Get form values
+        const email = resetEmailInput.value.trim();
+        
+        // Validate
+        if (!email) {
+            showResetError('Please enter your email address');
+            return;
+        }
+        
+        if (!Utils.validateEmail(email)) {
+            showResetError('Please enter a valid email address');
+            return;
+        }
+        
+        // Show loading state
+        setResetLoading(true);
+        
+        try {
+            // Make password reset request through backend
+            const response = await fetch('/api/auth/request-password-reset', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email })
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to send reset email');
+            }
+            
+            // Success
+            showResetSuccess('Password reset email sent! Check your inbox for further instructions.');
+            resetEmailInput.value = '';
+            
+            // Auto-close modal after 3 seconds
+            setTimeout(() => {
+                closeForgotPasswordModal();
+            }, 3000);
+            
+        } catch (error) {
+            console.error('Password reset failed:', error);
+            showResetError(error.message || 'Failed to send reset email. Please try again.');
+        } finally {
+            setResetLoading(false);
+        }
+    }
+
+    /**
+     * Show reset error message
+     */
+    function showResetError(message) {
+        resetErrorMessage.textContent = message;
+        resetErrorMessage.style.display = 'block';
+        resetSuccessMessage.style.display = 'none';
+        
+        // Auto-hide after 5 seconds
+        setTimeout(hideResetError, 5000);
+    }
+
+    /**
+     * Hide reset error message
+     */
+    function hideResetError() {
+        resetErrorMessage.style.display = 'none';
+        resetErrorMessage.textContent = '';
+    }
+
+    /**
+     * Show reset success message
+     */
+    function showResetSuccess(message) {
+        resetSuccessMessage.textContent = message;
+        resetSuccessMessage.style.display = 'block';
+        resetErrorMessage.style.display = 'none';
+    }
+
+    /**
+     * Hide reset success message
+     */
+    function hideResetSuccess() {
+        resetSuccessMessage.style.display = 'none';
+        resetSuccessMessage.textContent = '';
+    }
+
+    /**
+     * Set reset loading state
+     */
+    function setResetLoading(loading) {
+        resetSubmitBtn.disabled = loading;
+        resetBtnText.style.display = loading ? 'none' : 'inline';
+        resetBtnLoading.style.display = loading ? 'inline' : 'none';
+        resetEmailInput.disabled = loading;
+    }
+
+    /**
+     * Show main success message
+     */
+    function showSuccess(message) {
+        successMessage.textContent = message;
+        successMessage.style.display = 'block';
+        errorMessage.style.display = 'none';
+        
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            successMessage.style.display = 'none';
+        }, 5000);
+    }
 }); 

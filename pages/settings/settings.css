@@ -221,6 +221,16 @@
     cursor: not-allowed;
 }
 
+.button-group {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.button-group .btn {
+    flex-shrink: 0;
+}
+
 /* ========================================
    RESPONSIVE DESIGN
    ======================================== */
@@ -257,6 +267,15 @@
     }
     
     .settings-actions .btn {
+        width: 100%;
+    }
+    
+    .button-group {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .button-group .btn {
         width: 100%;
     }
     

@@ -716,6 +716,61 @@ app.post('/api/auth/logout', (req, res) => {
     });
 });
 
+// Password reset request endpoint
+app.post('/api/auth/request-password-reset', async (req, res) => {
+    try {
+        const { email } = req.body;
+        
+        if (!email) {
+            return res.status(400).json({ error: 'Email is required' });
+        }
+
+        console.log('🔑 Password reset requested for:', email);
+
+        // Try to request password reset from users collection first
+        let response = await fetch(`${PB_URL}/api/collections/users/request-password-reset`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email })
+        });
+
+        // If users collection fails, try _superusers
+        if (!response.ok) {
+            console.log('🔄 Trying _superusers collection for password reset...');
+            response = await fetch(`${PB_URL}/api/collections/_superusers/request-password-reset`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email })
+            });
+        }
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ Password reset request failed:', errorText);
+            
+            // Return generic message for security (don't reveal if email exists)
+            return res.status(400).json({ 
+                error: 'If an account with that email exists, a password reset link has been sent.' 
+            });
+        }
+
+        console.log('✅ Password reset email sent successfully');
+        
+        // Always return success message for security
+        res.json({ 
+            message: 'If an account with that email exists, a password reset link has been sent.' 
+        });
+
+    } catch (error) {
+        console.error('❌ Password reset request error:', error);
+        res.status(500).json({ error: 'Failed to process password reset request' });
+    }
+});
+
 // Debug endpoint to check environment and session
 app.get('/api/debug', (req, res) => {
     res.json({

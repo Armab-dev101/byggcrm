@@ -2920,6 +2920,8 @@ app.get('/api/public/quotes/:id/pdf', async (req, res) => {
         const safeCompanyName = companyName.replace(/[^a-zA-Z0-9\s\-_]/g, '').trim();
         const filename = `${safeQuoteTitle} | ${safeCompanyName}.pdf`;
         
+        console.log('📄 Final filename generated:', filename);
+        
         // Set response headers for PDF download
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

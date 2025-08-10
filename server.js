@@ -12,6 +12,7 @@ const path = require('path');
 const multer = require('multer');
 const puppeteer = require('puppeteer');
 const { PDFDocument } = require('pdf-lib');
+const mammoth = require('mammoth');
 require('dotenv').config();
 
 const app = express();

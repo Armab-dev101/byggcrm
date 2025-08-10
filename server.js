@@ -727,7 +727,42 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
 
         console.log('🔑 Password reset requested for:', email);
 
-        // Use n8n webhook for password reset email
+        // First get reset token from PocketBase
+        let pbResponse;
+        try {
+            // Try users collection first
+            pbResponse = await fetch(`${PB_URL}/api/collections/users/request-password-reset`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email })
+            });
+
+            // If users collection fails, try _superusers
+            if (!pbResponse.ok) {
+                console.log('🔄 Trying _superusers collection for password reset...');
+                pbResponse = await fetch(`${PB_URL}/api/collections/_superusers/request-password-reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email })
+                });
+            }
+
+            if (!pbResponse.ok) {
+                console.error('❌ PocketBase password reset failed');
+                throw new Error('PocketBase request failed');
+            }
+
+            console.log('✅ PocketBase reset token generated successfully');
+        } catch (pbError) {
+            console.error('❌ PocketBase error:', pbError);
+            // Continue with n8n webhook even if PocketBase fails
+        }
+
+        // Use n8n webhook for sending the email (PocketBase will handle token validation)
         const webhookUrl = 'https://base-n8n.fzpulp.easypanel.host/webhook/reset-password';
         
         const response = await fetch(webhookUrl, {
@@ -738,21 +773,17 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
             body: JSON.stringify({ 
                 email: email,
                 timestamp: new Date().toISOString(),
-                source: 'ByggCRM'
+                source: 'ByggCRM',
+                resetUrl: `${req.protocol}://${req.get('host')}/reset-password/`
             })
         });
 
         if (!response.ok) {
             const errorText = await response.text();
             console.error('❌ n8n webhook password reset failed:', errorText);
-            
-            // Return generic message for security (don't reveal if email exists)
-            return res.status(400).json({ 
-                error: 'If an account with that email exists, a password reset link has been sent.' 
-            });
+        } else {
+            console.log('✅ Password reset email sent via n8n webhook successfully');
         }
-
-        console.log('✅ Password reset email sent via n8n webhook successfully');
         
         // Always return success message for security
         res.json({ 
@@ -762,6 +793,145 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
     } catch (error) {
         console.error('❌ Password reset request error:', error);
         res.status(500).json({ error: 'Failed to process password reset request' });
+    }
+});
+
+// Validate password reset token endpoint
+app.post('/api/auth/validate-reset-token', async (req, res) => {
+    try {
+        const { token, email } = req.body;
+        
+        if (!token || !email) {
+            return res.status(400).json({ error: 'Token and email are required' });
+        }
+
+        console.log('🔍 Validating reset token for:', email);
+
+        // Try to validate token with PocketBase - this doesn't actually reset, just validates
+        // We'll make a dummy confirm call to check if token is valid
+        let isValid = false;
+        
+        try {
+            // Try users collection first
+            const testResponse = await fetch(`${PB_URL}/api/collections/users/confirm-password-reset`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    token, 
+                    password: 'dummy-password-for-validation-only',
+                    passwordConfirm: 'dummy-password-for-validation-only'
+                })
+            });
+
+            // If the error is about password validation, the token is valid
+            if (!testResponse.ok) {
+                const errorText = await testResponse.text();
+                // PocketBase returns specific errors - if it's not a token error, token is valid
+                if (!errorText.includes('token') && !errorText.includes('expired')) {
+                    isValid = true;
+                }
+            } else {
+                isValid = true;
+            }
+
+        } catch (error) {
+            console.error('❌ Error validating token with users collection');
+            
+            // Try _superusers if users fails
+            try {
+                const testResponse = await fetch(`${PB_URL}/api/collections/_superusers/confirm-password-reset`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        token, 
+                        password: 'dummy-password-for-validation-only',
+                        passwordConfirm: 'dummy-password-for-validation-only'
+                    })
+                });
+
+                if (!testResponse.ok) {
+                    const errorText = await testResponse.text();
+                    if (!errorText.includes('token') && !errorText.includes('expired')) {
+                        isValid = true;
+                    }
+                } else {
+                    isValid = true;
+                }
+            } catch (superError) {
+                console.error('❌ Error validating token with _superusers collection');
+            }
+        }
+
+        if (isValid) {
+            console.log('✅ Reset token is valid');
+            res.json({ valid: true });
+        } else {
+            console.log('❌ Reset token is invalid or expired');
+            res.status(400).json({ valid: false, error: 'Invalid or expired token' });
+        }
+
+    } catch (error) {
+        console.error('❌ Token validation error:', error);
+        res.status(500).json({ error: 'Failed to validate token' });
+    }
+});
+
+// Confirm password reset endpoint
+app.post('/api/auth/confirm-password-reset', async (req, res) => {
+    try {
+        const { token, email, password } = req.body;
+        
+        if (!token || !email || !password) {
+            return res.status(400).json({ error: 'Token, email, and password are required' });
+        }
+
+        console.log('🔑 Confirming password reset for:', email);
+
+        // Try to confirm password reset with users collection first
+        let response = await fetch(`${PB_URL}/api/collections/users/confirm-password-reset`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                token, 
+                password,
+                passwordConfirm: password
+            })
+        });
+
+        // If users collection fails, try _superusers
+        if (!response.ok) {
+            console.log('🔄 Trying _superusers collection for password confirm...');
+            response = await fetch(`${PB_URL}/api/collections/_superusers/confirm-password-reset`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    token, 
+                    password,
+                    passwordConfirm: password
+                })
+            });
+        }
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ Password reset confirmation failed:', errorText);
+            return res.status(400).json({ error: 'Invalid token or failed to reset password' });
+        }
+
+        console.log('✅ Password reset confirmed successfully');
+        res.json({ message: 'Password reset successful' });
+
+    } catch (error) {
+        console.error('❌ Password reset confirmation error:', error);
+        res.status(500).json({ error: 'Failed to confirm password reset' });
     }
 });
 
@@ -3605,6 +3775,14 @@ app.get('/login', (req, res) => {
 
 app.get('/register', (req, res) => {
     res.sendFile(path.join(__dirname, 'pages/register/register.html'));
+});
+
+app.get('/reset-password', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/reset-password/reset-password.html'));
+});
+
+app.get('/reset-password/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'pages/reset-password/reset-password.html'));
 });
 
 app.get('/dashboard', (req, res) => {

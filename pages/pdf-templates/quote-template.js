@@ -253,8 +253,13 @@ class QuotePDFTemplate {
             city: 'Stavanger'
         };
         
-        // Populate template with demo data
-        await this.populateTemplate();
+        // Only populate template with demo data if not already populated
+        if (!this.templatePopulated) {
+            console.log('📄 Using demo data as fallback');
+            await this.populateTemplate();
+        } else {
+            console.log('📄 Template already populated, skipping demo data');
+        }
         this.hideLoading();
         
         // Show demo notice
@@ -577,8 +582,11 @@ class QuotePDFTemplate {
             if (attachments.length > 0) {
                 console.log('📄 PDF Template: Loading and rendering', attachments.length, 'attachments');
                 
-                // Clear container
+                // Clear container completely to prevent duplicates
                 attachmentsElement.innerHTML = '';
+                
+                // Force DOM update to ensure clearing is complete
+                await new Promise(resolve => setTimeout(resolve, 10));
                 
                 // Track loading state for puppeteer
                 window.attachmentsLoading = true;

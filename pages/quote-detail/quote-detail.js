@@ -2645,10 +2645,15 @@ class QuoteDetailPage {
         if (currentUser) {
             if (currentUser.company && currentUser.company.length > 0) {
                 quoteData.company = currentUser.company[0];
+            } else {
+                // Company field is required by PocketBase - throw error if missing
+                throw new Error('User must be assigned to a company to create quotes. Please contact your administrator.');
             }
             if (currentUser.id) {
                 quoteData.created_by = currentUser.id;
             }
+        } else {
+            throw new Error('User authentication required to save quotes.');
         }
         
         // Remove any undefined or null values

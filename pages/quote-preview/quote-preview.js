@@ -1019,9 +1019,9 @@ class QuotePreviewPage {
                 }
             });
             
-            // Make authenticated request to PDF endpoint
+            // Make authenticated request to public PDF endpoint
             // Use direct fetch with credentials since we need binary response
-            const response = await fetch(`/api/quotes/${this.quoteId}/pdf`, {
+            const response = await fetch(`/api/public/quotes/${this.quoteId}/pdf`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/pdf'

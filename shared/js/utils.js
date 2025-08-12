@@ -312,7 +312,7 @@ const Utils = {
      */
     theme: {
         get() {
-            return localStorage.getItem('theme_color') || 'dark';
+            return localStorage.getItem('theme_color') || 'light';
         },
         
         set(theme) {

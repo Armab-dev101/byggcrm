@@ -183,7 +183,7 @@ class SettingsPage {
         this.setValue('default-vat', this.currentUser.default_vat || 25);
         
         // Appearance settings
-        this.setValue('theme', this.currentUser.theme_color || 'dark');
+        this.setValue('theme', this.currentUser.theme_color || 'light');
         
         // Default content
         if (this.currentCompany) {

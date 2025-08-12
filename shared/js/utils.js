@@ -315,9 +315,26 @@ const Utils = {
             return localStorage.getItem('theme_color') || 'light';
         },
         
+        getActualTheme() {
+            const storedTheme = this.get();
+            
+            // Handle system default theme
+            if (storedTheme === 'system default') {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    return 'dark';
+                } else {
+                    return 'light';
+                }
+            }
+            
+            return storedTheme;
+        },
+        
         set(theme) {
             localStorage.setItem('theme_color', theme);
-            document.documentElement.setAttribute('data-theme', theme);
+            const actualTheme = this.getActualTheme();
+            document.documentElement.setAttribute('data-theme', actualTheme);
+            console.log('🎨 Utils: Set theme:', actualTheme, 'from choice:', theme);
         },
         
         toggle() {

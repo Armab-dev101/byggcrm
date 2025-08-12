@@ -486,8 +486,23 @@ class SettingsPage {
     // ========================================
     
     applyTheme(theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('theme_color', theme);
+        let actualTheme = theme;
+        
+        // Handle system default theme
+        if (theme === 'system default') {
+            // Detect system preference using CSS media query
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                actualTheme = 'dark';
+                console.log('🎨 Settings: System preference detected as dark');
+            } else {
+                actualTheme = 'light';
+                console.log('🎨 Settings: System preference detected as light');
+            }
+        }
+        
+        document.documentElement.setAttribute('data-theme', actualTheme);
+        localStorage.setItem('theme_color', theme); // Store original choice (including "system default")
+        console.log('🎨 Settings: Applied theme:', actualTheme, 'from choice:', theme);
     }
     
     // ========================================

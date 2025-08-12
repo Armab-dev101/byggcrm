@@ -40,8 +40,16 @@ class AuthManager {
                 // Set user's theme preference from server data
                 if (user && user.theme_color) {
                     localStorage.setItem('theme_color', user.theme_color);
-                    document.documentElement.setAttribute('data-theme', user.theme_color);
-                    console.log('🎨 Auth.js: Applied server theme:', user.theme_color);
+                    
+                    // Handle system default theme
+                    let actualTheme = user.theme_color;
+                    if (user.theme_color === 'system default') {
+                        actualTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                        console.log('🎨 Auth.js: System preference detected as:', actualTheme);
+                    }
+                    
+                    document.documentElement.setAttribute('data-theme', actualTheme);
+                    console.log('🎨 Auth.js: Applied server theme:', actualTheme, 'from choice:', user.theme_color);
                 }
                 
                 // Update localStorage with fresh data
@@ -101,11 +109,19 @@ class AuthManager {
             // Set user's theme preference from backend
             if (response.user && response.user.theme_color) {
                 localStorage.setItem('theme_color', response.user.theme_color);
-                document.documentElement.setAttribute('data-theme', response.user.theme_color);
-                console.log('🎨 Auth.js: Set user theme to:', response.user.theme_color);
+                
+                // Handle system default theme
+                let actualTheme = response.user.theme_color;
+                if (response.user.theme_color === 'system default') {
+                    actualTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    console.log('🎨 Auth.js: System preference detected as:', actualTheme);
+                }
+                
+                document.documentElement.setAttribute('data-theme', actualTheme);
+                console.log('🎨 Auth.js: Set user theme to:', actualTheme, 'from choice:', response.user.theme_color);
             } else {
-                // Fallback to dark theme if no preference set
-                const currentTheme = localStorage.getItem('theme_color') || 'dark';
+                // Fallback to light theme if no preference set
+                const currentTheme = localStorage.getItem('theme_color') || 'light';
                 localStorage.setItem('theme_color', currentTheme);
                 document.documentElement.setAttribute('data-theme', currentTheme);
                 console.log('🎨 Auth.js: Using fallback theme:', currentTheme);

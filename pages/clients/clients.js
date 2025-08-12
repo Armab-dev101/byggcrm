@@ -20,8 +20,8 @@ class ClientsPage {
         this.dateToFilter = '';
         this.isAdding = false;
         this.statusPickerClientId = null;
-        this.sortField = 'status';
-        this.sortDirection = 'asc';
+        this.sortField = 'created';
+        this.sortDirection = 'desc';
         
         // New client form data
         this.newClient = {

@@ -146,8 +146,20 @@
    CLIENT GRID SYSTEM
    ======================================== */
 
+/* Make the clients table card fill available height */
+.clients-table-card {
+    height: calc(100vh - 350px);
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+}
+
 .client-list-container {
     overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
 }
 
 .client-grid {
@@ -183,8 +195,10 @@
 }
 
 .client-list-body {
-    max-height: 600px;
+    height: calc(100vh - 400px);
+    min-height: 400px;
     overflow-y: auto;
+    flex: 1;
 }
 
 .client-item-group {

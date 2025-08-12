@@ -37,6 +37,13 @@ class AuthManager {
                 this.isAuthenticated = true;
                 console.log('🔧 Auth.js: Server authentication successful for:', user.email);
                 
+                // Set user's theme preference from server data
+                if (user && user.theme_color) {
+                    localStorage.setItem('theme_color', user.theme_color);
+                    document.documentElement.setAttribute('data-theme', user.theme_color);
+                    console.log('🎨 Auth.js: Applied server theme:', user.theme_color);
+                }
+                
                 // Update localStorage with fresh data
                 const storedRemember = localStorage.getItem('crm_remember') === 'true';
                 if (storedRemember) {
@@ -91,6 +98,19 @@ class AuthManager {
             this.user = response.user;
             this.isAuthenticated = true;
             
+            // Set user's theme preference from backend
+            if (response.user && response.user.theme_color) {
+                localStorage.setItem('theme_color', response.user.theme_color);
+                document.documentElement.setAttribute('data-theme', response.user.theme_color);
+                console.log('🎨 Auth.js: Set user theme to:', response.user.theme_color);
+            } else {
+                // Fallback to dark theme if no preference set
+                const currentTheme = localStorage.getItem('theme_color') || 'dark';
+                localStorage.setItem('theme_color', currentTheme);
+                document.documentElement.setAttribute('data-theme', currentTheme);
+                console.log('🎨 Auth.js: Using fallback theme:', currentTheme);
+            }
+            
             return response;
         } catch (error) {
             throw error;
@@ -121,7 +141,7 @@ class AuthManager {
             this.isAuthenticated = false;
             
             // Clear session data but preserve user preferences
-            localStorage.removeItem('theme_color');
+            // Note: We keep theme_color to maintain user's visual preference across sessions
             localStorage.removeItem('crm_user');
             localStorage.removeItem('crm_token');
             // Keep remember preference and email for better UX

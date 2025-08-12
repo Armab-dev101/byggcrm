@@ -1430,13 +1430,32 @@ app.get('/api/admin/companies', async (req, res) => {
         
         console.log('🔐 Admin API access granted to:', userData.record.email, 'Role:', userData.record.user_type);
         
-        // Use admin token to get ALL companies
+        // Use admin token to get companies
         const adminToken = await getAdminToken();
         if (!adminToken) {
             return res.status(500).json({ error: 'Service temporarily unavailable' });
         }
         
-        const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100&sort=-created`, {
+        let companiesUrl = `${PB_URL}/api/collections/companies/records?perPage=100&sort=-created`;
+        
+        // For CSM users, filter by their assigned companies
+        if (userData.record.user_type === 'csm') {
+            const assignedCompanies = userData.record.company || [];
+            console.log('🔐 CSM user, filtering companies:', assignedCompanies);
+            
+            if (assignedCompanies.length === 0) {
+                // CSM has no assigned companies, return empty result
+                return res.json({ items: [], page: 1, perPage: 100, totalItems: 0, totalPages: 0 });
+            }
+            
+            // Create filter for assigned companies
+            const companyFilters = assignedCompanies.map(id => `id="${id}"`).join(' || ');
+            companiesUrl += `&filter=(${companyFilters})`;
+        } else {
+            console.log('🔐 Admin/SuperAdmin user, showing all companies');
+        }
+        
+        const companiesResponse = await fetch(companiesUrl, {
             headers: {
                 'Authorization': `Bearer ${adminToken}`
             }
@@ -1447,6 +1466,7 @@ app.get('/api/admin/companies', async (req, res) => {
         }
         
         const companiesData = await companiesResponse.json();
+        console.log(`🏢 Returning ${companiesData.items?.length || 0} companies for ${userData.record.user_type} user`);
         res.json(companiesData);
         
     } catch (error) {
@@ -1798,6 +1818,15 @@ app.get('/api/admin/companies/:companyId/clients', async (req, res) => {
             return res.status(403).json({ error: 'Admin access required' });
         }
         
+        // For CSM users, verify they have access to this company
+        if (userData.record.user_type === 'csm') {
+            const assignedCompanies = userData.record.company || [];
+            if (!assignedCompanies.includes(companyId)) {
+                console.log('🚫 CSM user access denied for company:', companyId, 'Assigned companies:', assignedCompanies);
+                return res.status(403).json({ error: 'Access denied to this company' });
+            }
+        }
+        
         console.log('🔐 Admin company clients access granted to:', userData.record.email, 'for company:', companyId);
         
         // Use admin token to get company clients
@@ -1848,6 +1877,15 @@ app.get('/api/admin/companies/:companyId/quotes', async (req, res) => {
         
         if (!adminRoles.includes(userData.record.user_type)) {
             return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        // For CSM users, verify they have access to this company
+        if (userData.record.user_type === 'csm') {
+            const assignedCompanies = userData.record.company || [];
+            if (!assignedCompanies.includes(companyId)) {
+                console.log('🚫 CSM user access denied for company:', companyId, 'Assigned companies:', assignedCompanies);
+                return res.status(403).json({ error: 'Access denied to this company' });
+            }
         }
         
         console.log('🔐 Admin company quotes access granted to:', userData.record.email, 'for company:', companyId);
@@ -1958,6 +1996,15 @@ app.get('/api/admin/companies/:companyId', async (req, res) => {
         
         if (!adminRoles.includes(userData.record.user_type)) {
             return res.status(403).json({ error: 'Admin access required' });
+        }
+        
+        // For CSM users, verify they have access to this company
+        if (userData.record.user_type === 'csm') {
+            const assignedCompanies = userData.record.company || [];
+            if (!assignedCompanies.includes(companyId)) {
+                console.log('🚫 CSM user access denied for company:', companyId, 'Assigned companies:', assignedCompanies);
+                return res.status(403).json({ error: 'Access denied to this company' });
+            }
         }
         
         console.log('🔐 Admin company detail access granted to:', userData.record.email, 'for company:', companyId);

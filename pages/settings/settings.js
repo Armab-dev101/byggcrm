@@ -573,66 +573,6 @@ class SettingsPage {
             return false;
         }
     }
-    
-    // ========================================
-    // PASSWORD RESET
-    // ========================================
-    
-    async handleResetPassword() {
-        try {
-            const user = this.currentUser;
-            if (!user || !user.email) {
-                Utils.showToast('Unable to determine user email', 'error');
-                return;
-            }
-
-            // Show confirmation dialog
-            const confirmed = await Utils.showConfirm(
-                'Reset Password',
-                `A password reset email will be sent to ${user.email}. Continue?`,
-                'Send Email',
-                'Cancel'
-            );
-            
-            if (!confirmed) {
-                return;
-            }
-
-            // Show loading state
-            const resetBtn = document.getElementById('reset-password-btn');
-            const originalText = resetBtn.innerHTML;
-            resetBtn.disabled = true;
-            resetBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-
-            // Make request to reset password
-            const response = await fetch('/api/auth/request-password-reset', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ email: user.email })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to send reset email');
-            }
-
-            // Success
-            Utils.showToast('Password reset email sent! Check your inbox for further instructions.', 'success');
-
-        } catch (error) {
-            console.error('Password reset failed:', error);
-            Utils.showToast(error.message || 'Failed to send password reset email', 'error');
-        } finally {
-            // Reset button state
-            const resetBtn = document.getElementById('reset-password-btn');
-            if (resetBtn) {
-                resetBtn.disabled = false;
-                resetBtn.innerHTML = '<i class="fas fa-envelope"></i> Reset Password';
-            }
-        }
-    }
 }
 
 // Initialize settings page on DOM load

@@ -229,3 +229,6 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmPasswordInput.disabled = loading;
     }
 });
+
+
+

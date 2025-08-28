@@ -123,10 +123,28 @@ class ClientsPage {
             
             // Get current user's company
             const user = window.authManager.getUser();
-            const companyId = user?.company?.[0];
+            console.log('🔧 Current user data:', user);
+            
+            let companyId = user?.company?.[0];
+            
+            // If user is admin and no company, try to get from admin context
+            if (!companyId && user?.user_type && ['admin', 'superadmin', 'csm'].includes(user.user_type)) {
+                console.log('🔧 Admin user detected, checking for company context...');
+                // For admin users, we might need to handle this differently
+                // For now, show a more helpful error
+            }
             
             if (!companyId) {
-                Utils.showToast('User company not found', 'error');
+                console.error('❌ User company not found. User data:', user);
+                Utils.showToast('User company not found. Please contact an administrator to link your account to a company.', 'error');
+                
+                // Show more detailed error in console for debugging
+                console.error('🔧 To fix this issue:');
+                console.error('🔧 1. Go to /admin in your browser');
+                console.error('🔧 2. Find user:', user?.email || 'Unknown');
+                console.error('🔧 3. Set their company field to link to an existing company');
+                console.error('🔧 4. Or set their user_type to admin/superadmin/csm');
+                
                 return;
             }
             
@@ -136,7 +154,7 @@ class ClientsPage {
             };
             
             // Debug logging to check if lead_source is included
-            console.log('Saving client with data:', clientData);
+            console.log('🔧 Saving client with data:', clientData);
             
             await window.apiClient.createRecord('clients', clientData);
             
@@ -149,7 +167,7 @@ class ClientsPage {
             
             Utils.showToast('Client added successfully', 'success');
         } catch (error) {
-            console.error('Failed to save client:', error);
+            console.error('❌ Failed to save client:', error);
             Utils.showToast('Failed to add client', 'error');
         }
     }

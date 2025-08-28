@@ -89,34 +89,40 @@ class QuoteDetailPage {
             const idFromQuery = urlParams.get('id');
             const clientFromQuery = urlParams.get('client');
             
+            // Improved URL parsing logic
             if (idFromQuery) {
                 // URL uses query parameter: ?id=xxx
                 this.quoteId = idFromQuery;
+                console.log('🔧 Quote ID from query parameter:', this.quoteId);
             } else {
                 // Try clean URLs: /quote-detail/xxx/
-            const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
-            this.quoteId = pathParts[pathParts.length - 1] || null;
-            
-            // If the last part is empty or 'quote-detail', it's a new quote
-            if (!this.quoteId || this.quoteId === 'quote-detail') {
-                this.quoteId = null;
+                const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
+                const lastPart = pathParts[pathParts.length - 1];
+                
+                // Check if the last part is a valid ID (not 'quote-detail' and not empty)
+                if (lastPart && lastPart !== 'quote-detail' && lastPart !== '') {
+                    this.quoteId = lastPart;
+                    console.log('🔧 Quote ID from path:', this.quoteId);
+                } else {
+                    this.quoteId = null;
+                    console.log('🔧 New quote - no ID found');
                 }
             }
             
             // Store client ID for preloading
             this.preloadClientId = clientFromQuery;
             
-            console.log('Quote ID extracted from URL:', this.quoteId);
-            console.log('Client ID for preloading:', this.preloadClientId);
+            console.log('🔧 Final Quote ID:', this.quoteId);
+            console.log('🔧 Client ID for preloading:', this.preloadClientId);
             
-                    // Initialize event listeners
-        this.initEventListeners();
-        
-        // Initialize rich editors
-        this.initRichEditors();
-        
-        // Initialize preview functionality
-        this.initPreviewFunctionality();
+            // Initialize event listeners
+            this.initEventListeners();
+            
+            // Initialize rich editors
+            this.initRichEditors();
+            
+            // Initialize preview functionality
+            this.initPreviewFunctionality();
             
             // Fetch data (this ensures authentication is complete)
             await this.fetchClients();
@@ -329,13 +335,19 @@ class QuoteDetailPage {
     }
     
     async autoSave() {
-        if (!this.hasUnsavedChanges) return;
-        
         // Don't auto-save if quote is not editable
         if (!this.isQuoteEditable()) {
             console.log('⏸️ Auto-save skipped - quote is not editable');
             return;
         }
+        
+        // Don't auto-save new quotes (no ID yet) - they need to be saved manually first
+        if (!this.quoteId) {
+            console.log('⏸️ Auto-save skipped - new quote (no ID yet)');
+            return;
+        }
+        
+        if (!this.hasUnsavedChanges) return;
         
         try {
             await this.saveQuote(false, true); // Save as draft, silent mode
@@ -348,13 +360,19 @@ class QuoteDetailPage {
     }
     
     async silentAutoSave() {
-        if (!this.hasUnsavedChanges) return;
-        
         // Don't auto-save if quote is not editable
         if (!this.isQuoteEditable()) {
             console.log('⏸️ Silent auto-save skipped - quote is not editable');
             return;
         }
+        
+        // Don't auto-save new quotes (no ID yet) - they need to be saved manually first
+        if (!this.quoteId) {
+            console.log('⏸️ Silent auto-save skipped - new quote (no ID yet)');
+            return;
+        }
+        
+        if (!this.hasUnsavedChanges) return;
         
         try {
             await this.saveQuote(false, true); // Save as draft, silent mode
@@ -389,7 +407,41 @@ class QuoteDetailPage {
             });
         });
         
+        // Add keyboard shortcuts for better UX
+        this.addKeyboardShortcuts();
+        
         console.log('🔧 Rich editors initialized successfully');
+    }
+    
+    addKeyboardShortcuts() {
+        // Add keyboard shortcuts for better UX
+        document.addEventListener('keydown', (e) => {
+            if (!this.activeEditor) return;
+            
+            // Ctrl/Cmd + B for bold
+            if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+                e.preventDefault();
+                this.executeCommand('bold');
+            }
+            
+            // Ctrl/Cmd + I for italic
+            if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+                e.preventDefault();
+                this.executeCommand('italic');
+            }
+            
+            // Ctrl/Cmd + U for underline
+            if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+                e.preventDefault();
+                this.executeCommand('underline');
+            }
+            
+            // Ctrl/Cmd + Shift + H for heading toggle
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'H') {
+                e.preventDefault();
+                this.executeCommand('heading');
+            }
+        });
     }
     
     initEditor(editorId) {
@@ -590,6 +642,31 @@ class QuoteDetailPage {
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
         
+        // Check if we're already inside a heading element
+        let currentNode = range.startContainer;
+        while (currentNode && currentNode.nodeType !== Node.ELEMENT_NODE) {
+            currentNode = currentNode.parentNode;
+        }
+        
+        // If we're inside a heading, convert it to normal text
+        if (currentNode && currentNode.tagName && currentNode.tagName.match(/^H[1-6]$/)) {
+            console.log('🔧 Converting heading to normal text');
+            const textContent = currentNode.textContent;
+            const textNode = document.createTextNode(textContent);
+            currentNode.parentNode.replaceChild(textNode, currentNode);
+            
+            // Select the converted text
+            const newRange = document.createRange();
+            newRange.selectNodeContents(textNode);
+            selection.removeAllRanges();
+            selection.addRange(newRange);
+            
+            // Update content
+            this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
+            return;
+        }
+        
+        // Create new heading
         if (selectedText) {
             const heading = document.createElement('h3');
             heading.textContent = selectedText;
@@ -614,6 +691,9 @@ class QuoteDetailPage {
             selection.removeAllRanges();
             selection.addRange(newRange);
         }
+        
+        // Update content
+        this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
     }
     
     toggleList(listType) {
@@ -662,8 +742,65 @@ class QuoteDetailPage {
             this.termsConditions = content;
         }
         
+        // Update toolbar state to show current formatting
+        this.updateToolbarState();
+        
         // Trigger auto-save when editor content changes
         this.triggerAutoSave();
+    }
+    
+    updateToolbarState() {
+        if (!this.activeEditor) return;
+        
+        const selection = window.getSelection();
+        if (selection.rangeCount === 0) return;
+        
+        const range = selection.getRangeAt(0);
+        let currentNode = range.startContainer;
+        
+        // Find the element node
+        while (currentNode && currentNode.nodeType !== Node.ELEMENT_NODE) {
+            currentNode = currentNode.parentNode;
+        }
+        
+        if (!currentNode) return;
+        
+        // Get the toolbar for the active editor
+        const toolbar = this.activeEditor.parentNode.querySelector('.rich-editor-toolbar');
+        if (!toolbar) return;
+        
+        // Reset all button states
+        toolbar.querySelectorAll('.toolbar-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Check current formatting and highlight appropriate buttons
+        if (currentNode.tagName === 'STRONG' || currentNode.tagName === 'B') {
+            toolbar.querySelector('[data-command="bold"]')?.classList.add('active');
+        }
+        if (currentNode.tagName === 'EM' || currentNode.tagName === 'I') {
+            toolbar.querySelector('[data-command="italic"]')?.classList.add('active');
+        }
+        if (currentNode.tagName === 'U') {
+            toolbar.querySelector('[data-command="underline"]')?.classList.add('active');
+        }
+        if (currentNode.tagName && currentNode.tagName.match(/^H[1-6]$/)) {
+            toolbar.querySelector('[data-command="heading"]')?.classList.add('active');
+        }
+        
+        // Check if we're inside a list
+        let listParent = currentNode;
+        while (listParent && listParent.parentNode) {
+            if (listParent.tagName === 'UL') {
+                toolbar.querySelector('[data-command="insertUnorderedList"]')?.classList.add('active');
+                break;
+            }
+            if (listParent.tagName === 'OL') {
+                toolbar.querySelector('[data-command="insertOrderedList"]')?.classList.add('active');
+                break;
+            }
+            listParent = listParent.parentNode;
+        }
     }
     
     async fetchClients(page = 1, perPage = 50) {
@@ -2486,9 +2623,13 @@ class QuoteDetailPage {
                 this.quoteId = savedQuote.id;
                 this.quote = savedQuote;
                 
-                // Update URL without refresh (keep consistent with current format)
-                const newUrl = `/quote-detail/?id=${this.quoteId}`;
-                window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+                            // Update URL without refresh (keep consistent with current format)
+            const newUrl = `/quote-detail/?id=${this.quoteId}`;
+            window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+            
+            // Update page title and form
+            this.updatePageTitle();
+            this.populateQuoteForm(savedQuote);
                 
                 // Show delete button
                 const deleteBtn = document.getElementById('delete-quote-btn');
@@ -2845,7 +2986,8 @@ class QuoteDetailPage {
                 email: document.getElementById('new-client-email').value.trim(),
                 lead_source: document.getElementById('new-client-lead-source').value || 'other',
                 address: document.getElementById('new-client-address').value.trim(),
-                company_id: companyId
+                // PocketBase expects relation field name 'company'
+                company: companyId
             };
             
             // Validate required fields
@@ -2857,26 +2999,9 @@ class QuoteDetailPage {
             // Debug logging
             console.log('Creating client with data:', clientData);
             
-            // Use specific client creation endpoint for better lead_source handling
-            const newClient = await fetch('/api/clients/create', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(clientData)
-            });
-            
-            if (!newClient.ok) {
-                const errorText = await newClient.text();
-                throw new Error(`Failed to create client: ${newClient.status} - ${errorText}`);
-            }
-            
-            const responseData = await newClient.json();
-            console.log('New client created:', responseData);
-            
-            // Extract client data from response (API returns {client: {...}, company: {...}})
-            const newClientData = responseData.client || responseData;
-            console.log('Extracted client data:', newClientData);
+            // Use standard API client instead of custom endpoint
+            const newClientData = await window.apiClient.createRecord('clients', clientData);
+            console.log('New client created via API client:', newClientData);
             
             // Add to clients list
             this.clients.push(newClientData);
@@ -2896,7 +3021,7 @@ class QuoteDetailPage {
             
         } catch (error) {
             console.error('Error creating client:', error);
-            this.showError('Failed to create client');
+            this.showError('Failed to create client: ' + error.message);
         }
     }
     

@@ -66,13 +66,31 @@ class ApiClient {
                 }
             }
 
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || `Request failed: ${response.status}`);
+            // Try to parse JSON; if that fails, fall back to raw text so we can surface PB errors
+            let parsed;
+            try {
+                parsed = await response.json();
+            } catch (_) {
+                parsed = null;
             }
 
-            return data;
+            if (!response.ok) {
+                let serverError = '';
+                if (parsed && typeof parsed === 'object') {
+                    serverError = parsed.error || JSON.stringify(parsed);
+                } else {
+                    try {
+                        serverError = await response.text();
+                    } catch (_) {
+                        serverError = '';
+                    }
+                }
+                const message = serverError || `Request failed: ${response.status}`;
+                const enriched = `[${response.status}] ${options.method || 'GET'} ${url} - ${message}`;
+                throw new Error(enriched);
+            }
+
+            return parsed;
         } catch (error) {
             console.error('API request failed:', error);
             throw error;

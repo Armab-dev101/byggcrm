@@ -2192,17 +2192,25 @@ app.get('/api/collections/:collection', async (req, res) => {
             }
         }
         
-        let token;
+        let token = null;
         if (useAdminToken) {
             token = await getAdminToken();
         } else {
-            // Try to use user token first, fall back to admin token
-            token = userToken;
+            token = userToken || await getAdminToken();
+        }
+        if (!token) {
+            console.error('❌ No authentication token available for list operation');
+            return res.status(503).json({ error: 'Service temporarily unavailable (no auth token)' });
         }
         
-        console.log('🔄 Fetching collection with', useAdminToken ? 'admin token' : (token ? 'user token' : 'admin token'));
+        console.log('🔄 Fetching collection with', useAdminToken || !userToken ? 'admin token' : 'user token');
         
         const response = await makePocketBaseRequest(endpoint, {}, token);
+        if (!response.ok) {
+            const errorText = await response.text().catch(() => '');
+            console.error('❌ PocketBase list error:', response.status, errorText);
+            return res.status(response.status || 500).json({ error: errorText || 'Failed to fetch data' });
+        }
         const data = await response.json();
         
         res.json(data);
@@ -2224,9 +2232,18 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
         
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
+        const token = userToken || await getAdminToken();
         console.log(`🔍 Using token: ${userToken ? 'user' : 'admin'}`);
         
-        const response = await makePocketBaseRequest(endpoint, {}, userToken);
+        if (!token) {
+            return res.status(503).json({ error: 'Service temporarily unavailable (no auth token)' });
+        }
+        const response = await makePocketBaseRequest(endpoint, {}, token);
+        if (!response.ok) {
+            const errorText = await response.text().catch(() => '');
+            console.error('❌ PocketBase get error:', response.status, errorText);
+            return res.status(response.status || 500).json({ error: errorText || 'Failed to fetch record' });
+        }
         const data = await response.json();
         
         console.log(`✅ Successfully fetched ${collection}/${id}:`, data);
@@ -2282,12 +2299,22 @@ app.post('/api/collections/:collection', async (req, res) => {
         
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
+        const token = userToken || await getAdminToken();
+        if (!token) {
+            console.error('❌ No authentication token available for create operation');
+            return res.status(503).json({ error: 'Service temporarily unavailable (no auth token)' });
+        }
         
         const response = await makePocketBaseRequest(`/api/collections/${collection}/records`, {
             method: 'POST',
             body: JSON.stringify(data)
-        }, userToken);
+        }, token);
         
+        if (!response.ok) {
+            const errorText = await response.text().catch(() => '');
+            console.error('❌ PocketBase create error:', response.status, errorText);
+            return res.status(response.status || 500).json({ error: errorText || 'Failed to create record' });
+        }
         const result = await response.json();
         
         // Log the result for clients collection

@@ -32,13 +32,34 @@ class ClientDetailPage {
             { value: 'not_interested', label: 'Not Interested' }
         ];
         
-        this.init();
+        // Wait for DOM to be ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => this.init());
+        } else {
+            this.init();
+        }
     }
     
     async init() {
         try {
             // Wait for authentication to complete first
             console.log('🔧 ClientDetail: Waiting for authentication...');
+            
+            // Check if authManager is available
+            if (!window.authManager) {
+                console.error('❌ authManager not available, waiting...');
+                await new Promise(resolve => {
+                    const checkAuth = () => {
+                        if (window.authManager) {
+                            resolve();
+                        } else {
+                            setTimeout(checkAuth, 100);
+                        }
+                    };
+                    checkAuth();
+                });
+            }
+            
             await window.authManager.checkAuth();
             console.log('🔧 ClientDetail: Authentication complete');
             
@@ -58,8 +79,19 @@ class ClientDetailPage {
             // Render content
             this.render();
             
+            // Wait a bit for DOM to be fully ready
+            await new Promise(resolve => setTimeout(resolve, 100));
+            
             // Initialize event listeners (after render so elements exist)
             this.initializeEventListeners();
+            
+            // Test if everything is working
+            console.log('🔧 Testing page functionality:');
+            console.log('🔧 Client loaded:', !!this.client);
+            console.log('🔧 Client ID:', this.clientId);
+            console.log('🔧 Save button exists:', !!document.getElementById('save-edit-btn'));
+            console.log('🔧 Utils available:', !!window.Utils);
+            console.log('🔧 API client available:', !!window.apiClient);
             
             // Hide loading and show content
             this.loadingState.style.display = 'none';
@@ -159,7 +191,30 @@ class ClientDetailPage {
     async saveComment(commentText) {
         try {
             const user = window.authManager.getUser();
-            const companyId = user?.company?.[0];
+            console.log('🔧 Current user data for comment:', user);
+            
+            let companyId = user?.company?.[0];
+            
+            // If user is admin and no company, try to get from admin context
+            if (!companyId && user?.user_type && ['admin', 'superadmin', 'csm'].includes(user.user_type)) {
+                console.log('🔧 Admin user detected for comment, checking for company context...');
+                // For admin users, we might need to handle this differently
+                // For now, show a more helpful error
+            }
+            
+            if (!companyId) {
+                console.error('❌ User company not found for comment. User data:', user);
+                Utils.showToast('User company not found. Please contact an administrator to link your account to a company.', 'error');
+                
+                // Show more detailed error in console for debugging
+                console.error('🔧 To fix this issue:');
+                console.error('🔧 1. Go to /admin in your browser');
+                console.error('🔧 2. Find user:', user?.email || 'Unknown');
+                console.error('🔧 3. Set their company field to link to an existing company');
+                console.error('🔧 4. Or set their user_type to admin/superadmin/csm');
+                
+                return;
+            }
             
             const commentData = {
                 client: this.clientId,
@@ -167,6 +222,8 @@ class ClientDetailPage {
                 author: user.id,
                 company: companyId
             };
+            
+            console.log('🔧 Saving comment with data:', commentData);
             
             const newComment = await window.apiClient.createRecord('client_comments', commentData);
             newComment.expand = { author: user }; // Manually add user data for immediate display
@@ -176,7 +233,7 @@ class ClientDetailPage {
             
             Utils.showToast('Comment added successfully', 'success');
         } catch (error) {
-            console.error('Failed to save comment:', error);
+            console.error('❌ Failed to save comment:', error);
             Utils.showToast('Failed to add comment', 'error');
             throw error;
         }
@@ -438,14 +495,19 @@ class ClientDetailPage {
     }
     
     toggleEdit() {
+        console.log('🔧 toggleEdit called, current isEditing state:', this.isEditing);
         this.isEditing = !this.isEditing;
+        console.log('🔧 New isEditing state:', this.isEditing);
         
         const viewMode = document.getElementById('customer-info-view');
         const editMode = document.getElementById('customer-info-edit');
         const editBtn = document.getElementById('edit-customer-btn');
         
+        console.log('🔧 Found elements - viewMode:', !!viewMode, 'editMode:', !!editMode, 'editBtn:', !!editBtn);
+        
         if (this.isEditing) {
             // Switch to edit mode
+            console.log('🔧 Switching to edit mode');
             viewMode.style.display = 'none';
             editMode.style.display = 'block';
             editBtn.innerHTML = '<i class="fas fa-times"></i>';
@@ -458,8 +520,10 @@ class ClientDetailPage {
             document.getElementById('edit-email').value = this.client.email || '';
             document.getElementById('edit-address').value = this.client.address || '';
             document.getElementById('edit-lead-source').value = this.client.lead_source || '';
+            console.log('🔧 Edit fields populated');
         } else {
             // Switch to view mode
+            console.log('🔧 Switching to view mode');
             viewMode.style.display = 'block';
             editMode.style.display = 'none';
             editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -469,6 +533,15 @@ class ClientDetailPage {
     
     async saveEdit() {
         try {
+            console.log('🔧 Save button clicked - starting saveEdit function');
+            
+            // Check if Utils is available
+            if (!window.Utils) {
+                console.error('❌ Utils object not found!');
+                alert('Error: Utils not available');
+                return;
+            }
+            
             const updateData = {
                 name: document.getElementById('edit-name').value.trim(),
                 status: document.getElementById('edit-status').value,
@@ -478,14 +551,20 @@ class ClientDetailPage {
                 lead_source: document.getElementById('edit-lead-source').value
             };
             
+            console.log('🔧 Update data prepared:', updateData);
+            
             if (!updateData.name) {
+                console.log('❌ Name is required, showing error toast');
                 Utils.showToast('Name is required', 'error');
                 return;
             }
             
+            console.log('🔧 Calling updateClient with data:', updateData);
             await this.updateClient(updateData);
+            console.log('✅ Client updated successfully, toggling edit mode');
             this.toggleEdit();
         } catch (error) {
+            console.error('❌ Error in saveEdit:', error);
             // Error already handled in updateClient
         }
     }
@@ -666,7 +745,40 @@ class ClientDetailPage {
         // Edit customer
         document.getElementById('edit-customer-btn').addEventListener('click', () => this.toggleEdit());
         document.getElementById('cancel-edit-btn').addEventListener('click', () => this.toggleEdit());
-        document.getElementById('save-edit-btn').addEventListener('click', () => this.saveEdit());
+        
+        const saveEditBtn = document.getElementById('save-edit-btn');
+        if (saveEditBtn) {
+            console.log('✅ Save edit button found and listener attached');
+            console.log('🔧 Save button HTML:', saveEditBtn.outerHTML);
+            console.log('🔧 Save button disabled:', saveEditBtn.disabled);
+            console.log('🔧 Save button style display:', window.getComputedStyle(saveEditBtn).display);
+            console.log('🔧 Save button style visibility:', window.getComputedStyle(saveEditBtn).visibility);
+            console.log('🔧 Save button style pointer-events:', window.getComputedStyle(saveEditBtn).pointerEvents);
+            
+            // Force enable the button in case it's disabled by CSS
+            saveEditBtn.disabled = false;
+            saveEditBtn.style.display = 'block';
+            saveEditBtn.style.visibility = 'visible';
+            saveEditBtn.style.pointerEvents = 'auto';
+            
+            saveEditBtn.addEventListener('click', () => {
+                console.log('🔧 Save button clicked!');
+                this.saveEdit();
+            });
+            
+            // Also add onclick as backup
+            saveEditBtn.onclick = () => {
+                console.log('🔧 Save button onclick triggered!');
+                this.saveEdit();
+            };
+            
+            // Test if button is clickable
+            saveEditBtn.addEventListener('mouseenter', () => {
+                console.log('🔧 Mouse entered save button');
+            });
+        } else {
+            console.error('❌ Save edit button not found!');
+        }
         
         // Status dropdown
         const statusBadge = document.getElementById('info-status-badge');

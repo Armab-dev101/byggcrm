@@ -360,12 +360,12 @@ class QuotesPage {
     }
     
     viewQuote(id) {
-        window.location.href = `/quote-detail/${id}/`;
+        window.location.href = `/quote-detail/?id=${id}`;
     }
     
     editQuote(id) {
         console.log('Editing quote with ID:', id);
-        window.location.href = `/quote-detail/${id}/`;
+        window.location.href = `/quote-detail/?id=${id}`;
     }
     
     async generateQuoteNumber() {

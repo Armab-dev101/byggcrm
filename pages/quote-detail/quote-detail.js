@@ -22,6 +22,8 @@ class QuoteDetailPage {
         this.isProductSelectorOpen = false;
         this.editingLineItemIndex = null;
         this.editableLineItem = null;
+        this.isAutoSaving = false; // Flag to distinguish auto-saves from manual saves
+        this.quoteJustCreated = false; // Flag to prevent fetchQuote after creation
         
         // Available currencies
         this.availableCurrencies = ['NOK', 'USD', 'EUR'];
@@ -338,12 +340,15 @@ class QuoteDetailPage {
         }
         
         try {
+            this.isAutoSaving = true; // Flag to indicate auto-save mode
             await this.saveQuote(false, true); // Save as draft, silent mode
             this.hasUnsavedChanges = false;
             console.log('✅ Auto-saved successfully');
         } catch (error) {
             console.error('❌ Auto-save failed:', error);
             // Don't show error messages for auto-save failures to avoid annoying users
+        } finally {
+            this.isAutoSaving = false; // Reset flag
         }
     }
     
@@ -356,12 +361,22 @@ class QuoteDetailPage {
             return;
         }
         
+        // Don't auto-save if we don't have enough data to create a valid quote
+        const hasJobTitle = this.jobTitleInput?.value?.trim();
+        if (!hasJobTitle) {
+            console.log('⏸️ Silent auto-save skipped - no job title yet');
+            return;
+        }
+        
         try {
+            this.isAutoSaving = true; // Flag to indicate auto-save mode
             await this.saveQuote(false, true); // Save as draft, silent mode
             this.hasUnsavedChanges = false;
             console.log('✅ Silent auto-saved successfully');
         } catch (error) {
             console.error('❌ Silent auto-save failed:', error);
+        } finally {
+            this.isAutoSaving = false; // Reset flag
         }
     }
     
@@ -777,6 +792,13 @@ class QuoteDetailPage {
     async fetchQuote() {
         try {
             console.log('🔧 Fetching quote with ID:', this.quoteId);
+            
+            // Skip fetch if quote was just created via auto-save
+            if (this.quoteJustCreated) {
+                console.log('🔧 Skipping fetchQuote - quote was just created via auto-save');
+                this.quoteJustCreated = false; // Reset flag
+                return;
+            }
             
             let quote;
             
@@ -2570,10 +2592,14 @@ class QuoteDetailPage {
                     console.log('🔧 Quote created in PocketBase, returned data:', savedQuote);
                     this.quoteId = savedQuote.id;
                     this.quote = savedQuote;
+                    this.quoteJustCreated = true; // Flag to prevent fetchQuote after creation
                     
-                    // Update URL to use proper ID-based routing
-                    const newUrl = `/quote-detail/${this.quoteId}/`;
-                    window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+                    // Only update URL for manual saves, not auto-saves
+                    if (!this.isAutoSaving) {
+                        // Update URL to use proper ID-based routing
+                        const newUrl = `/quote-detail/${this.quoteId}/`;
+                        window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+                    }
                     
                     // Show delete button
                     const deleteBtn = document.getElementById('delete-quote-btn');
@@ -2649,7 +2675,12 @@ class QuoteDetailPage {
                 }
             }
             
-            this.showError(errorMessage);
+            // Only show error messages for manual saves, not auto-saves
+            if (!this.isAutoSaving) {
+                this.showError(errorMessage);
+            } else {
+                console.log('🔧 Auto-save error (not shown to user):', errorMessage);
+            }
         }
     }
     
@@ -2695,16 +2726,16 @@ class QuoteDetailPage {
         const expiryTimeSelect = document.getElementById('expiryTime');
         const currentUser = window.authManager?.getUser();
         
-        // Validate required fields
+        // Only validate client selection for final saves, not auto-saves
         const clientId = this.customerSelect?.value;
-        if (!clientId) {
+        if (!clientId && !this.isAutoSaving) {
             throw new Error('Please select a client before saving the quote.');
         }
         
         const quoteData = {
             quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'DRAFT-' + Date.now(),
             title: this.jobTitleInput?.value || 'Untitled Quote',
-            client: clientId,
+            client: clientId || null, // Allow null for auto-saves
             quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
             expiry_date: this.expiryDateInput?.value || '',
             currency: this.currencySelect?.value || 'NOK',
@@ -3474,7 +3505,6 @@ class QuoteDetailPage {
     }
     
     showError(message) {
-        console.log('🔧 showError() called with message:', message);
         if (this.errorMessage) this.errorMessage.textContent = message;
         if (this.errorState) this.errorState.style.display = 'block';
         if (this.loadingState) this.loadingState.style.display = 'none';
@@ -3875,6 +3905,15 @@ class QuoteDetailPage {
     }
     
     validatePreviewData() {
+        console.log('🔍 validatePreviewData() called - Stack trace:', new Error().stack);
+        console.log('🔍 validatePreviewData() called from:', {
+            isAutoSaving: this.isAutoSaving,
+            quoteId: this.quoteId,
+            hasClient: !!this.customerSelect?.value,
+            hasTitle: !!this.jobTitleInput?.value?.trim(),
+            lineItemsCount: this.lineItems.length
+        });
+        
         const errors = [];
         
         if (!this.jobTitleInput?.value?.trim()) {
@@ -3897,6 +3936,7 @@ class QuoteDetailPage {
             }
         }
         
+        console.log('🔍 validatePreviewData() errors:', errors);
         return errors;
     }
     

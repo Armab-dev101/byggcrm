@@ -144,6 +144,21 @@ class ApiClient {
 
     // Collection methods
     async getRecords(collection, params = {}) {
+        console.log(`API: Getting records from ${collection} with params:`, params);
+        
+        // Check if NocoDB is available, otherwise fallback to PocketBase
+        if (window.nocodbClient && window.nocodbClient.apiKey) {
+            console.log(`API: Using NocoDB for getting ${collection} records`);
+            try {
+                const result = await window.nocodbClient.getRecords(collection, params);
+                console.log(`API: Successfully got ${collection} records from NocoDB:`, result);
+                return result;
+            } catch (nocodbError) {
+                console.error(`API: NocoDB getRecords failed for ${collection}, falling back to PocketBase:`, nocodbError);
+                // Fall back to PocketBase
+            }
+        }
+        
         // For admin users accessing companies, use admin endpoint  
         if (collection === 'companies' && this.isAdminUser()) {
             console.log(`API: Using admin endpoint for companies list`);
@@ -211,11 +226,41 @@ class ApiClient {
     }
 
     async createRecord(collection, data) {
+        console.log(`API: Creating record in ${collection} with data:`, data);
+        
+        // Check if NocoDB is available, otherwise fallback to PocketBase
+        if (window.nocodbClient && window.nocodbClient.apiKey) {
+            console.log(`API: Using NocoDB for creating ${collection}`);
+            try {
+                const result = await window.nocodbClient.createRecord(collection, data);
+                console.log(`API: Successfully created ${collection} in NocoDB:`, result);
+                return result;
+            } catch (nocodbError) {
+                console.error(`API: NocoDB create failed for ${collection}, falling back to PocketBase:`, nocodbError);
+                // Fall back to PocketBase
+            }
+        }
+        
+        console.log(`API: Using PocketBase for creating ${collection}`);
         return this.post(`/api/collections/${collection}`, data);
     }
 
     async updateRecord(collection, id, data) {
         console.log(`API: Updating record ${collection}/${id} with data:`, data);
+        
+        // Check if NocoDB is available, otherwise fallback to PocketBase
+        if (window.nocodbClient && window.nocodbClient.apiKey) {
+            console.log(`API: Using NocoDB for updating ${collection}/${id}`);
+            try {
+                const result = await window.nocodbClient.updateRecord(collection, id, data);
+                console.log(`API: Successfully updated ${collection}/${id} in NocoDB:`, result);
+                return result;
+            } catch (nocodbError) {
+                console.error(`API: NocoDB update failed for ${collection}/${id}, falling back to PocketBase:`, nocodbError);
+                // Fall back to PocketBase
+            }
+        }
+        
         try {
             // For admin users updating clients, use admin endpoint
             if (collection === 'clients' && this.isAdminUser()) {

@@ -455,9 +455,10 @@ class QuotesPage {
             
             Utils.showToast(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
             
-            // Navigate to the new duplicated quote
-            console.log('🔗 Navigating to duplicated quote:', result.id);
-            window.location.href = `/quote-detail/?id=${result.id}`;
+            // Navigate to the new duplicated quote - handle both NocoDB and PocketBase ID formats
+            const newQuoteId = result.Id || result.id; // NocoDB uses 'Id', PocketBase uses 'id'
+            console.log('🔗 Navigating to duplicated quote:', newQuoteId);
+            window.location.href = `/quote-detail/?id=${newQuoteId}`;
             
         } catch (error) {
             console.error('❌ Failed to duplicate quote:', error);

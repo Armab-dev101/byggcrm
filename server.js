@@ -75,6 +75,27 @@ app.use((req, res, next) => {
 // Serve static files from the root directory
 app.use(express.static(path.join(__dirname)));
 
+// Config endpoint to provide frontend configuration
+app.get('/api/config', async (req, res) => {
+    try {
+        const config = {
+            nocodb: {
+                url: process.env.NOCODB_URL || null,
+                apiKey: process.env.NOCODB_API_KEY || null,
+                projectId: process.env.NOCODB_PROJECT_ID || null
+            },
+            pocketbase: {
+                url: process.env.PB_URL || null
+            }
+        };
+        
+        res.json(config);
+    } catch (error) {
+        console.error('Error providing config:', error);
+        res.status(500).json({ error: 'Failed to load configuration' });
+    }
+});
+
 // PocketBase configuration
 const PB_URL = process.env.PB_URL || 'https://pb.byggvekst.no';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'post@byggvekst.no';
@@ -4009,4 +4030,25 @@ app.listen(PORT, () => {
     console.log(`📁 Serving files from: ${__dirname}`);
     console.log(`🔗 PocketBase URL: ${PB_URL}`);
     console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+});
+
+// Config endpoint to provide frontend configuration
+app.get('/api/config', async (req, res) => {
+    try {
+        const config = {
+            nocodb: {
+                url: process.env.NOCODB_URL || null,
+                apiKey: process.env.NOCODB_API_KEY || null,
+                projectId: process.env.NOCODB_PROJECT_ID || null
+            },
+            pocketbase: {
+                url: process.env.PB_URL || null
+            }
+        };
+        
+        res.json(config);
+    } catch (error) {
+        console.error('Error providing config:', error);
+        res.status(500).json({ error: 'Failed to load configuration' });
+    }
 }); 

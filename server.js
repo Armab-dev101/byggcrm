@@ -3795,12 +3795,33 @@ app.get('/api/public/quotes/:id/signatures', async (req, res) => {
     }
 });
 
-// File serving endpoint
+// File serving endpoint - supports both NocoDB and PocketBase
 app.get('/api/files/:collection/:record/:filename', async (req, res) => {
     try {
         const { collection, record, filename } = req.params;
-        const fileUrl = `${PB_URL}/api/files/${collection}/${record}/${filename}`;
         
+        // Check if NocoDB is available for file serving
+        if (NOCODB_URL && NOCODB_API_KEY) {
+            try {
+                const fileUrl = `${NOCODB_URL}/api/v1/db/data/v1/${NOCODB_PROJECT_ID}/${collection}/${record}/attachments/${filename}`;
+                const response = await fetch(fileUrl, {
+                    headers: {
+                        'xc-auth': NOCODB_API_KEY
+                    }
+                });
+                
+                if (response.ok) {
+                    // Forward the file from NocoDB
+                    response.body.pipe(res);
+                    return;
+                }
+            } catch (nocodbError) {
+                console.warn('NocoDB file serving failed, falling back to PocketBase:', nocodbError.message);
+            }
+        }
+        
+        // Fallback to PocketBase
+        const fileUrl = `${PB_URL}/api/files/${collection}/${record}/${filename}`;
         const response = await fetch(fileUrl);
         
         if (!response.ok) {

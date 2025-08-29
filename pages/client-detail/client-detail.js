@@ -146,7 +146,15 @@ class ClientDetailPage {
     
     async updateClient(updateData) {
         try {
-            this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Updating client in NocoDB...');
+                this.client = await window.nocodbClient.updateRecord('clients', this.clientId, updateData);
+            } else {
+                console.log('🔧 Updating client in PocketBase (fallback)...');
+                this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
+            }
+            
             Utils.showToast('Client updated successfully', 'success');
             this.render();
         } catch (error) {
@@ -154,6 +162,21 @@ class ClientDetailPage {
             Utils.showToast('Failed to update client', 'error');
             throw error;
         }
+    }
+    
+    async updateClientStatus(newStatus) {
+        try {
+            await this.updateClient({ status: newStatus });
+            this.showStatusDropdown = false;
+        } catch (error) {
+            console.error('Failed to update client status:', error);
+            Utils.showToast('Failed to update client status', 'error');
+        }
+    }
+    
+    toggleStatusPicker() {
+        this.showStatusDropdown = !this.showStatusDropdown;
+        this.renderClientInfo(); // Re-render to show/hide dropdown
     }
     
     async saveComment(commentText) {
@@ -256,10 +279,31 @@ class ClientDetailPage {
         document.getElementById('info-name').textContent = this.client.name || '-';
         document.getElementById('info-created').textContent = this.formatDate(this.client.created);
         
-        // Status badge
+        // Status badge with dropdown functionality
+        const statusContainer = document.getElementById('info-status-container');
         const statusBadge = document.getElementById('info-status-badge');
+        
+        // Make status badge clickable
         statusBadge.textContent = this.getStatusLabel(this.client.status);
-        statusBadge.className = `status-badge ${this.getStatusClass(this.client.status)}`;
+        statusBadge.className = `status-badge ${this.getStatusClass(this.client.status)} clickable`;
+        statusBadge.onclick = () => this.toggleStatusPicker();
+        
+        // Status dropdown
+        if (this.showStatusDropdown) {
+            const dropdownHtml = `
+                <div class="status-picker-dropdown">
+                    ${this.statusOptions.map(option => `
+                        <span class="status-badge ${this.getStatusClass(option.value)} ${this.client.status === option.value ? 'active' : ''}"
+                              onclick="window.clientDetailPage.updateClientStatus('${option.value}')">
+                            ${option.label}
+                        </span>
+                    `).join('')}
+                </div>
+            `;
+            statusContainer.innerHTML = statusBadge.outerHTML + dropdownHtml;
+        } else {
+            statusContainer.innerHTML = statusBadge.outerHTML;
+        }
         
         // Optional fields
         this.toggleInfoItem('phone-item', this.client.phone, () => {
@@ -278,10 +322,18 @@ class ClientDetailPage {
             document.getElementById('info-address').textContent = this.client.address;
         });
         
-        this.toggleInfoItem('source-item', this.client.lead_source, () => {
-            document.getElementById('info-source').textContent = this.getLeadSourceLabel(this.client.lead_source);
-        });
-    }
+        this.    toggleInfoItem('source-item', this.client.lead_source, () => {
+        document.getElementById('info-source').textContent = this.getLeadSourceLabel(this.client.lead_source);
+    });
+    
+    // Add click outside handler to close status dropdown
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.status-picker-dropdown') && !e.target.closest('#info-status-badge')) {
+            this.showStatusDropdown = false;
+            this.renderClientInfo();
+        }
+    });
+}
     
     renderComments() {
         const commentsList = document.getElementById('comments-list');
@@ -890,9 +942,62 @@ class ClientDetailPage {
         }
     }
     
-    // Duplicate functions removed - now using implementations at lines 487+ above
+    // ========================================
+    // HELPER METHODS
+    // ========================================
     
-    // Duplicate archiveClient() removed - using implementation at line 528 above
+    getStatusLabel(status) {
+        const statusMap = {
+            'new_lead': 'New Lead',
+            'inspection_requested': 'Inspection Requested',
+            'inspection_booked': 'Inspection Booked',
+            'quote_sent': 'Quote Sent',
+            'quote_accepted': 'Quote Accepted',
+            'job_completed': 'Job Completed',
+            'no_reply': 'No Reply',
+            'not_interested': 'Not Interested'
+        };
+        return statusMap[status] || status;
+    }
+    
+    getStatusClass(status) {
+        const classMap = {
+            'new_lead': 'status-new-lead',
+            'inspection_requested': 'status-inspection-requested',
+            'inspection_booked': 'status-inspection-booked',
+            'quote_sent': 'status-quote-sent',
+            'quote_accepted': 'status-quote-accepted',
+            'job_completed': 'status-job-completed',
+            'no_reply': 'status-no-reply',
+            'not_interested': 'status-not-interested'
+        };
+        return classMap[status] || 'status-new-lead';
+    }
+    
+    getLeadSourceLabel(source) {
+        const sourceMap = {
+            'website': 'Website',
+            'facebook': 'Facebook',
+            'google_ads': 'Google Ads',
+            'referral': 'Referral',
+            'word_of_mouth': 'Word of Mouth',
+            'cold_call': 'Cold Call',
+            'other': 'Other'
+        };
+        return sourceMap[source] || source;
+    }
+    
+    toggleInfoItem(itemId, value, callback) {
+        const item = document.getElementById(itemId);
+        if (item) {
+            if (value && value.trim()) {
+                item.style.display = 'flex';
+                if (callback) callback();
+            } else {
+                item.style.display = 'none';
+            }
+        }
+    }
 }
 
 // Initialize when DOM is loaded

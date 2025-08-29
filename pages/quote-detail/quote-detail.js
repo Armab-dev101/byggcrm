@@ -777,13 +777,67 @@ class QuoteDetailPage {
     async fetchQuote() {
         try {
             console.log('🔧 Fetching quote with ID:', this.quoteId);
-            console.log('🔧 API Client available:', !!window.apiClient);
             
-            const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
-                expand: 'client'
-            });
+            let quote;
             
-            console.log('🔧 Quote fetched successfully:', quote);
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Fetching quote from NocoDB...');
+                
+                try {
+                    quote = await window.nocodbClient.getRecord('quotes', this.quoteId);
+                    
+                    // Transform NocoDB data to match expected format
+                    quote = {
+                        id: quote.Id,
+                        quote_number: quote.quote_number,
+                        title: quote.title,
+                        project_description: quote.project_description,
+                        terms_conditions: quote.terms_conditions,
+                        line_items: quote.line_items,
+                        currency: quote.currency || 'NOK',
+                        vat_amount: quote.vat_amount || 0,
+                        total_ex_vat: quote.total_ex_vat || 0,
+                        total_inc_vat: quote.total_inc_vat || 0,
+                        quote_date: quote.quote_date,
+                        expiry_date: quote.expiry_date,
+                        status: quote.status || 'draft',
+                        archived: quote.archived || false,
+                        email_sent: quote.email_sent || false,
+                        email_sent_at: quote.email_sent_at,
+                        email_opened: quote.email_opened || false,
+                        email_opened_at: quote.email_opened_at,
+                        viewed_at: quote.viewed_at,
+                        tracking_token: quote.tracking_token,
+                        last_tracking_token: quote.last_tracking_token,
+                        user_agent: quote.user_agent,
+                        attachments: quote.attachments || [],
+                        created: quote.created_at,
+                        updated: quote.updated_at,
+                        client: quote.client_id,
+                        company: quote.company_id,
+                        created_by: quote.created_by,
+                        expand: {
+                            client: null // Will be populated separately if needed
+                        }
+                    };
+                    
+                    console.log('🔧 Quote fetched from NocoDB successfully:', quote);
+                    
+                } catch (nocodbError) {
+                    console.error('❌ NocoDB fetch failed, falling back to PocketBase:', nocodbError);
+                    throw new Error('NocoDB not accessible - check configuration');
+                }
+                
+            } else {
+                console.log('🔧 Fetching quote from PocketBase (fallback)...');
+                
+                quote = await window.apiClient.getRecord('quotes', this.quoteId, {
+                    expand: 'client'
+                });
+                
+                console.log('🔧 Quote fetched from PocketBase successfully:', quote);
+            }
             
             this.quote = quote;
             this.populateQuoteForm(quote);
@@ -804,7 +858,9 @@ class QuoteDetailPage {
             let errorMessage = 'Failed to load quote';
             
             // Better error handling
-            if (error.status === 404 || (error.message && error.message.includes('404'))) {
+            if (error.message.includes('NocoDB not accessible')) {
+                errorMessage = 'NocoDB not configured. Please set up NocoDB credentials in .env file.';
+            } else if (error.status === 404 || (error.message && error.message.includes('404'))) {
                 errorMessage = 'Quote not found - it may have been deleted or you don\'t have permission to view it.';
             } else if (error.status === 403) {
                 errorMessage = 'You don\'t have permission to view this quote.';
@@ -2473,26 +2529,56 @@ class QuoteDetailPage {
             }
             
             let savedQuote;
-            if (this.quoteId) {
-                // Update existing quote
-                console.log('🔧 Updating existing quote with data:', quoteData);
-                savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
-                console.log('🔧 Quote updated, returned data:', savedQuote);
+            
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Using NocoDB for quote save...');
+                
+                if (this.quoteId) {
+                    // Update existing quote in NocoDB
+                    console.log('🔧 Updating existing quote in NocoDB with data:', quoteData);
+                    savedQuote = await window.nocodbClient.updateRecord('quotes', this.quoteId, quoteData);
+                    console.log('🔧 Quote updated in NocoDB, returned data:', savedQuote);
+                } else {
+                    // Create new quote in NocoDB
+                    console.log('🔧 Creating new quote in NocoDB with data:', quoteData);
+                    savedQuote = await window.nocodbClient.createRecord('quotes', quoteData);
+                    console.log('🔧 Quote created in NocoDB, returned data:', savedQuote);
+                    this.quoteId = savedQuote.Id; // NocoDB uses capital Id
+                    this.quote = savedQuote;
+                    
+                    // Update URL to use proper ID-based routing
+                    const newUrl = `/quote-detail/${this.quoteId}/`;
+                    window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+                    
+                    // Show delete button
+                    const deleteBtn = document.getElementById('delete-quote-btn');
+                    if (deleteBtn) deleteBtn.style.display = 'block';
+                }
             } else {
-                // Create new quote
-                console.log('🔧 Creating new quote with data:', quoteData);
-                savedQuote = await window.apiClient.createRecord('quotes', quoteData);
-                console.log('🔧 Quote created, returned data:', savedQuote);
-                this.quoteId = savedQuote.id;
-                this.quote = savedQuote;
+                console.log('🔧 Using PocketBase for quote save (fallback)...');
                 
-                // Update URL without refresh (keep consistent with current format)
-                const newUrl = `/quote-detail/?id=${this.quoteId}`;
-                window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
-                
-                // Show delete button
-                const deleteBtn = document.getElementById('delete-quote-btn');
-                if (deleteBtn) deleteBtn.style.display = 'block';
+                if (this.quoteId) {
+                    // Update existing quote in PocketBase
+                    console.log('🔧 Updating existing quote in PocketBase with data:', quoteData);
+                    savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
+                    console.log('🔧 Quote updated in PocketBase, returned data:', savedQuote);
+                } else {
+                    // Create new quote in PocketBase
+                    console.log('🔧 Creating new quote in PocketBase with data:', quoteData);
+                    savedQuote = await window.apiClient.createRecord('quotes', quoteData);
+                    console.log('🔧 Quote created in PocketBase, returned data:', savedQuote);
+                    this.quoteId = savedQuote.id;
+                    this.quote = savedQuote;
+                    
+                    // Update URL to use proper ID-based routing
+                    const newUrl = `/quote-detail/${this.quoteId}/`;
+                    window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
+                    
+                    // Show delete button
+                    const deleteBtn = document.getElementById('delete-quote-btn');
+                    if (deleteBtn) deleteBtn.style.display = 'block';
+                }
             }
             
             // Update local quote object with returned data

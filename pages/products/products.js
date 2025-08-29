@@ -109,13 +109,53 @@ class ProductsPage {
     
     async fetchProducts() {
         try {
-            const response = await window.apiClient.getRecords('products', {
-                sort: '-created',
-                expand: 'company',
-                perPage: 500
-            });
-            
-            this.products = response.items || [];
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Loading products from NocoDB...');
+                
+                try {
+                    const response = await window.nocodbClient.getRecords('products', {
+                        sort: '-created_at'
+                    });
+                    
+                    // Transform NocoDB data to match expected format
+                    this.products = (response.list || []).map(product => ({
+                        id: product.Id,
+                        name: product.name,
+                        description: product.description,
+                        cost_price: product.cost_price || 0,
+                        markup_value: product.markup_value || 25,
+                        markup_type: product.markup_type || 'percent',
+                        vat_rate: product.vat_rate || 25,
+                        unit_type: product.unit_type || 'hours',
+                        price: product.price || 0,
+                        company: product.company_id,
+                        created: product.created_at,
+                        updated: product.updated_at,
+                        expand: {
+                            company: null // Will be populated if needed
+                        }
+                    }));
+                    
+                    console.log('Loaded products from NocoDB:', this.products.length, 'products');
+                    
+                } catch (nocodbError) {
+                    console.error('❌ NocoDB fetch failed, falling back to PocketBase:', nocodbError);
+                    throw new Error('NocoDB not accessible - check configuration');
+                }
+                
+            } else {
+                console.log('🔧 Loading products from PocketBase (fallback)...');
+                
+                const response = await window.apiClient.getRecords('products', {
+                    sort: '-created',
+                    expand: 'company',
+                    perPage: 500
+                });
+                
+                this.products = response.items || [];
+                console.log('Loaded products from PocketBase (fallback):', this.products.length, 'products');
+            }
         } catch (error) {
             console.error('Failed to fetch products:', error);
             throw error;
@@ -151,7 +191,14 @@ class ProductsPage {
                 company: companyId
             };
             
-            await window.apiClient.createRecord('products', productData);
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Creating product in NocoDB...');
+                await window.nocodbClient.createRecord('products', productData);
+            } else {
+                console.log('🔧 Creating product in PocketBase (fallback)...');
+                await window.apiClient.createRecord('products', productData);
+            }
             
             // Reset form and refresh data
             this.resetNewProductForm();
@@ -192,7 +239,14 @@ class ProductsPage {
             // Remove typo field if it exists (legacy data cleanup)
             delete dataToUpdate.unti_type;
             
-            await window.apiClient.updateRecord('products', productId, dataToUpdate);
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Updating product in NocoDB...');
+                await window.nocodbClient.updateRecord('products', productId, dataToUpdate);
+            } else {
+                console.log('🔧 Updating product in PocketBase (fallback)...');
+                await window.apiClient.updateRecord('products', productId, dataToUpdate);
+            }
             
             // Update local data
             const productIndex = this.products.findIndex(p => p.id === productId);

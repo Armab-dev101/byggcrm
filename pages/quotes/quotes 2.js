@@ -39,16 +39,50 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
-            // Fetch quotes with client expansion (exclude archived quotes)
-            const response = await window.apiClient.getRecords('quotes', {
-                filter: 'archived != true',
-                sort: '-created',
-                expand: 'client'
-            });
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Loading quotes from NocoDB...');
+                
+                // Fetch quotes from NocoDB (exclude archived quotes)
+                const response = await window.nocodbClient.getRecords('quotes', {
+                    where: 'archived != true',
+                    sort: '-created_at'
+                });
+                
+                // Transform NocoDB data to match expected format
+                this.quotes = (response.list || []).map(quote => ({
+                    id: quote.Id,
+                    title: quote.title,
+                    quote_number: quote.quote_number,
+                    status: quote.status || 'draft',
+                    total_inc_vat: quote.total_inc_vat || 0,
+                    created: quote.created_at,
+                    viewed_at: quote.viewed_at,
+                    client_id: quote.client_id,
+                    // We'll fetch client data separately if needed
+                    expand: {
+                        client: null // Will be populated if needed
+                    }
+                }));
+                
+                console.log('Loaded quotes from NocoDB (excluding archived):', this.quotes);
+                console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
+                
+            } else {
+                console.log('🔧 Loading quotes from PocketBase (fallback)...');
+                
+                // Fallback to PocketBase
+                const response = await window.apiClient.getRecords('quotes', {
+                    filter: 'archived != true',
+                    sort: '-created',
+                    expand: 'client'
+                });
+                
+                this.quotes = response.items || [];
+                console.log('Loaded quotes from PocketBase (excluding archived):', this.quotes);
+                console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
+            }
             
-            this.quotes = response.items || [];
-            console.log('Loaded quotes (excluding archived):', this.quotes);
-            console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             this.applyFilters();
             this.renderQuotes();
             
@@ -308,15 +342,27 @@ class QuotesPage {
     
     async generateQuoteNumber() {
         try {
-            // Get the latest quote number (same logic as QuoteDetailPage)
-            const response = await window.apiClient.getRecords('quotes', {
-                sort: '-created',
-                perPage: 1
-            });
+            let response;
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Getting latest quote number from NocoDB');
+                response = await window.nocodbClient.getRecords('quotes', {
+                    sort: '-created_at',
+                    limit: 1
+                });
+            } else {
+                console.log('🔧 Getting latest quote number from PocketBase (fallback)');
+                response = await window.apiClient.getRecords('quotes', {
+                    sort: '-created',
+                    perPage: 1
+                });
+            }
             
             let nextNumber = 1;
-            if (response.items && response.items.length > 0) {
-                const lastQuote = response.items[0];
+            const items = response.list || response.items || [];
+            
+            if (items.length > 0) {
+                const lastQuote = items[0];
                 const lastNumber = parseInt(lastQuote.quote_number?.replace(/\D/g, '')) || 0;
                 nextNumber = lastNumber + 1;
             }
@@ -401,14 +447,24 @@ class QuotesPage {
             
             console.log('🔧 Creating quote copy with cleaned data:', quoteCopy);
             
-            const result = await window.apiClient.createRecord('quotes', quoteCopy);
-            console.log('✅ Quote duplication successful:', result);
+            let result;
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Creating quote copy in NocoDB');
+                result = await window.nocodbClient.createRecord('quotes', quoteCopy);
+                console.log('✅ Quote duplication successful in NocoDB:', result);
+            } else {
+                console.log('🔧 Creating quote copy in PocketBase (fallback)');
+                result = await window.apiClient.createRecord('quotes', quoteCopy);
+                console.log('✅ Quote duplication successful in PocketBase:', result);
+            }
             
             Utils.showToast(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
             
             // Navigate to the new duplicated quote
-            console.log('🔗 Navigating to duplicated quote:', result.id);
-            window.location.href = `/quote-detail/?id=${result.id}`;
+            const newQuoteId = result.Id || result.id;
+            console.log('🔗 Navigating to duplicated quote:', newQuoteId);
+            window.location.href = `/quote-detail/?id=${newQuoteId}`;
             
         } catch (error) {
             console.error('❌ Failed to duplicate quote:', error);
@@ -438,9 +494,19 @@ class QuotesPage {
         }
         
         try {
-            await window.apiClient.updateRecord('quotes', id, {
-                archived: true
-            });
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Archiving quote in NocoDB:', id);
+                await window.nocodbClient.updateRecord('quotes', id, {
+                    archived: true
+                });
+            } else {
+                console.log('🔧 Archiving quote in PocketBase (fallback):', id);
+                await window.apiClient.updateRecord('quotes', id, {
+                    archived: true
+                });
+            }
+            
             Utils.showToast('Quote archived successfully', 'success');
             this.loadQuotes();
             

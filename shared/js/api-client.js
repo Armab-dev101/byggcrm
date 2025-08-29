@@ -160,37 +160,47 @@ class ApiClient {
         return this.get('/api/auth/me');
     }
 
-    // Collection methods
+    // Collection methods - Updated to use NocoDB for data, PocketBase for auth/users
     async getRecords(collection, params = {}) {
-        // For admin users accessing companies, use admin endpoint  
-        if (collection === 'companies' && this.isAdminUser()) {
-            console.log(`API: Using admin endpoint for companies list`);
-            return this.get(`/api/admin/companies`, params);
-        }
+        // Data collections use NocoDB through server proxy
+        const dataCollections = ['quotes', 'clients', 'companies'];
         
-        // For admin users accessing clients or quotes with company filter, try admin token
-        if ((collection === 'clients' || collection === 'quotes') && this.isAdminUser() && params.filter && params.filter.includes('company=')) {
-            console.log(`API: Admin user accessing ${collection} with company filter, using admin-level access`);
+        if (dataCollections.includes(collection)) {
+            // For admin users accessing companies, use admin endpoint  
+            if (collection === 'companies' && this.isAdminUser()) {
+                console.log(`API: Using admin endpoint for companies list`);
+                return this.get(`/api/admin/companies`, params);
+            }
             
-            // Extract company ID from filter
-            const companyMatch = params.filter.match(/company="([^"]+)"/);
-            if (companyMatch) {
-                const companyId = companyMatch[1];
+            // For admin users accessing clients or quotes with company filter, try admin token
+            if ((collection === 'clients' || collection === 'quotes') && this.isAdminUser() && params.filter && params.filter.includes('company=')) {
+                console.log(`API: Admin user accessing ${collection} with company filter, using admin-level access`);
                 
-                if (collection === 'clients') {
-                    return this.getCompanyClients(companyId, {
-                        ...params,
-                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
-                    });
-                } else if (collection === 'quotes') {
-                    return this.getCompanyQuotes(companyId, {
-                        ...params,
-                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
-                    });
+                // Extract company ID from filter
+                const companyMatch = params.filter.match(/company="([^"]+)"/);
+                if (companyMatch) {
+                    const companyId = companyMatch[1];
+                    
+                    if (collection === 'clients') {
+                        return this.getCompanyClients(companyId, {
+                            ...params,
+                            filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
+                        });
+                    } else if (collection === 'quotes') {
+                        return this.getCompanyQuotes(companyId, {
+                            ...params,
+                            filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
+                        });
+                    }
                 }
             }
+            
+            // Use NocoDB proxy endpoint for data collections
+            console.log(`API: Using NocoDB proxy for ${collection}`);
+            return this.get(`/api/nocodb-proxy/${collection}`, params);
         }
         
+        // Auth/user collections still use PocketBase
         return this.get(`/api/collections/${collection}`, params);
     }
 

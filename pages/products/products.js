@@ -110,7 +110,7 @@ class ProductsPage {
     async fetchProducts() {
         try {
             const response = await window.apiClient.getRecords('products', {
-                sort: '-created',
+                sort: '-CreatedAt',
                 expand: 'company',
                 perPage: 500
             });

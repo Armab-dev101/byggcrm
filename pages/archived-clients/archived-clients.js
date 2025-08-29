@@ -59,7 +59,7 @@ class ArchivedClientsPage {
         try {
             const response = await window.apiClient.getRecords('clients', {
                 filter: 'archived = true',
-                sort: '-created',
+                sort: '-CreatedAt',
                 expand: 'company',
                 perPage: 500
             });

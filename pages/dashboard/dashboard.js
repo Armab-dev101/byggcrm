@@ -78,13 +78,13 @@ class DashboardPage {
             const clients = await window.apiClient.getRecords('clients', {
                 filter: 'archived != true',
                 perPage: 500,
-                sort: '-created'
+                sort: '-CreatedAt'
             });
             
             // Fetch quotes data (will filter archived in JavaScript)
             const quotes = await window.apiClient.getRecords('quotes', {
                 perPage: 500,
-                sort: '-created',
+                sort: '-CreatedAt',
                 expand: 'client'
             });
             
@@ -667,13 +667,13 @@ class DashboardPage {
             const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
                 window.apiClient.getRecords('clients', {
                     filter: `(${companyFilter}) && archived!=true`,
-                    sort: '-created',
+                    sort: '-CreatedAt',
                     perPage: 10,
                     expand: 'company'
                 }),
                 window.apiClient.getRecords('quotes', {
                     filter: companyFilter,
-                    sort: '-created', 
+                    sort: '-CreatedAt', 
                     perPage: 15,
                     expand: 'client,company,created_by'
                 }),
@@ -705,7 +705,7 @@ class DashboardPage {
             
             const comments = await window.apiClient.getRecords('client_comments', {
                 filter: `(${companyFilter}) && is_system_comment!=true`,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 10,
                 expand: 'client,author,client.company'
             });
@@ -731,13 +731,13 @@ class DashboardPage {
             const [clientsResp, quotesResp, commentsResp, signaturesResp] = await Promise.all([
                 window.apiClient.getRecords('clients', {
                     filter: `${companyFilter} && archived!=true`,
-                    sort: '-created',
+                    sort: '-CreatedAt',
                     perPage: 10,
                     expand: 'company'
                 }),
                 window.apiClient.getRecords('quotes', {
                     filter: companyFilter,
-                    sort: '-created', 
+                    sort: '-CreatedAt', 
                     perPage: 15,
                     expand: 'client,company,created_by'
                 }),
@@ -766,7 +766,7 @@ class DashboardPage {
         try {
             const comments = await window.apiClient.getRecords('client_comments', {
                 filter: `client.company="${companyId}" && is_system_comment!=true`,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 10,
                 expand: 'client,author,client.company'
             });
@@ -785,7 +785,7 @@ class DashboardPage {
         try {
             const signatures = await window.apiClient.getRecords('signatures', {
                 filter: `quote.company="${companyId}"`,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 10,
                 expand: 'quote,quote.client,quote.company'
             });
@@ -807,7 +807,7 @@ class DashboardPage {
             const companyFilter = userCompanies.map(companyId => `company="${companyId}"`).join('||');
             const quotes = await window.apiClient.getRecords('quotes', {
                 filter: companyFilter,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 50, // More quotes to find signatures
                 fields: 'id' // Only need IDs
             });
@@ -822,7 +822,7 @@ class DashboardPage {
             
             const signatures = await window.apiClient.getRecords('signatures', {
                 filter: quoteFilter,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 10
             });
             

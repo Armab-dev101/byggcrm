@@ -61,21 +61,21 @@ class QuotesPage {
                 console.log('Admin user fetching quotes for company:', companyId);
                 response = await window.apiClient.getCompanyQuotes(companyId, {
                     filter: 'archived != true',
-                    sort: '-created',
+                    sort: '-CreatedAt',
                     expand: 'client,company'
                 });
             } else if (companyId) {
                 // Regular user with company filter - use existing filter
                 response = await window.apiClient.getRecords('quotes', {
                     filter: `archived != true && company="${companyId}"`,
-                    sort: '-created',
+                    sort: '-CreatedAt',
                     expand: 'client,company'
                 });
             } else {
                 // No company filter or admin viewing all - original behavior
                 response = await window.apiClient.getRecords('quotes', {
                     filter: 'archived != true',
-                    sort: '-created',
+                    sort: '-CreatedAt',
                     expand: 'client'
                 });
             }
@@ -372,7 +372,7 @@ class QuotesPage {
         try {
             // Get the latest quote number (same logic as QuoteDetailPage)
             const response = await window.apiClient.getRecords('quotes', {
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 1
             });
             
@@ -571,31 +571,43 @@ class QuotesPage {
         });
         
         // Status filter
-        document.getElementById('status-filter').addEventListener('change', (e) => {
-            this.statusFilter = e.target.value;
-            this.applyFilters();
-            this.renderQuotes();
-        });
+        const statusFilter = document.getElementById('status-filter');
+        if (statusFilter) {
+            statusFilter.addEventListener('change', (e) => {
+                this.statusFilter = e.target.value;
+                this.applyFilters();
+                this.renderQuotes();
+            });
+        }
         
         // Viewed filter
-        document.getElementById('viewed-filter').addEventListener('change', (e) => {
-            this.viewedFilter = e.target.value;
-            this.applyFilters();
-            this.renderQuotes();
-        });
+        const viewedFilter = document.getElementById('viewed-filter');
+        if (viewedFilter) {
+            viewedFilter.addEventListener('change', (e) => {
+                this.viewedFilter = e.target.value;
+                this.applyFilters();
+                this.renderQuotes();
+            });
+        }
         
         // Date filters
-        document.getElementById('date-from-filter').addEventListener('change', (e) => {
-            this.dateFromFilter = e.target.value;
-            this.applyFilters();
-            this.renderQuotes();
-        });
+        const dateFromFilter = document.getElementById('date-from-filter');
+        if (dateFromFilter) {
+            dateFromFilter.addEventListener('change', (e) => {
+                this.dateFromFilter = e.target.value;
+                this.applyFilters();
+                this.renderQuotes();
+            });
+        }
         
-        document.getElementById('date-to-filter').addEventListener('change', (e) => {
-            this.dateToFilter = e.target.value;
-            this.applyFilters();
-            this.renderQuotes();
-        });
+        const dateToFilter = document.getElementById('date-to-filter');
+        if (dateToFilter) {
+            dateToFilter.addEventListener('change', (e) => {
+                this.dateToFilter = e.target.value;
+                this.applyFilters();
+                this.renderQuotes();
+            });
+        }
         
         // Sort headers
         document.querySelectorAll('.sortable-header').forEach(header => {
@@ -642,18 +654,27 @@ class QuotesPage {
         }
         
         // Create quote buttons
-        document.getElementById('create-quote-btn').addEventListener('click', () => {
-            this.createQuote();
-        });
+        const createQuoteBtn = document.getElementById('create-quote-btn');
+        if (createQuoteBtn) {
+            createQuoteBtn.addEventListener('click', () => {
+                this.createQuote();
+            });
+        }
         
-        document.getElementById('create-first-quote').addEventListener('click', () => {
-            this.createQuote();
-        });
+        const createFirstQuoteBtn = document.getElementById('create-first-quote');
+        if (createFirstQuoteBtn) {
+            createFirstQuoteBtn.addEventListener('click', () => {
+                this.createQuote();
+            });
+        }
         
         // Archive button
-        document.getElementById('archive-quotes-btn').addEventListener('click', () => {
-            window.location.href = '/archived-quotes/';
-        });
+        const archiveQuotesBtn = document.getElementById('archive-quotes-btn');
+        if (archiveQuotesBtn) {
+            archiveQuotesBtn.addEventListener('click', () => {
+                window.location.href = '/archived-quotes/';
+            });
+        }
     }
 }
 

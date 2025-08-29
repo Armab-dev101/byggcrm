@@ -151,7 +151,7 @@ class ClientDetailPage {
             const response = await window.apiClient.getRecords('client_comments', {
                 filter: `client = "${this.clientId}"`,
                 expand: 'author',
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 50
             });
             this.comments = response.items || [];
@@ -166,7 +166,7 @@ class ClientDetailPage {
         try {
             const response = await window.apiClient.getRecords('quotes', {
                 filter: `client = "${this.clientId}"`,
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 50
             });
             this.quotes = response.items || [];

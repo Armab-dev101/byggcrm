@@ -960,7 +960,7 @@ class QuoteDetailPage {
         try {
             // Get the latest quote number
             const response = await window.apiClient.getRecords('quotes', {
-                sort: '-created',
+                sort: '-CreatedAt',
                 perPage: 1
             });
             

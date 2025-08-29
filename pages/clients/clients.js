@@ -20,7 +20,7 @@ class ClientsPage {
         this.dateToFilter = '';
         this.isAdding = false;
         this.statusPickerClientId = null;
-        this.sortField = 'created';
+        this.sortField = 'CreatedAt';
         this.sortDirection = 'desc';
         
         // New client form data
@@ -62,8 +62,12 @@ class ClientsPage {
             this.applyFilters();
             this.render();
             
-            // Show error notification but don't break the page
-            Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
+            // Only show database error if it's actually a network/database issue
+            if (error.message && (error.message.includes('fetch') || error.message.includes('network') || error.message.includes('ENOTFOUND'))) {
+                Utils.showToast('Unable to connect to database. Please check server configuration.', 'error');
+            } else {
+                Utils.showToast('Error loading clients page. Please refresh and try again.', 'error');
+            }
         }
     }
     
@@ -79,36 +83,79 @@ class ClientsPage {
             
             let response;
             
-            // If admin user and company parameter, use admin endpoint for that company
-            if (companyId && window.apiClient.isAdminUser()) {
-                console.log('🔧 Admin user fetching clients for company:', companyId);
-                response = await window.apiClient.getCompanyClients(companyId, {
-                    filter: 'archived != true',
-                    sort: '-created',
-                    expand: 'company',
-                    perPage: 500
-                });
-            } else if (companyId) {
-                // Regular user with company filter - use existing filter
-                response = await window.apiClient.getRecords('clients', {
-                    filter: `archived != true && company="${companyId}"`,
-                    sort: '-created',
-                    expand: 'company',
-                    perPage: 500
-                });
+            // Check if NocoDB is available, otherwise fallback to PocketBase
+            if (window.nocodbClient && window.nocodbClient.apiKey) {
+                console.log('🔧 Loading clients from NocoDB...');
+                
+                // Build NocoDB query parameters
+                const params = {
+                    where: 'archived != true',
+                    sort: '-created_at'
+                };
+                
+                // Add company filter if specified
+                if (companyId) {
+                    params.where = `archived != true && company_id = "${companyId}"`;
+                }
+                
+                response = await window.nocodbClient.getRecords('clients', params);
+                
+                // Transform NocoDB data to match expected format
+                this.clients = (response.list || []).map(client => ({
+                    id: client.Id,
+                    name: client.name,
+                    email: client.email,
+                    phone: client.phone,
+                    address: client.address,
+                    status: client.status || 'new_lead',
+                    lead_source: client.lead_source || 'website',
+                    created: client.created_at,
+                    updated: client.updated_at,
+                    company_id: client.company_id,
+                    expand: {
+                        company: null // Will be populated if needed
+                    }
+                }));
+                
+                console.log('Loaded clients from NocoDB:', this.clients.length, 'clients');
+                
             } else {
-                // No company filter or admin viewing all
-                response = await window.apiClient.getRecords('clients', {
-                    filter: 'archived != true',
-                    sort: '-created',
-                    expand: 'company',
-                    perPage: 500
-                });
+                console.log('🔧 Loading clients from PocketBase (fallback)...');
+                
+                // Fallback to PocketBase
+                if (companyId && window.apiClient.isAdminUser()) {
+                    console.log('🔧 Admin user fetching clients for company:', companyId);
+                    response = await window.apiClient.getCompanyClients(companyId, {
+                        filter: 'archived != true',
+                        sort: '-CreatedAt',
+                        expand: 'company',
+                        perPage: 500
+                    });
+                } else if (companyId) {
+                    // Regular user with company filter - use existing filter
+                    response = await window.apiClient.getRecords('clients', {
+                        filter: `archived != true && company="${companyId}"`,
+                        sort: '-CreatedAt',
+                        expand: 'company',
+                        perPage: 500
+                    });
+                } else {
+                    // Regular user - fetch their company's clients
+                    response = await window.apiClient.getRecords('clients', {
+                        filter: 'archived != true',
+                        sort: '-CreatedAt',
+                        expand: 'company',
+                        perPage: 500
+                    });
+                }
+                
+                this.clients = response.items || [];
+                console.log('Loaded clients from PocketBase (fallback):', this.clients.length, 'clients');
             }
             
-            this.clients = response.items || [];
         } catch (error) {
             console.error('Failed to fetch clients:', error);
+            this.clients = [];
             throw error;
         }
     }
@@ -700,9 +747,12 @@ class ClientsPage {
             this.toggleAddForm();
         });
         
-        document.getElementById('add-first-client-btn').addEventListener('click', () => {
-            this.toggleAddForm();
-        });
+        const addFirstClientBtn = document.getElementById('add-first-client-btn');
+        if (addFirstClientBtn) {
+            addFirstClientBtn.addEventListener('click', () => {
+                this.toggleAddForm();
+            });
+        }
         
         // Archive button
         document.getElementById('archive-clients-btn').addEventListener('click', () => {

@@ -371,7 +371,8 @@ class QuoteViewPage {
             console.log('🔧 Fetching quote:', this.quoteId);
             
             // Use public endpoint for quote viewing (no auth required)
-            const response = await fetch(`/api/public/quotes/${this.quoteId}?expand=client,company,created_by`, {
+            // This endpoint now uses NocoDB for data and PocketBase for users
+            const response = await fetch(`/api/public/quotes/${this.quoteId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json'
@@ -379,11 +380,16 @@ class QuoteViewPage {
             });
             
             if (!response.ok) {
-                throw new Error(`Failed to fetch quote: ${response.status}`);
+                const errorData = await response.json().catch(() => ({}));
+                if (response.status === 500 && errorData.error?.includes('NocoDB not configured')) {
+                    throw new Error('Database not configured. Please contact support.');
+                }
+                throw new Error(`Failed to fetch quote: ${response.status} - ${errorData.error || 'Unknown error'}`);
             }
             
-            this.quote = await response.json();
-            console.log('🔧 Quote loaded:', this.quote);
+            const data = await response.json();
+            this.quote = data.quote; // Extract quote from the response
+            console.log('🔧 Quote loaded from NocoDB:', this.quote);
             
             // Check if quote is in draft status (withdrawn for editing)
             if (this.quote.status === 'draft') {
@@ -500,8 +506,13 @@ class QuoteViewPage {
             // Company logo
             const logoImg = document.getElementById('quote-company-logo');
             if (company.company_logo) {
-                // Fixed: getFileUrl expects (collection, recordId, filename)
-                const logoUrl = window.apiClient.getFileUrl('companies', company.id, company.company_logo);
+                // Use NocoDB file URL if available, otherwise fallback to PocketBase
+                let logoUrl;
+                if (window.nocodbClient && window.nocodbClient.apiKey) {
+                    logoUrl = window.nocodbClient.getFileUrl('companies', company.id, company.company_logo);
+                } else {
+                    logoUrl = window.apiClient.getFileUrl('companies', company.id, company.company_logo);
+                }
                 
                 // Handle logo loading errors gracefully
                 logoImg.onload = () => {
@@ -759,7 +770,13 @@ class QuoteViewPage {
                 
                 // Create attachment items
                 attachments.forEach(filename => {
-                    const fileUrl = window.apiClient.getFileUrl('quotes', this.quote.id, filename);
+                    // Use NocoDB file URL if available, otherwise fallback to PocketBase
+                    let fileUrl;
+                    if (window.nocodbClient && window.nocodbClient.apiKey) {
+                        fileUrl = window.nocodbClient.getFileUrl('quotes', this.quote.id, filename);
+                    } else {
+                        fileUrl = window.apiClient.getFileUrl('quotes', this.quote.id, filename);
+                    }
                     const fileSize = this.getFileSizeDisplay(''); // We don't have size info from PocketBase
                     const fileIcon = this.getFileIcon(filename);
                     

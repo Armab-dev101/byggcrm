@@ -1,0 +1,17 @@
+# Copy this content to create your .env file
+# File: .env (create this file in your project root)
+
+# NocoDB Configuration (YOUR REAL CREDENTIALS)
+NOCODB_URL=https://app.nocodb.com
+NOCODB_PROJECT_ID=p7lwh3kxkz27gre
+NOCODB_API_KEY=aicckstBcu95to80wJJIDhRQeJ-LzjObvI1bnkaN
+
+# PocketBase Configuration  
+PB_URL=https://pb.byggvekst.no
+ADMIN_EMAIL=post@byggvekst.no
+ADMIN_PASSWORD=A9vRVg0VuT1RgJx
+
+# Server Configuration
+SESSION_SECRET=byggcrm-secret-key-2025
+PORT=3000
+NODE_ENV=development

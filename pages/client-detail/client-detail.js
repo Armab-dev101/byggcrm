@@ -107,22 +107,55 @@ class ClientDetailPage {
     
     async fetchClient() {
         try {
+            console.log('🔍 Fetching client with ID:', this.clientId);
             this.client = await window.apiClient.getRecord('clients', this.clientId);
+            console.log('✅ Client fetched successfully:', this.client);
         } catch (error) {
-            console.error('Failed to fetch client:', error);
-            throw error;
+            console.error('❌ Failed to fetch client:', error);
+            
+            // Provide more specific error messages
+            if (error.message.includes('not found') || error.message.includes('404')) {
+                throw new Error(`Client with ID ${this.clientId} not found. Please check the URL or contact support.`);
+            } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
+                throw new Error('You are not authorized to view this client. Please contact your administrator.');
+            } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
+                throw new Error('Server error occurred while fetching client details. Please try again later.');
+            } else {
+                throw new Error(`Failed to load client details: ${error.message}`);
+            }
         }
     }
     
     async fetchComments() {
         try {
             const response = await window.apiClient.getRecords('client_comments', {
-                filter: `client = "${this.clientId}"`,
+                filter: `clients = "${this.clientId}"`,
                 expand: 'author',
                 sort: '-created',
                 perPage: 50
             });
-            this.comments = response.items || [];
+            
+            console.log('🔍 Client Detail: Comments API Response:', response);
+            console.log('🔍 Client Detail: Comments Response items:', response.items);
+            console.log('🔍 Client Detail: Comments Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.comments = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.comments = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.comments = response;
+            } else {
+                // Fallback
+                this.comments = [];
+            }
+            
+            console.log('🔍 Client Detail: Final comments array:', this.comments);
+            console.log('🔍 Client Detail: Number of comments:', this.comments.length);
             
         } catch (error) {
             console.error('Failed to fetch comments:', error);
@@ -133,11 +166,33 @@ class ClientDetailPage {
     async fetchQuotes() {
         try {
             const response = await window.apiClient.getRecords('quotes', {
-                filter: `client = "${this.clientId}"`,
+                filter: `clients = "${this.clientId}"`,
                 sort: '-created',
                 perPage: 50
             });
-            this.quotes = response.items || [];
+            
+            console.log('🔍 Client Detail: Quotes API Response:', response);
+            console.log('🔍 Client Detail: Quotes Response items:', response.items);
+            console.log('🔍 Client Detail: Quotes Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.quotes = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.quotes = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.quotes = response;
+            } else {
+                // Fallback
+                this.quotes = [];
+            }
+            
+            console.log('🔍 Client Detail: Final quotes array:', this.quotes);
+            console.log('🔍 Client Detail: Number of quotes:', this.quotes.length);
+            
         } catch (error) {
             console.error('Failed to fetch quotes:', error);
             this.quotes = [];
@@ -146,14 +201,8 @@ class ClientDetailPage {
     
     async updateClient(updateData) {
         try {
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Updating client in NocoDB...');
-                this.client = await window.nocodbClient.updateRecord('clients', this.clientId, updateData);
-            } else {
-                console.log('🔧 Updating client in PocketBase (fallback)...');
-                this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
-            }
+            console.log('🔧 Updating client using API client...');
+            this.client = await window.apiClient.updateRecord('clients', this.clientId, updateData);
             
             Utils.showToast('Client updated successfully', 'success');
             this.render();
@@ -181,17 +230,32 @@ class ClientDetailPage {
     
     async saveComment(commentText) {
         try {
+            console.log('🔍 saveComment called with clientId:', this.clientId);
+            
+            if (!this.clientId) {
+                throw new Error('Client ID is not available');
+            }
+            
             const user = window.authManager.getUser();
-            const companyId = user?.company?.[0];
+            if (!user) {
+                throw new Error('User not authenticated');
+            }
+            
+            // Get the actual client ID from the fetched client data
+            const actualClientId = this.client?.id || this.clientId;
+            console.log('🔍 Using actual client ID:', actualClientId);
             
             const commentData = {
-                client: this.clientId,
+                client: actualClientId,
                 comment: commentText,
-                author: user.id,
-                company: companyId
+                author: user.id
             };
             
+            console.log('🔍 Comment data being sent:', commentData);
+            
             const newComment = await window.apiClient.createRecord('client_comments', commentData);
+            console.log('✅ Comment created successfully:', newComment);
+            
             newComment.expand = { author: user }; // Manually add user data for immediate display
             
             this.comments.unshift(newComment);
@@ -199,8 +263,8 @@ class ClientDetailPage {
             
             Utils.showToast('Comment added successfully', 'success');
         } catch (error) {
-            console.error('Failed to save comment:', error);
-            Utils.showToast('Failed to add comment', 'error');
+            console.error('❌ Failed to save comment:', error);
+            Utils.showToast('Failed to add comment: ' + error.message, 'error');
             throw error;
         }
     }
@@ -275,69 +339,101 @@ class ClientDetailPage {
     }
     
     renderClientInfo() {
-        // Basic info
-        document.getElementById('info-name').textContent = this.client.name || '-';
-        document.getElementById('info-created').textContent = this.formatDate(this.client.created);
-        
-        // Status badge with dropdown functionality
-        const statusContainer = document.getElementById('info-status-container');
-        const statusBadge = document.getElementById('info-status-badge');
-        
-        // Make status badge clickable
-        statusBadge.textContent = this.getStatusLabel(this.client.status);
-        statusBadge.className = `status-badge ${this.getStatusClass(this.client.status)} clickable`;
-        statusBadge.onclick = () => this.toggleStatusPicker();
-        
-        // Status dropdown
-        if (this.showStatusDropdown) {
-            const dropdownHtml = `
-                <div class="status-picker-dropdown">
-                    ${this.statusOptions.map(option => `
-                        <span class="status-badge ${this.getStatusClass(option.value)} ${this.client.status === option.value ? 'active' : ''}"
-                              onclick="window.clientDetailPage.updateClientStatus('${option.value}')">
-                            ${option.label}
-                        </span>
-                    `).join('')}
-                </div>
-            `;
-            statusContainer.innerHTML = statusBadge.outerHTML + dropdownHtml;
-        } else {
-            statusContainer.innerHTML = statusBadge.outerHTML;
+        try {
+            // Basic info with null checks
+            const nameElement = document.getElementById('info-name');
+            const createdElement = document.getElementById('info-created');
+            
+            if (nameElement) {
+                nameElement.textContent = this.client.name || '-';
+            }
+            
+            if (createdElement) {
+                createdElement.textContent = this.formatDate(this.client.created);
+            }
+            
+            // Status badge with dropdown functionality
+            const statusContainer = document.getElementById('info-status-container');
+            const statusBadge = document.getElementById('info-status-badge');
+            
+            if (statusBadge) {
+                // Make status badge clickable
+                statusBadge.textContent = this.getStatusLabel(this.client.status);
+                statusBadge.className = `status-badge ${this.getStatusClass(this.client.status)} clickable`;
+                statusBadge.onclick = () => this.toggleStatusPicker();
+            }
+            
+            // Status dropdown
+            if (this.showStatusDropdown && statusContainer && statusBadge) {
+                const dropdownHtml = `
+                    <div class="status-picker-dropdown">
+                        ${this.statusOptions.map(option => `
+                            <span class="status-badge ${this.getStatusClass(option.value)} ${this.client.status === option.value ? 'active' : ''}"
+                                  onclick="window.clientDetailPage.updateClientStatus('${option.value}')">
+                                ${option.label}
+                            </span>
+                        `).join('')}
+                    </div>
+                `;
+                statusContainer.innerHTML = statusBadge.outerHTML + dropdownHtml;
+            } else if (statusContainer && statusBadge) {
+                statusContainer.innerHTML = statusBadge.outerHTML;
+            }
+            
+            // Optional fields with null checks
+            this.toggleInfoItem('phone-item', this.client.phone, () => {
+                const phoneLink = document.getElementById('info-phone');
+                if (phoneLink) {
+                    phoneLink.textContent = this.client.phone;
+                    phoneLink.href = `tel:${this.client.phone}`;
+                }
+            });
+            
+            this.toggleInfoItem('email-item', this.client.email, () => {
+                const emailLink = document.getElementById('info-email');
+                if (emailLink) {
+                    emailLink.textContent = this.client.email;
+                    emailLink.href = `mailto:${this.client.email}`;
+                }
+            });
+            
+            this.toggleInfoItem('address-item', this.client.address, () => {
+                const addressElement = document.getElementById('info-address');
+                if (addressElement) {
+                    addressElement.textContent = this.client.address;
+                }
+            });
+            
+            this.toggleInfoItem('source-item', this.client.lead_source, () => {
+                const sourceElement = document.getElementById('info-source');
+                if (sourceElement) {
+                    sourceElement.textContent = this.getLeadSourceLabel(this.client.lead_source);
+                }
+            });
+            
+            // Add click outside handler to close status dropdown
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.status-picker-dropdown') && !e.target.closest('#info-status-badge')) {
+                    this.showStatusDropdown = false;
+                    this.renderClientInfo();
+                }
+            });
+            
+        } catch (error) {
+            console.error('❌ Error in renderClientInfo:', error);
+            // Fallback to show basic client info even if rendering fails
+            this.showError('Failed to render client information. Please refresh the page.');
         }
-        
-        // Optional fields
-        this.toggleInfoItem('phone-item', this.client.phone, () => {
-            const phoneLink = document.getElementById('info-phone');
-            phoneLink.textContent = this.client.phone;
-            phoneLink.href = `tel:${this.client.phone}`;
-        });
-        
-        this.toggleInfoItem('email-item', this.client.email, () => {
-            const emailLink = document.getElementById('info-email');
-            emailLink.textContent = this.client.email;
-            emailLink.href = `mailto:${this.client.email}`;
-        });
-        
-        this.toggleInfoItem('address-item', this.client.address, () => {
-            document.getElementById('info-address').textContent = this.client.address;
-        });
-        
-        this.    toggleInfoItem('source-item', this.client.lead_source, () => {
-        document.getElementById('info-source').textContent = this.getLeadSourceLabel(this.client.lead_source);
-    });
-    
-    // Add click outside handler to close status dropdown
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.status-picker-dropdown') && !e.target.closest('#info-status-badge')) {
-            this.showStatusDropdown = false;
-            this.renderClientInfo();
-        }
-    });
-}
+    }
     
     renderComments() {
         const commentsList = document.getElementById('comments-list');
         const emptyComments = document.getElementById('empty-comments');
+        
+        if (!commentsList) {
+            console.warn('⚠️ Comments list element not found');
+            return;
+        }
         
         if (this.comments.length === 0) {
             if (emptyComments) {
@@ -411,9 +507,16 @@ class ClientDetailPage {
         const emptyQuotes = document.getElementById('empty-quotes');
         const quotesBody = document.getElementById('quotes-body');
         
+        if (!quotesList) {
+            console.warn('⚠️ Quotes list element not found');
+            return;
+        }
+        
         if (this.quotes.length === 0) {
             quotesList.style.display = 'none';
-            emptyQuotes.style.display = 'block';
+            if (emptyQuotes) {
+                emptyQuotes.style.display = 'block';
+            }
             return;
         }
         
@@ -464,6 +567,11 @@ class ClientDetailPage {
     
     toggleInfoItem(itemId, value, renderCallback) {
         const item = document.getElementById(itemId);
+        if (!item) {
+            console.warn(`⚠️ Element with ID '${itemId}' not found`);
+            return;
+        }
+        
         if (value) {
             // Use timeout to allow smooth transition
             item.style.display = 'flex';

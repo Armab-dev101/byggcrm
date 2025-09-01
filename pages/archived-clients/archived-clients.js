@@ -64,7 +64,27 @@ class ArchivedClientsPage {
                 perPage: 500
             });
             
-            this.clients = response.items || [];
+            console.log('🔍 Archived Clients: API Response:', response);
+            console.log('🔍 Archived Clients: Response items:', response.items);
+            console.log('🔍 Archived Clients: Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.clients = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.clients = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.clients = response;
+            } else {
+                // Fallback
+                this.clients = [];
+            }
+            
+            console.log('🔍 Archived Clients: Final clients array:', this.clients);
+            console.log('🔍 Archived Clients: Number of clients:', this.clients.length);
         } catch (error) {
             console.error('Failed to fetch archived clients:', error);
             throw error;

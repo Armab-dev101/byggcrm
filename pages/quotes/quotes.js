@@ -23,7 +23,7 @@ class QuotesPage {
         // UI state
         this.isLoading = false;
         
-        this.init();
+        // Don't auto-init, wait for DOM and auth to be ready
     }
     
     async init() {
@@ -80,9 +80,28 @@ class QuotesPage {
                 });
             }
             
-            this.quotes = response.items || [];
+            console.log('🔍 Quotes: API Response:', response);
+            console.log('🔍 Quotes: Response items:', response.items);
+            console.log('🔍 Quotes: Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.quotes = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.quotes = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.quotes = response;
+            } else {
+                // Fallback
+                this.quotes = [];
+            }
+            
+            console.log('🔍 Quotes: Final quotes array:', this.quotes);
+            console.log('🔍 Quotes: Number of quotes:', this.quotes.length);
             console.log('Loaded quotes (excluding archived):', this.quotes);
-            console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             this.applyFilters();
             this.renderQuotes();
             
@@ -658,6 +677,17 @@ class QuotesPage {
 }
 
 // Initialize quotes page on DOM load
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    console.log('🔍 DOM Content Loaded, waiting for authentication...');
+    
+    // Wait for authentication to be ready
+    if (window.authManager) {
+        await window.authManager.checkAuth();
+        console.log('🔍 Authentication ready, initializing quotes page...');
+    } else {
+        console.log('🔍 No auth manager, initializing quotes page...');
+    }
+    
     window.quotesPage = new QuotesPage();
+    await window.quotesPage.init();
 }); 

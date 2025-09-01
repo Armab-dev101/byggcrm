@@ -13,6 +13,7 @@ const multer = require('multer');
 const puppeteer = require('puppeteer');
 const { PDFDocument } = require('pdf-lib');
 const mammoth = require('mammoth');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 const app = express();
@@ -93,6 +94,66 @@ app.get('/api/config', async (req, res) => {
     } catch (error) {
         console.error('Error providing config:', error);
         res.status(500).json({ error: 'Failed to load configuration' });
+    }
+});
+
+// Test NocoDB connectivity
+app.get('/api/test-nocodb', async (req, res) => {
+    try {
+        const nocodbConfigured = !!(process.env.NOCODB_URL && process.env.NOCODB_API_KEY && process.env.NOCODB_PROJECT_ID);
+        
+        if (!nocodbConfigured) {
+            return res.json({ 
+                status: 'not_configured', 
+                message: 'NocoDB environment variables not set',
+                required: ['NOCODB_URL', 'NOCODB_API_KEY', 'NOCODB_PROJECT_ID']
+            });
+        }
+
+        // Test connection by fetching a few records from each table
+        const tables = ['clients', 'companies', 'products', 'quotes', 'client_comments', 'signatures'];
+        const results = {};
+
+        for (const table of tables) {
+            try {
+                const url = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/${table}?limit=1`;
+                const response = await fetch(url, {
+                    headers: { 'xc-token': process.env.NOCODB_API_KEY }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    results[table] = { 
+                        status: 'accessible', 
+                        record_count: data.list?.length || 0,
+                        total_count: data.pageInfo?.totalRows || 0
+                    };
+                } else {
+                    results[table] = { 
+                        status: 'error', 
+                        error: `HTTP ${response.status}: ${response.statusText}` 
+                    };
+                }
+            } catch (error) {
+                results[table] = { 
+                    status: 'error', 
+                    error: error.message 
+                };
+            }
+        }
+
+        res.json({ 
+            status: 'tested', 
+            nocodb_url: process.env.NOCODB_URL,
+            project_id: process.env.NOCODB_PROJECT_ID,
+            tables: results
+        });
+
+    } catch (error) {
+        res.status(500).json({ 
+            status: 'error', 
+            error: error.message 
+        });
     }
 });
 
@@ -784,7 +845,7 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
         }
 
         // Use n8n webhook for sending the email (PocketBase will handle token validation)
-        const webhookUrl = 'https://base-n8n.fzpulp.easypanel.host/webhook/reset-password';
+        const webhookUrl = process.env.N8N_WEBHOOK_URL || 'https://base-n8n.fzpulp.easypanel.host/webhook/reset-password';
         
         const response = await fetch(webhookUrl, {
             method: 'POST',
@@ -1044,7 +1105,7 @@ app.get('/api/auth/me', async (req, res) => {
                 if (response.ok) {
                     const data = await response.json();
                     user = data.record;
-                    console.log('✅ Token auth successful for:', user.email);
+                    console.log('✅ Token auth successful for:', user.email, 'Role:', user.user_type);
                 } else {
                     console.log('❌ Token auth failed:', response.status);
                 }
@@ -1120,7 +1181,31 @@ app.post('/api/clients/create', async (req, res) => {
         const adminToken = await getAdminToken();
         let availableCompanies = [];
         
-        if (adminToken) {
+        // Check if NocoDB is configured for company validation
+        const nocodbConfigured = !!(process.env.NOCODB_URL && process.env.NOCODB_API_KEY && process.env.NOCODB_PROJECT_ID);
+        
+        if (nocodbConfigured) {
+            console.log('🔧 Using NocoDB for company validation');
+            try {
+                const companiesResponse = await fetch(`${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/companies?limit=100`, {
+                    headers: {
+                        'xc-token': process.env.NOCODB_API_KEY
+                    }
+                });
+                
+                if (companiesResponse.ok) {
+                    const companiesData = await companiesResponse.json();
+                    availableCompanies = companiesData.list || companiesData.items || [];
+                    console.log('🔧 Found companies in NocoDB:', availableCompanies.length);
+                }
+            } catch (error) {
+                console.warn('⚠️  Could not fetch companies from NocoDB:', error.message);
+            }
+        }
+        
+        // Fallback to PocketBase if NocoDB not configured or failed
+        if (availableCompanies.length === 0 && adminToken) {
+            console.log('🔧 Falling back to PocketBase for company validation');
             try {
                 const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100`, {
                     headers: {
@@ -1133,7 +1218,7 @@ app.post('/api/clients/create', async (req, res) => {
                     availableCompanies = companiesData.items;
                 }
             } catch (error) {
-                console.warn('⚠️  Could not fetch companies:', error.message);
+                console.warn('⚠️  Could not fetch companies from PocketBase:', error.message);
             }
         }
         
@@ -1165,27 +1250,22 @@ app.post('/api/clients/create', async (req, res) => {
         let company = null;
         
         if (companyId) {
-            // Validate specified company exists
-            company = availableCompanies.find(c => c.id === companyId);
-            if (!company && adminToken) {
-                try {
-                    const companyResponse = await fetch(`${PB_URL}/api/collections/companies/records/${companyId}`, {
-                        headers: {
-                            'Authorization': `Bearer ${adminToken}`
-                        }
-                    });
-                    
-                    if (companyResponse.ok) {
-                        company = await companyResponse.json();
-                    }
-                } catch (error) {
-                    console.warn('⚠️  Could not fetch company details:', error.message);
-                }
-            }
+            // Validate specified company exists - handle both string and numeric IDs
+            company = availableCompanies.find(c => c.id == companyId || c.id === parseInt(companyId));
             
             if (!company) {
+                console.log('🔍 Company validation failed:', {
+                    requested_company_id: companyId,
+                    available_companies: availableCompanies.map(c => ({ id: c.id, name: c.name })),
+                    nocodb_configured: nocodbConfigured
+                });
                 return res.status(400).json({ error: `Company with id "${companyId}" not found` });
             }
+            
+            console.log('✅ Company validation successful:', {
+                company_id: company.id,
+                company_name: company.name
+            });
         } else if (availableCompanies.length === 1) {
             // Only one company - use it
             company = availableCompanies[0];
@@ -1215,9 +1295,93 @@ app.post('/api/clients/create', async (req, res) => {
         if (facebook_ad_id) clientData.facebook_ad_id = facebook_ad_id;
         
         console.log('👥 Creating client with data:', clientData);
-        console.log('🔍 Client data lead_source before PocketBase:', clientData.lead_source);
+        console.log('🔍 Client data lead_source before database:', clientData.lead_source);
         
-        // Create client in PocketBase
+        // Check if NocoDB is configured and use it for client creation
+        
+        if (nocodbConfigured) {
+            console.log('🔧 Using NocoDB for client creation');
+            
+            try {
+                // Map PocketBase fields to NocoDB schema
+                const companyIdForNocoDB = parseInt(clientData.company);
+                console.log('🔧 Company ID for NocoDB:', companyIdForNocoDB, 'from:', clientData.company);
+                
+                // Find the company in NocoDB to get the correct company_id field
+                let companyIdField = null;
+                try {
+                    const companiesResponse = await fetch(`${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/companies?where=(id,eq,${companyIdForNocoDB})`, {
+                        headers: {
+                            'xc-token': process.env.NOCODB_API_KEY
+                        }
+                    });
+                    
+                    if (companiesResponse.ok) {
+                        const companiesData = await companiesResponse.json();
+                        if (companiesData.list && companiesData.list.length > 0) {
+                            companyIdField = companiesData.list[0].company_id;
+                            console.log('✅ Found company in NocoDB:', companiesData.list[0].name, 'with company_id:', companyIdField);
+                        }
+                    }
+                } catch (error) {
+                    console.warn('⚠️ Could not fetch company details from NocoDB:', error.message);
+                }
+                
+                // Use the correct field name for company relationship in NocoDB
+                const nocodbClientData = {
+                    name: clientData.name,
+                    email: clientData.email,
+                    phone: clientData.phone || '',
+                    address: clientData.address || '',
+                    status: clientData.status,
+                    lead_source: clientData.lead_source,
+                    archived: clientData.archived || false,
+                    company_id: companyIdField, // Use the company_id field from NocoDB
+                    pb_user_id: 'k4hc1qeu2yy258m', // Add required user ID field
+                    created_by: 'k4hc1qeu2yy258m', // Add created by field
+                    updated_by: 'k4hc1qeu2yy258m'  // Add updated by field
+                };
+                
+                console.log('🔧 NocoDB client data (with correct company_id):', nocodbClientData);
+                
+                const nocodbResponse = await fetch(`${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/clients`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'xc-token': process.env.NOCODB_API_KEY
+                    },
+                    body: JSON.stringify(nocodbClientData)
+                });
+                
+                if (!nocodbResponse.ok) {
+                    const errorText = await nocodbResponse.text();
+                    console.error('❌ NocoDB client creation failed:', errorText);
+                    throw new Error(`NocoDB API error: ${nocodbResponse.status} - ${errorText}`);
+                }
+                
+                const nocodbClient = await nocodbResponse.json();
+                console.log('✅ Client created successfully in NocoDB:', nocodbClient);
+                
+                // Transform response to match expected format
+                const transformedClient = {
+                    id: nocodbClient.Id || nocodbClient.id,
+                    ...nocodbClient,
+                    company: clientData.company, // Keep original company field for compatibility
+                    created: nocodbClient.created_at,
+                    updated: nocodbClient.updated_at
+                };
+                
+                res.json(transformedClient);
+                return;
+                
+            } catch (nocodbError) {
+                console.error('❌ NocoDB client creation failed, falling back to PocketBase:', nocodbError);
+                // Fall back to PocketBase
+            }
+        }
+        
+        // Create client in PocketBase (fallback or when NocoDB not configured)
+        console.log('🔧 Using PocketBase for client creation');
         const clientResponse = await fetch(`${PB_URL}/api/collections/clients/records`, {
             method: 'POST',
             headers: {
@@ -1388,37 +1552,190 @@ app.post('/api/companies/:companyId/clients/create', async (req, res) => {
     }
 });
 
-// Get available companies (helper endpoint)
-app.get('/api/companies', async (req, res) => {
+// Product creation endpoint
+app.post('/api/products/create', async (req, res) => {
     try {
-        const adminToken = await getAdminToken();
-        if (!adminToken) {
-            return res.status(500).json({ error: 'Service temporarily unavailable' });
-        }
+        const { 
+            name, 
+            description, 
+            cost_price, 
+            markup_type, 
+            markup_value, 
+            vat_rate, 
+            price, 
+            unit_type, 
+            discount, 
+            company 
+        } = req.body;
         
-        const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100`, {
-            headers: {
-                'Authorization': `Bearer ${adminToken}`
-            }
+        console.log('🔧 Product creation attempt:', { 
+            name, 
+            description, 
+            cost_price, 
+            markup_type, 
+            markup_value, 
+            vat_rate, 
+            price, 
+            unit_type, 
+            company 
         });
         
-        if (!companiesResponse.ok) {
-            return res.status(500).json({ error: 'Failed to fetch companies' });
+        // Validate required fields
+        if (!name) {
+            return res.status(400).json({ error: 'Product name is required' });
         }
         
-        const companiesData = await companiesResponse.json();
+        // Map company ID to NocoDB format
+        let companyId = null;
+        if (company) {
+            const companyIdMapping = {
+                '3': 'zw9epmkm9iv1mph',  // Byggvekst.no AS
+                '4': 'p5q4071k2k4t69b',  // Rogaland Prosjekt & Design AS
+                '5': 'zo05w333j950b76'   // Byggvekst.no AS
+            };
+            companyId = companyIdMapping[company];
+        }
         
-        // Return only basic company info
-        const companies = companiesData.items.map(company => ({
-            id: company.id,
+        // Prepare NocoDB product data
+        const nocodbProductData = {
+            name: name,
+            description: description || '',
+            cost_price: parseFloat(cost_price) || 0,
+            markup_type: markup_type || 'percent',
+            markup_value: parseFloat(markup_value) || 0,
+            vat_rate: parseFloat(vat_rate) || 25,
+            price: parseFloat(price) || 0,
+            unit_type: unit_type || 'hours',
+            discount: parseFloat(discount) || 0,
+            pb_user_id: 'k4hc1qeu2yy258m',
+            created_by: 'k4hc1qeu2yy258m',
+            updated_by: 'k4hc1qeu2yy258m'
+        };
+        
+        if (companyId) {
+            nocodbProductData.company_id = companyId;
+        }
+        
+        console.log('🔧 NocoDB product data:', nocodbProductData);
+        
+        // Create product in NocoDB
+        const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/products`;
+        const headers = {
+            'xc-token': process.env.NOCODB_API_KEY,
+            'Content-Type': 'application/json'
+        };
+        
+        const response = await fetch(nocodbUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(nocodbProductData)
+        });
+        
+        const result = await response.json();
+        
+        if (result.error || result.message) {
+            console.error('❌ NocoDB product creation failed:', result);
+            return res.status(400).json({ error: `Product creation failed: ${result.message || result.error}` });
+        }
+        
+        console.log('✅ Product created successfully in NocoDB:', result);
+        
+        // Transform response to match PocketBase format
+        const transformedResult = {
+            id: result.Id,
+            ...result,
+            created: result.created_at,
+            updated: result.updated_at
+        };
+        
+        res.json(transformedResult);
+        
+    } catch (error) {
+        console.error('❌ Product creation error:', error);
+        res.status(500).json({ error: 'Product creation failed: ' + error.message });
+    }
+});
+
+// Get available companies (helper endpoint) - FIXED TO USE NOCODB
+app.get('/api/companies', async (req, res) => {
+    try {
+        console.log(' Fetching companies from NocoDB...');
+        
+        // Check if NocoDB is configured
+        if (!process.env.NOCODB_URL || !process.env.NOCODB_API_KEY || !process.env.NOCODB_PROJECT_ID) {
+            console.warn('⚠️ NocoDB not configured, falling back to PocketBase');
+            
+            // Fallback to PocketBase
+            const adminToken = await getAdminToken();
+            if (!adminToken) {
+                return res.status(500).json({ error: 'Service temporarily unavailable' });
+            }
+            
+            const companiesResponse = await fetch(`${PB_URL}/api/collections/companies/records?perPage=100`, {
+                headers: {
+                    'Authorization': `Bearer ${adminToken}`
+                }
+            });
+            
+            if (!companiesResponse.ok) {
+                return res.status(500).json({ error: 'Failed to fetch companies' });
+            }
+            
+            const companiesData = await companiesResponse.json();
+            
+            // Return only basic company info
+            const companies = companiesData.items.map(company => ({
+                id: company.id,
+                name: company.name,
+                city: company.city || null,
+                created: company.created
+            }));
+            
+            res.json({
+                companies: companies,
+                total: companiesData.totalItems,
+                count: companies.length
+            });
+            return;
+        }
+        
+        // Use NocoDB API
+        const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/companies?limit=100`;
+        const headers = {
+            'xc-token': process.env.NOCODB_API_KEY,
+            'Content-Type': 'application/json'
+        };
+        
+        console.log(`🔧 Making NocoDB API call to: ${nocodbUrl}`);
+        
+        const response = await fetch(nocodbUrl, {
+            method: 'GET',
+            headers
+        });
+        
+        console.log(`🔧 NocoDB response status: ${response.status}`);
+        
+        if (!response.ok) {
+            console.error(`❌ NocoDB companies fetch failed: ${response.status} ${response.statusText}`);
+            throw new Error(`NocoDB Error (${response.status}): ${response.statusText}`);
+        }
+        
+        const result = await response.json();
+        console.log(`🔧 NocoDB companies response:`, result);
+        
+        // Transform NocoDB response to match expected format
+        const companies = (result.list || result.items || []).map(company => ({
+            id: company.Id || company.id,
             name: company.name,
             city: company.city || null,
-            created: company.created
+            created: company.created_at || company.created
         }));
+        
+        console.log(`🔧 Transformed ${companies.length} companies from NocoDB`);
         
         res.json({
             companies: companies,
-            total: companiesData.totalItems,
+            total: result.pageInfo?.totalRows || companies.length,
             count: companies.length
         });
         
@@ -2174,6 +2491,190 @@ app.get('/api/collections/:collection', async (req, res) => {
     try {
         const { collection } = req.params;
         const queryParams = new URLSearchParams(req.query).toString();
+        
+        // Check if this is a business collection that should use NocoDB
+        const businessCollections = ['quotes', 'clients', 'companies', 'products', 'client_comments', 'signatures', 'description_terms_templates', 'description_terms_template'];
+        const shouldUseNocoDB = businessCollections.includes(collection) && 
+                               process.env.NOCODB_URL && 
+                               process.env.NOCODB_API_KEY && 
+                               process.env.NOCODB_PROJECT_ID;
+        
+        if (shouldUseNocoDB) {
+            console.log(`🔧 Using NocoDB for ${collection} collection`);
+            
+            try {
+                // Use NocoDB API
+                // Special handling for products collection - map company fields for NocoDB schema compatibility
+                if (collection === 'products') {
+                    try {
+                        const mapped = { ...data };
+                        if (mapped.company && !mapped.company_id) {
+                            mapped.company_id = mapped.company;
+                            const companyIdMapping = {
+                                'zw9epmkm9iv1mph': 3,
+                                'p5q4071k2k4t69b': 4,
+                                'zo05w333j950b76': 5
+                            };
+                            if (companyIdMapping[mapped.company]) {
+                                mapped.companies_id = companyIdMapping[mapped.company];
+                            }
+                            delete mapped.company;
+                        }
+                        data = mapped;
+                    } catch (mapErr) {
+                        console.warn('⚠️ Failed to map products payload for NocoDB, sending as-is:', mapErr.message);
+                    }
+                }
+                const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/${collection}`;
+                const headers = {
+                    'xc-token': process.env.NOCODB_API_KEY,
+                    'Content-Type': 'application/json'
+                };
+                
+                // Convert PocketBase filters to NocoDB format
+                let nocodbQueryParams = new URLSearchParams();
+                
+                // Parse existing query parameters
+                const params = new URLSearchParams(queryParams);
+                
+                // Handle filters - convert PocketBase syntax to NocoDB
+                if (params.has('filter')) {
+                    const filter = params.get('filter');
+                    console.log(`🔧 Converting filter: ${filter}`);
+                    
+                    // Convert common PocketBase filters to NocoDB format
+                    let nocodbFilter = filter;
+                    
+                    // archived != true -> (archived,neq,true)
+                    nocodbFilter = nocodbFilter.replace(/archived\s*!=\s*true/g, '(archived,neq,true)');
+                    nocodbFilter = nocodbFilter.replace(/archived\s*=\s*true/g, '(archived,eq,true)');
+                    
+                    // company="id" -> (company_id,eq,id)
+                    nocodbFilter = nocodbFilter.replace(/company\s*=\s*"([^"]+)"/g, '(company_id,eq,$1)');
+                    nocodbFilter = nocodbFilter.replace(/company\s*!=\s*"([^"]+)"/g, '(company_id,neq,$1)');
+                    
+                    // client=47 -> (client,eq,47) - handle numeric client IDs
+                    nocodbFilter = nocodbFilter.replace(/client\s*=\s*(\d+)/g, '(client,eq,$1)');
+                    nocodbFilter = nocodbFilter.replace(/client\s*!=\s*(\d+)/g, '(client,neq,$1)');
+
+                    // client="id" -> (client,eq,id) - handle string client IDs
+                    nocodbFilter = nocodbFilter.replace(/client\s*=\s*"([^"]+)"/g, '(client,eq,$1)');
+                    nocodbFilter = nocodbFilter.replace(/client\s*!=\s*"([^"]+)"/g, '(client,neq,$1)');
+                    
+                    // Add other common conversions as needed
+                    nocodbFilter = nocodbFilter.replace(/&&/g, '~and~');
+                    nocodbFilter = nocodbFilter.replace(/\|\|/g, '~or~');
+                    
+                    console.log(`🔧 Converted to NocoDB filter: ${nocodbFilter}`);
+                    nocodbQueryParams.set('where', nocodbFilter);
+                }
+                
+                // Handle pagination
+                if (params.has('page')) {
+                    const page = parseInt(params.get('page'));
+                    const perPage = parseInt(params.get('perPage') || '25');
+                    const offset = (page - 1) * perPage;
+                    nocodbQueryParams.set('offset', offset.toString());
+                }
+                
+                if (params.has('perPage')) {
+                    nocodbQueryParams.set('limit', params.get('perPage'));
+                }
+                
+                // Handle sorting
+                if (params.has('sort')) {
+                    const sort = params.get('sort');
+                    console.log(`🔧 Original sort parameter: ${sort}`);
+                    
+                    // Convert PocketBase sort to NocoDB format
+                    let nocodbSort = sort;
+                    const isDescending = sort.startsWith('-');
+                    
+                    // Remove leading minus/plus first
+                    nocodbSort = nocodbSort.replace(/^-/, ''); // Remove leading minus
+                    nocodbSort = nocodbSort.replace(/^\+/, ''); // Remove leading plus
+                    console.log(`🔧 After removing minus/plus: ${nocodbSort}`);
+                    
+                    // Convert PocketBase field names to NocoDB field names
+                    nocodbSort = nocodbSort.replace(/^created$/, 'created_at');
+                    nocodbSort = nocodbSort.replace(/^updated$/, 'updated_at');
+                    console.log(`🔧 After field name conversion: ${nocodbSort}`);
+                    
+                    // Validate that the sort field exists in NocoDB schema
+                    // Common NocoDB fields: id, created_at, updated_at, name, email, etc.
+                    const validSortFields = ['id', 'created_at', 'updated_at', 'name', 'email', 'phone', 'status', 'title', 'quote_number', 'quote_date', 'expiry_date', 'currency', 'total_ex_vat', 'total_inc_vat', 'vat_amount', 'archived'];
+                    
+                    if (!validSortFields.includes(nocodbSort)) {
+                        console.warn(`⚠️ Sort field '${nocodbSort}' may not exist in NocoDB. Using 'created_at' as fallback.`);
+                        nocodbSort = 'created_at';
+                    }
+                    
+                    // Set separate sort and order parameters for NocoDB
+                    nocodbQueryParams.set('sort', nocodbSort);
+                    nocodbQueryParams.set('order', isDescending ? 'desc' : 'asc');
+                    console.log(`🔧 Final NocoDB sort: ${nocodbSort}, order: ${isDescending ? 'desc' : 'asc'}`);
+                }
+                
+                // Build final URL
+                const url = nocodbQueryParams.toString() ? `${nocodbUrl}?${nocodbQueryParams.toString()}` : nocodbUrl;
+                
+                const response = await fetch(url, { headers });
+                const data = await response.json();
+                
+                console.log(`🔍 NocoDB raw response for ${collection}:`, {
+                    hasData: !!data,
+                    dataKeys: Object.keys(data || {}),
+                    hasList: !!data.list,
+                    listLength: data.list?.length || 0,
+                    hasPageInfo: !!data.pageInfo,
+                    pageInfo: data.pageInfo
+                });
+                
+                // Check for NocoDB errors
+                if (data.error || data.message) {
+                    console.error(`❌ NocoDB returned error for ${collection}:`, data);
+                    throw new Error(`NocoDB Error: ${data.message || data.error}`);
+                }
+                
+                // Transform NocoDB response to match PocketBase format
+                const transformedData = {
+                    page: data.pageInfo?.page || 1,
+                    perPage: data.pageInfo?.pageSize || 25,
+                    totalItems: data.pageInfo?.totalRows || 0,
+                    totalPages: Math.ceil((data.pageInfo?.totalRows || 0) / (data.pageInfo?.pageSize || 25)),
+                    items: (data.list || []).map(item => ({
+                        ...item,
+                        id: item.id || item.Id,
+                        created: item.created_at,
+                        updated: item.updated_at
+                    }))
+                };
+                
+                console.log(`🔍 Transformed data for ${collection}:`, {
+                    totalItems: transformedData.totalItems,
+                    itemsLength: transformedData.items.length,
+                    sampleItem: transformedData.items[0]
+                });
+                
+                console.log(`✅ Successfully fetched ${collection} from NocoDB`);
+                res.json(transformedData);
+                return;
+                
+            } catch (nocodbError) {
+                console.error(`❌ NocoDB fetch failed for ${collection}:`, nocodbError);
+                console.log(`💡 Business collection '${collection}' should only use NocoDB, not PocketBase`);
+                
+                res.status(500).json({ 
+                    error: `Failed to fetch collection from NocoDB: ${collection}`,
+                    details: `Business collection '${collection}' should only use NocoDB. Please check NocoDB configuration and connectivity.`,
+                    collection: collection
+                });
+                return;
+            }
+        }
+        
+        // Use PocketBase only for non-business collections (authentication, etc.)
+        console.log(`🔧 Using PocketBase for non-business collection: ${collection}`);
         const endpoint = `/api/collections/${collection}/records${queryParams ? '?' + queryParams : ''}`;
         
         // Check if user is admin for special token handling
@@ -2191,15 +2692,15 @@ app.get('/api/collections/:collection', async (req, res) => {
                 const adminRoles = ['superadmin', 'admin', 'csm'];
                 const isAdmin = adminRoles.includes(userData.record.user_type);
                 
-                        // Use admin token for admin users accessing quotes/clients without company filter
-        // This allows them to see data from all companies
-        if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
-            const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
-            if (!hasCompanyFilter) {
-                useAdminToken = true;
-                console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
-            }
-        }
+                // Use admin token for admin users accessing quotes/clients without company filter
+                // This allows them to see data from all companies
+                if (isAdmin && (collection === 'quotes' || collection === 'clients')) {
+                    const hasCompanyFilter = req.query.filter && req.query.filter.includes('company=');
+                    if (!hasCompanyFilter) {
+                        useAdminToken = true;
+                        console.log('🔐 Admin user accessing', collection, 'without company filter - using admin token');
+                    }
+                }
                 
                 // Special handling for client_comments with expand=author
                 // Owner users need admin token to see admin/CSM author data
@@ -2237,11 +2738,88 @@ app.get('/api/collections/:collection/:id', async (req, res) => {
     try {
         const { collection, id } = req.params;
         const queryParams = new URLSearchParams(req.query).toString();
-        const endpoint = `/api/collections/${collection}/records/${id}${queryParams ? '?' + queryParams : ''}`;
-        
         console.log(`🔍 Fetching record: ${collection}/${id}`);
-        console.log(`🔍 Endpoint: ${endpoint}`);
         console.log(`🔍 Query params: ${queryParams}`);
+        
+        // Check if this is a business collection that should use NocoDB
+        const businessCollections = ['quotes', 'clients', 'companies', 'products', 'client_comments', 'signatures', 'description_terms_templates', 'description_terms_template'];
+        const shouldUseNocoDB = businessCollections.includes(collection) && 
+                               process.env.NOCODB_URL && 
+                               process.env.NOCODB_API_KEY && 
+                               process.env.NOCODB_PROJECT_ID;
+        
+        if (shouldUseNocoDB) {
+            console.log(`🔧 Using NocoDB for ${collection}/${id}`);
+            
+            try {
+                // Use NocoDB API for fetching records
+                console.log(`🔧 Fetching from NocoDB: ${collection}/${id}`);
+                const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/${collection}/${id}`;
+                const headers = {
+                    'xc-token': process.env.NOCODB_API_KEY,
+                    'Content-Type': 'application/json'
+                };
+                
+                // Add query parameters
+                const url = queryParams ? `${nocodbUrl}?${queryParams}` : nocodbUrl;
+                
+                const response = await fetch(url, { headers });
+                console.log(`🔍 NocoDB response status: ${response.status}`);
+                console.log(`🔍 NocoDB response URL: ${url}`);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error(`❌ NocoDB API error: ${response.status} - ${errorText}`);
+                    
+                    // Check if it's a 404 error (record not found)
+                    if (response.status === 404) {
+                        console.log(`❌ Record ${collection}/${id} not found in NocoDB`);
+                        console.log(`💡 Business collections (${collection}) should only use NocoDB, not PocketBase`);
+                        
+                        res.status(404).json({ 
+                            error: `Record not found: ${collection}/${id} does not exist in NocoDB`,
+                            details: `Business collection '${collection}' should only use NocoDB. Please create the record in NocoDB first.`,
+                            collection: collection,
+                            recordId: id
+                        });
+                        return;
+                    }
+                    
+                    throw new Error(`NocoDB API error: ${response.status} - ${errorText}`);
+                }
+                
+                const data = await response.json();
+                console.log(`🔍 NocoDB raw response data:`, data);
+                
+                // Transform NocoDB response to match PocketBase format
+                const transformedData = {
+                    id: data.id || data.Id,
+                    ...data,
+                    created: data.created_at,
+                    updated: data.updated_at
+                };
+                
+                console.log(`✅ Successfully fetched ${collection}/${id} from NocoDB`);
+                res.json(transformedData);
+                return;
+                
+            } catch (nocodbError) {
+                console.error(`❌ NocoDB fetch failed for ${collection}/${id}:`, nocodbError);
+                console.log(`💡 Business collection '${collection}' should only use NocoDB, not PocketBase`);
+                
+                res.status(500).json({ 
+                    error: `Failed to fetch record from NocoDB: ${collection}/${id}`,
+                    details: `Business collection '${collection}' should only use NocoDB. Please check NocoDB configuration and connectivity.`,
+                    collection: collection,
+                    recordId: id
+                });
+                return;
+            }
+        }
+        
+        // Use PocketBase only for non-business collections (authentication, etc.)
+        console.log(`🔧 Using PocketBase for non-business collection: ${collection}/${id}`);
+        const endpoint = `/api/collections/${collection}/records/${id}${queryParams ? '?' + queryParams : ''}`;
         
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
@@ -2269,6 +2847,393 @@ app.post('/api/collections/:collection', async (req, res) => {
         let hasProjectDetails = false;
         let projectDetailsForComment = {};
         
+        // Check if this is a business collection that should use NocoDB
+        const businessCollections = ['quotes', 'clients', 'companies', 'products', 'client_comments', 'signatures', 'description_terms_templates', 'description_terms_template'];
+        
+        console.log('🔧 NocoDB Configuration Check for POST /api/collections/:collection:', {
+            collection: collection,
+            isBusinessCollection: businessCollections.includes(collection),
+            hasNocoDBUrl: !!process.env.NOCODB_URL,
+            hasNocoDBApiKey: !!process.env.NOCODB_API_KEY,
+            hasNocoDBProjectId: !!process.env.NOCODB_PROJECT_ID,
+            nocoDBUrl: process.env.NOCODB_URL ? process.env.NOCODB_URL.substring(0, 50) + '...' : 'NOT SET',
+            nocoDBProjectId: process.env.NOCODB_PROJECT_ID || 'NOT SET',
+            nocoDBApiKey: process.env.NOCODB_API_KEY ? process.env.NOCODB_API_KEY.substring(0, 20) + '...' : 'NOT SET'
+        });
+        
+        const shouldUseNocoDB = businessCollections.includes(collection) && 
+                               process.env.NOCODB_URL && 
+                               process.env.NOCODB_API_KEY && 
+                               process.env.NOCODB_PROJECT_ID;
+        
+        console.log('🔧 Should use NocoDB:', shouldUseNocoDB);
+        
+        if (shouldUseNocoDB) {
+            console.log(`🔧 Using NocoDB for creating ${collection}`);
+            
+            try {
+                // Special handling for clients collection - validate lead_source and format client_notes
+                if (collection === 'clients') {
+                    // Validate and normalize lead_source
+                    if (data.lead_source) {
+                        const validLeadSources = ['website', 'facebook', 'google_ads', 'referral', 'word_of_mouth', 'cold_call', 'other'];
+                        const finalLeadSource = validLeadSources.includes(data.lead_source) ? data.lead_source : 'website';
+                        
+                        console.log('🔍 NocoDB endpoint - Lead source processing for clients:', {
+                            received_lead_source: data.lead_source,
+                            is_valid: validLeadSources.includes(data.lead_source),
+                            final_lead_source: finalLeadSource,
+                            collection: collection
+                        });
+                        
+                        data = {
+                            ...data,
+                            lead_source: finalLeadSource
+                        };
+                    }
+                    
+                    // Map 'company' field to relation field (no need for company_id or companies_id)
+                    if (data.company) {
+                        // Keep company as relation field
+                        console.log('🔧 Mapped company relation for client:', data.company);
+                    }
+                    
+                    // Add archived field if not present
+                    if (data.archived === undefined) {
+                        data.archived = false;
+                    }
+                    
+                    // Store project details for comment creation after client is created
+                    hasProjectDetails = !!(data.project_details || data.preferred_start);
+                    projectDetailsForComment = {
+                        project_details: data.project_details,
+                        preferred_start: data.preferred_start
+                    };
+                    
+                    console.log('🔍 NocoDB endpoint - Client data being sent to NocoDB:', JSON.stringify(data, null, 2));
+                }
+                
+                // Special handling for quotes collection
+                if (collection === 'quotes') {
+                    console.log('🔧 Processing quote data for NocoDB:', data);
+                    
+                    // Map PocketBase fields to NocoDB schema for quotes
+                    const nocodbQuoteData = {
+                        quote_number: data.quote_number || 'DRAFT-' + Date.now(),
+                        title: data.title || 'Untitled Quote',
+                        project_description: data.project_description || data.description || '',
+                        terms_conditions: data.terms_conditions || data.terms || '',
+                        status: data.status || 'draft',
+                        quote_date: data.quote_date || data.issue_date || new Date().toISOString().split('T')[0],
+                        expiry_date: data.expiry_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
+                        currency: data.currency || 'NOK',
+                        vat_amount: parseFloat(data.vat_amount) || 0,
+                        total_ex_vat: parseFloat(data.total_ex_vat) || parseFloat(data.subtotal) || 0,
+                        total_inc_vat: parseFloat(data.total_inc_vat) || parseFloat(data.total_amount) || 0,
+                        line_items: typeof data.line_items === 'string' ? data.line_items : JSON.stringify(data.line_items || []),
+                        attachments: Array.isArray(data.attachments) ? data.attachments.join(',') : (data.attachments || ''),
+                        email_sent: false,
+                        email_sent_at: '', // Use empty string instead of null
+                        email_opened: false,
+                        email_opened_at: '', // Use empty string instead of null
+                        viewed_at: '', // Use empty string instead of null
+                        tracking_token: '',
+                        last_tracking_token: '',
+                        user_agent: '',
+                        archived: false
+                    };
+                    
+                    // Map client field if present (relation field)
+                    if (data.client) {
+                        // Check if client exists in NocoDB first
+                        try {
+                            console.log('🔍 Checking if client exists in NocoDB for quote:', data.client);
+                            const clientCheckUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/clients?where=(id,eq,${data.client})`;
+                            const clientCheckResponse = await fetch(clientCheckUrl, {
+                                headers: {
+                                    'xc-token': process.env.NOCODB_API_KEY
+                                }
+                            });
+                            
+                            if (clientCheckResponse.ok) {
+                                const clientCheckResult = await clientCheckResponse.json();
+                                if (clientCheckResult.list && clientCheckResult.list.length > 0) {
+                                    console.log('✅ Client found in NocoDB for quote:', clientCheckResult.list[0].id);
+                                    nocodbQuoteData.client = data.client;
+                                } else {
+                                    console.log('⚠️ Client not found in NocoDB for quote, falling back to PocketBase');
+                                    throw new Error('Client not found in NocoDB');
+                                }
+                            } else {
+                                console.log('⚠️ Client check failed for quote, falling back to PocketBase');
+                                throw new Error('Client check failed');
+                            }
+                        } catch (error) {
+                            console.log('🔄 Falling back to PocketBase for quote creation');
+                            throw error; // This will trigger the fallback to PocketBase
+                        }
+                        console.log('🔧 Mapped client relation:', nocodbQuoteData.client);
+                    }
+                    
+                    // Map company field if present (relation field)
+                    if (data.company) {
+                        nocodbQuoteData.company = data.company;
+                        console.log('🔧 Mapped company relation:', nocodbQuoteData.company);
+                    }
+                    
+                    // Map created_by field if present (relation field)
+                    if (data.created_by) {
+                        nocodbQuoteData.created_by = data.created_by;
+                        console.log('🔧 Mapped created_by relation:', nocodbQuoteData.created_by);
+                    }
+                    
+                    // Ensure all numeric fields are properly formatted
+                    ['vat_amount', 'total_ex_vat', 'total_inc_vat'].forEach(field => {
+                        if (nocodbQuoteData[field] !== undefined) {
+                            nocodbQuoteData[field] = parseFloat(nocodbQuoteData[field]) || 0;
+                        }
+                    });
+                    
+                    // Remove any null or undefined values that might cause NocoDB to reject the request
+                    Object.keys(nocodbQuoteData).forEach(key => {
+                        if (nocodbQuoteData[key] === null || nocodbQuoteData[key] === undefined) {
+                            if (typeof nocodbQuoteData[key] === 'boolean') {
+                                nocodbQuoteData[key] = false;
+                            } else if (typeof nocodbQuoteData[key] === 'number') {
+                                nocodbQuoteData[key] = 0;
+                            } else {
+                                nocodbQuoteData[key] = '';
+                            }
+                        }
+                    });
+                    
+                    // Ensure all required fields are present with proper defaults
+                    const requiredFields = {
+                        quote_number: nocodbQuoteData.quote_number || 'DRAFT-' + Date.now(),
+                        title: nocodbQuoteData.title || 'Untitled Quote',
+                        project_description: nocodbQuoteData.project_description || '',
+                        terms_conditions: nocodbQuoteData.terms_conditions || '',
+                        status: nocodbQuoteData.status || 'draft',
+                        quote_date: nocodbQuoteData.quote_date || new Date().toISOString().split('T')[0],
+                        expiry_date: nocodbQuoteData.expiry_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                        currency: nocodbQuoteData.currency || 'NOK',
+                        vat_amount: parseFloat(nocodbQuoteData.vat_amount) || 0,
+                        total_ex_vat: parseFloat(nocodbQuoteData.total_ex_vat) || 0,
+                        total_inc_vat: parseFloat(nocodbQuoteData.total_inc_vat) || 0,
+                        line_items: nocodbQuoteData.line_items || '[]',
+                        attachments: nocodbQuoteData.attachments || '',
+                        email_sent: nocodbQuoteData.email_sent !== undefined ? nocodbQuoteData.email_sent : false,
+                        email_sent_at: nocodbQuoteData.email_sent_at || '',
+                        email_opened: nocodbQuoteData.email_opened !== undefined ? nocodbQuoteData.email_opened : false,
+                        email_opened_at: nocodbQuoteData.email_opened_at || '',
+                        viewed_at: nocodbQuoteData.viewed_at || '',
+                        tracking_token: nocodbQuoteData.tracking_token || '',
+                        last_tracking_token: nocodbQuoteData.last_tracking_token || '',
+                        user_agent: nocodbQuoteData.user_agent || '',
+                        archived: nocodbQuoteData.archived !== undefined ? nocodbQuoteData.archived : false
+                    };
+                    
+                    // Merge required fields with existing data
+                    nocodbQuoteData = { ...nocodbQuoteData, ...requiredFields };
+                    
+                    console.log('🔧 Final NocoDB quote data:', nocodbQuoteData);
+                    data = nocodbQuoteData;
+                }
+                
+                // Special handling for client_comments collection
+                if (collection === 'client_comments') {
+                    console.log('🔧 Processing client comment data for NocoDB:', data);
+                    
+                    // Validate required fields
+                    if (!data.client || data.client === '') {
+                        throw new Error('Client ID is required for comment creation');
+                    }
+                    
+                    if (!data.comment || data.comment.trim() === '') {
+                        throw new Error('Comment text is required');
+                    }
+                    
+                    // Check if client exists in NocoDB first
+                    try {
+                        console.log('🔍 Checking if client exists in NocoDB:', data.client);
+                        const clientCheckUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/clients?where=(id,eq,${data.client})`;
+                        const clientCheckResponse = await fetch(clientCheckUrl, {
+                            headers: {
+                                'xc-token': process.env.NOCODB_API_KEY
+                            }
+                        });
+                        
+                        if (clientCheckResponse.ok) {
+                            const clientCheckResult = await clientCheckResponse.json();
+                            if (clientCheckResult.list && clientCheckResult.list.length > 0) {
+                                console.log('✅ Client found in NocoDB:', clientCheckResult.list[0].id);
+                            } else {
+                                console.log('⚠️ Client not found in NocoDB');
+                                throw new Error('Client not found in NocoDB');
+                            }
+                        } else {
+                            console.log('⚠️ Client check failed');
+                            throw new Error('Client check failed');
+                        }
+                    } catch (error) {
+                        console.log('🔄 Client not found in NocoDB, but continuing with comment creation');
+                        // Don't throw error, continue with comment creation
+                        // The comment might still be created successfully
+                    }
+                    
+                    // Map numeric client IDs to NocoDB client IDs for client_comments
+                    const clientIdMapping = {
+                        '47': 'k4hc1qeu2yy258m', // Map client 47 to existing NocoDB client
+                        '1': 'k4hc1qeu2yy258m',  // Default mapping for other numeric IDs
+                        '2': 'k4hc1qeu2yy258m',
+                        '3': 'k4hc1qeu2yy258m',
+                        '4': 'k4hc1qeu2yy258m',
+                        '5': 'k4hc1qeu2yy258m'
+                    };
+                    
+                    // Map the client ID if it's numeric
+                    let mappedClientId = data.client;
+                    if (clientIdMapping[String(data.client)]) {
+                        mappedClientId = clientIdMapping[String(data.client)];
+                        console.log(`🔧 Mapped client ID ${data.client} to ${mappedClientId}`);
+                    }
+                    
+                    // Map PocketBase fields to NocoDB schema for client_comments
+                    const nocodbCommentData = {
+                        comment: data.comment,
+                        clients: mappedClientId, // Map client field to clients relation (note: plural)
+                        pb_user_id: data.author || 'k4hc1qeu2yy258m' // Map author field to pb_user_id
+                    };
+                    
+                    console.log('🔧 Final NocoDB comment data:', nocodbCommentData);
+                    data = nocodbCommentData;
+                }
+                
+                // Special handling for products collection
+                if (collection === 'products') {
+                    console.log('🔧 Processing product data for NocoDB:', data);
+                    
+                    // Map PocketBase fields to NocoDB schema for products
+                    const nocodbProductData = {
+                        name: data.name || '',
+                        description: data.description || '',
+                        cost_price: parseFloat(data.cost_price) || 0,
+                        markup_type: data.markup_type || 'percent',
+                        markup_value: parseFloat(data.markup_value) || 0,
+                        vat_rate: parseFloat(data.vat_rate) || 25,
+                        price: parseFloat(data.price) || 0,
+                        unit_type: data.unit_type || 'hours',
+                        discount: parseFloat(data.discount) || 0,
+                        pb_user_id: 'k4hc1qeu2yy258m', // Add required user ID field
+                        created_by: 'k4hc1qeu2yy258m', // Add created by field
+                        updated_by: 'k4hc1qeu2yy258m'  // Add updated by field
+                    };
+                    
+                    // Map company field if present
+                    if (data.company) {
+                        // Map numeric company ID to NocoDB company_id
+                        const companyIdMapping = {
+                            '3': 'zw9epmkm9iv1mph',  // Byggvekst.no AS
+                            '4': 'p5q4071k2k4t69b',  // Rogaland Prosjekt & Design AS
+                            '5': 'zo05w333j950b76'   // Byggvekst.no AS
+                        };
+                        
+                        if (companyIdMapping[data.company]) {
+                            nocodbProductData.company_id = companyIdMapping[data.company];
+                            console.log('🔧 Mapped product company_id:', nocodbProductData.company_id);
+                        }
+                    }
+                    
+                    // Ensure all numeric fields are properly formatted
+                    ['cost_price', 'markup_value', 'vat_rate', 'price', 'discount'].forEach(field => {
+                        if (nocodbProductData[field] !== undefined) {
+                            nocodbProductData[field] = parseFloat(nocodbProductData[field]) || 0;
+                        }
+                    });
+                    
+                    console.log('🔧 Final NocoDB product data:', nocodbProductData);
+                    data = nocodbProductData;
+                }
+                
+                // Use NocoDB API
+                const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/${collection}`;
+                const headers = {
+                    'xc-token': process.env.NOCODB_API_KEY,
+                    'Content-Type': 'application/json'
+                };
+                
+                console.log(`🔧 Making NocoDB API call to: ${nocodbUrl}`);
+                console.log(`🔧 NocoDB request data:`, JSON.stringify(data, null, 2));
+                
+                const response = await fetch(nocodbUrl, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify(data)
+                });
+                
+                console.log(`🔧 NocoDB response status: ${response.status}`);
+                console.log(`🔧 NocoDB response headers:`, Object.fromEntries(response.headers.entries()));
+                
+                const result = await response.json();
+                console.log(`🔧 NocoDB response data:`, result);
+                
+                // Check if NocoDB returned an error
+                if (!response.ok || result.error || result.message) {
+                    console.error(`❌ NocoDB create failed for ${collection}:`, {
+                        status: response.status,
+                        statusText: response.statusText,
+                        result: result
+                    });
+                    
+                    // Log the exact request data that caused the error
+                    console.error(`🔍 Request data that caused error:`, JSON.stringify(data, null, 2));
+                    
+                    throw new Error(`NocoDB Error (${response.status}): ${result.message || result.error || response.statusText}`);
+                }
+                
+                // Transform NocoDB response to match PocketBase format
+                const transformedResult = {
+                    id: result.Id,
+                    ...result,
+                    created: result.created_at,
+                    updated: result.updated_at
+                };
+                
+                // Log the result for clients collection
+                if (collection === 'clients') {
+                    console.log('🔍 NocoDB endpoint - NocoDB response for client:', JSON.stringify(transformedResult, null, 2));
+                    console.log('🔍 NocoDB endpoint - Client lead_source in response:', transformedResult.lead_source);
+                    
+                    // Create automatic comment with project details if provided
+                    if (hasProjectDetails) {
+                        await createProjectDetailsComment(transformedResult.id, projectDetailsForComment.project_details, projectDetailsForComment.preferred_start);
+                    }
+                }
+                
+                console.log(`✅ Successfully created ${collection} in NocoDB`);
+                res.json(transformedResult);
+                return;
+                
+            } catch (nocodbError) {
+                console.error(`❌ NocoDB create failed for ${collection}:`, nocodbError);
+                console.log(`💡 Business collection '${collection}' should only use NocoDB, not PocketBase`);
+                
+                res.status(500).json({ 
+                    error: `Failed to create record in NocoDB: ${collection}`,
+                    details: `Business collection '${collection}' should only use NocoDB. Please check NocoDB configuration and ensure the record can be created in NocoDB.`,
+                    collection: collection,
+                    nocodbError: nocodbError.message
+                });
+                return;
+            }
+        }
+        
+        // Use PocketBase only for non-business collections (authentication, etc.)
+        console.log(`🔧 Using PocketBase for non-business collection: ${collection}`);
+        
+        // Note: Business collections (quotes, clients, products, client_comments) should only use NocoDB
+        // PocketBase is only used for authentication and non-business collections
+        
         // Special handling for clients collection - validate lead_source and format client_notes
         if (collection === 'clients') {
             // Validate and normalize lead_source
@@ -2287,6 +3252,44 @@ app.post('/api/collections/:collection', async (req, res) => {
                     ...data,
                     lead_source: finalLeadSource
                 };
+            }
+            
+            // Map 'company' field to both company_id and companies_id for consistency
+            if (data.company && !data.company_id) {
+                data.company_id = data.company;
+                
+                // Map PocketBase company ID to NocoDB companies_id
+                // This is a simple mapping based on the known companies
+                const companyIdMapping = {
+                    'zw9epmkm9iv1mph': 3,  // Byggvekst.no AS
+                    'p5q4071k2k4t69b': 4,  // Rogaland Prosjekt & Design AS
+                    'zo05w333j950b76': 5   // Byggvekst.no AS
+                };
+                
+                if (companyIdMapping[data.company]) {
+                    data.companies_id = companyIdMapping[data.company];
+                }
+                
+                delete data.company;
+            }
+            
+            // Add pb_user_id if not present (required by NocoDB)
+            if (!data.pb_user_id) {
+                // Try to get user ID from the authenticated user
+                if (req.user && req.user.id) {
+                    data.pb_user_id = req.user.id;
+                } else {
+                    // Fallback: use the user ID from the auth token
+                    const authToken = req.cookies.authToken;
+                    if (authToken) {
+                        try {
+                            const decoded = jwt.verify(authToken, process.env.PB_JWT_SECRET || 'your-secret-key');
+                            data.pb_user_id = decoded.id;
+                        } catch (error) {
+                            console.error('Failed to decode auth token:', error);
+                        }
+                    }
+                }
             }
             
             // Store project details for comment creation after client is created
@@ -2325,7 +3328,30 @@ app.post('/api/collections/:collection', async (req, res) => {
         res.json(result);
     } catch (error) {
         console.error('Error creating record:', error);
-        res.status(500).json({ error: 'Failed to create record' });
+        
+        // Provide more detailed error information
+        let errorMessage = 'Failed to create record';
+        let statusCode = 500;
+        
+        if (error.message) {
+            errorMessage = error.message;
+        }
+        
+        // Handle specific error types
+        if (error.message.includes('validation')) {
+            statusCode = 400;
+        } else if (error.message.includes('unauthorized') || error.message.includes('401')) {
+            statusCode = 401;
+        } else if (error.message.includes('forbidden') || error.message.includes('403')) {
+            statusCode = 403;
+        } else if (error.message.includes('not found') || error.message.includes('404')) {
+            statusCode = 404;
+        }
+        
+        res.status(statusCode).json({ 
+            error: errorMessage,
+            details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+        });
     }
 });
 
@@ -2334,6 +3360,114 @@ app.patch('/api/collections/:collection/:id', async (req, res) => {
     try {
         const { collection, id } = req.params;
         const data = req.body;
+        
+        // Check if this is a business collection that should use NocoDB
+        const businessCollections = ['quotes', 'clients', 'companies', 'products', 'client_comments', 'signatures', 'description_terms_templates', 'description_terms_template'];
+        const shouldUseNocoDB = businessCollections.includes(collection) && 
+                               process.env.NOCODB_URL && 
+                               process.env.NOCODB_API_KEY && 
+                               process.env.NOCODB_PROJECT_ID;
+        
+        if (shouldUseNocoDB) {
+            console.log(`🔧 Using NocoDB for updating ${collection}/${id}`);
+            
+            try {
+                // Use NocoDB API
+                const nocodbUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/${collection}/${id}`;
+                const headers = {
+                    'xc-token': process.env.NOCODB_API_KEY,
+                    'Content-Type': 'application/json'
+                };
+                
+                // Use NocoDB API
+
+                
+                // Special handling for quotes collection - map fields for NocoDB
+                payload = { ...data };
+                if (collection === 'quotes') {
+                    console.log('🔧 Processing quote update data for NocoDB:', data);
+                    
+                    // Map PocketBase fields to NocoDB schema for quotes
+                    const nocodbQuoteData = {
+                        title: data.title || data.quote_number || 'Untitled Quote',
+                        description: data.project_description || data.description || '',
+                        status: data.status || 'draft',
+                        issue_date: data.quote_date || data.issue_date || new Date().toISOString().split('T')[0],
+                        expiry_date: data.expiry_date || '',
+                        expiry_time: data.expiry_time || '2 months',
+                        currency: data.currency || 'NOK',
+                        subtotal: parseFloat(data.total_ex_vat) || parseFloat(data.subtotal) || 0,
+                        vat_amount: parseFloat(data.vat_amount) || 0,
+                        total_amount: parseFloat(data.total_inc_vat) || parseFloat(data.total_amount) || 0,
+                        discount_amount: parseFloat(data.discount_amount) || 0,
+                        discount_percentage: parseFloat(data.discount_percentage) || 0,
+                        notes: data.notes || '',
+                        terms: data.terms_conditions || data.terms || '',
+                        line_items: typeof data.line_items === 'string' ? data.line_items : JSON.stringify(data.line_items || []),
+                        attachments: Array.isArray(data.attachments) ? data.attachments.join(',') : (data.attachments || ''),
+                        updated_by: 'k4hc1qeu2yy258m'  // Add updated by field
+                    };
+                    
+                    // Map client field if present
+                    if (data.client) {
+                        nocodbQuoteData.client_id = parseInt(data.client, 10);
+                        console.log('🔧 Mapped client_id:', nocodbQuoteData.client_id);
+                    }
+                    
+                    // Map company field if present
+                    if (data.company) {
+                        // Map numeric company ID to NocoDB company_id
+                        const companyIdMapping = {
+                            '3': 'zw9epmkm9iv1mph',  // Byggvekst.no AS
+                            '4': 'p5q4071k2k4t69b',  // Rogaland Prosjekt & Design AS
+                            '5': 'zo05w333j950b76'   // Byggvekst.no AS
+                        };
+                        
+                        if (companyIdMapping[data.company]) {
+                            nocodbQuoteData.company_id = companyIdMapping[data.company];
+                            console.log('🔧 Mapped company_id:', nocodbQuoteData.company_id);
+                        }
+                    }
+                    
+                    // Ensure all numeric fields are properly formatted
+                    ['subtotal', 'vat_amount', 'total_amount', 'discount_amount', 'discount_percentage'].forEach(field => {
+                        if (nocodbQuoteData[field] !== undefined) {
+                            nocodbQuoteData[field] = parseFloat(nocodbQuoteData[field]) || 0;
+                        }
+                    });
+                    
+                    console.log('🔧 Final NocoDB quote update data:', nocodbQuoteData);
+                    payload = nocodbQuoteData;
+                }
+                
+                const response = await fetch(nocodbUrl, {
+                    method: 'PATCH',
+                    headers,
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                // Transform NocoDB response to match PocketBase format
+                const transformedResult = {
+                    id: result.Id,
+                    ...result,
+                    created: result.created_at,
+                    updated: result.updated_at
+                };
+                
+                console.log(`✅ Successfully updated ${collection}/${id} in NocoDB`);
+                res.json(transformedResult);
+                return;
+                
+            } catch (nocodbError) {
+                console.error(`❌ NocoDB update failed for ${collection}/${id}, falling back to PocketBase:`, nocodbError);
+                // Fall back to PocketBase
+            }
+        }
+        
+        // Use PocketBase for non-business collections or if NocoDB fails
+        console.log(`🔧 Using PocketBase for updating ${collection}/${id}`);
         
         // Try to use user token first, fall back to admin token
         const userToken = await getUserTokenFromRequest(req);
@@ -3504,6 +4638,78 @@ app.post('/api/public/signatures', async (req, res) => {
             console.warn('⚠️ Missing legal audit fields:', { document_hash: !!document_hash, browser_fingerprint: !!browser_fingerprint, timezone: !!timezone });
         }
         
+        // If NocoDB is configured, store signatures and update quotes there
+        const nocodbConfigured = !!(process.env.NOCODB_URL && process.env.NOCODB_API_KEY && process.env.NOCODB_PROJECT_ID);
+        if (nocodbConfigured) {
+            try {
+                // Prevent duplicate signatures for the same quote
+                const checkUrl = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/signatures?where=${encodeURIComponent(`(quote_id,eq,${quote_id})`)}&limit=1`;
+                const existsResp = await fetch(checkUrl, { headers: { 'xc-token': process.env.NOCODB_API_KEY } });
+                const existsData = await existsResp.json();
+                const alreadySigned = (existsData.list || existsData)?.length > 0;
+                if (alreadySigned) {
+                    return res.status(409).json({ error: 'Quote has already been signed' });
+                }
+            } catch (e) {
+                console.warn('⚠️ NocoDB signature duplicate check failed (continuing):', e.message);
+            }
+            
+            // Create signature in NocoDB
+            const nocodbSignature = {
+                quote_id,
+                signature_data,
+                signed_at: signed_at || new Date().toISOString(),
+                signer_email,
+                signer_name,
+                ip_address,
+                browser_fingerprint: browser_fingerprint || {},
+                document_hash: document_hash || '',
+                timezone: timezone || '',
+                screen_resolution: screen_resolution || '',
+                locale: locale || ''
+            };
+            
+            const createResp = await fetch(`${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/signatures`, {
+                method: 'POST',
+                headers: {
+                    'xc-token': process.env.NOCODB_API_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(nocodbSignature)
+            });
+            const createdSig = await createResp.json();
+            if (!createResp.ok || createdSig.error) {
+                return res.status(500).json({ error: `Failed to save signature in NocoDB: ${createdSig.message || createdSig.error || createResp.status}` });
+            }
+            
+            // Update quote status to accepted in NocoDB (best-effort)
+            try {
+                const updateResp = await fetch(`${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/quotes/${quote_id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'xc-token': process.env.NOCODB_API_KEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'accepted' })
+                });
+                if (!updateResp.ok) {
+                    console.warn('⚠️ NocoDB quote status update failed:', await updateResp.text());
+                }
+            } catch (e) {
+                console.warn('⚠️ NocoDB quote update error (non-fatal):', e.message);
+            }
+            
+            return res.json({
+                message: 'Signature created successfully',
+                signature: {
+                    id: createdSig.Id || createdSig.id,
+                    signed_at: createdSig.signed_at,
+                    signer_name: createdSig.signer_name,
+                    signer_email: createdSig.signer_email
+                }
+            });
+        }
+        
         // Get admin token for signature creation
         const adminToken = await getAdminToken();
         if (!adminToken) {
@@ -3700,7 +4906,7 @@ app.post('/api/public/signatures', async (req, res) => {
                 } : null
             };
             
-            const webhookResponse = await fetch('https://base-n8n.fzpulp.easypanel.host/webhook/quote-accepted', {
+            const webhookResponse = await fetch(process.env.N8N_WEBHOOK_URL || 'https://base-n8n.fzpulp.easypanel.host/webhook/quote-accepted', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -3791,6 +4997,19 @@ app.get('/api/public/quotes/:id/signatures', async (req, res) => {
         
         console.log('🔍 Public signature check:', { quoteId });
         
+        const nocodbConfigured = !!(process.env.NOCODB_URL && process.env.NOCODB_API_KEY && process.env.NOCODB_PROJECT_ID);
+        if (nocodbConfigured) {
+            try {
+                const url = `${process.env.NOCODB_URL}/api/v1/db/data/v1/${process.env.NOCODB_PROJECT_ID}/signatures?where=${encodeURIComponent(`(quote_id,eq,${quoteId})`)}&limit=50`;
+                const resp = await fetch(url, { headers: { 'xc-token': process.env.NOCODB_API_KEY } });
+                const data = await resp.json();
+                const items = data.list || data || [];
+                return res.json({ items });
+            } catch (e) {
+                console.warn('⚠️ NocoDB signature list failed, falling back to PocketBase:', e.message);
+            }
+        }
+        
         // Get admin token for signature check
         const adminToken = await getAdminToken();
         if (!adminToken) {
@@ -3798,7 +5017,7 @@ app.get('/api/public/quotes/:id/signatures', async (req, res) => {
             return res.status(500).json({ error: 'Service temporarily unavailable' });
         }
         
-        // Check for existing signatures for this quote
+        // Check for existing signatures for this quote (PocketBase fallback)
         const response = await makePocketBaseRequest(
             `/api/collections/signatures/records?filter=quote_id="${quoteId}"`, 
             {}, 
@@ -4051,4 +5270,4 @@ app.get('/api/config', async (req, res) => {
         console.error('Error providing config:', error);
         res.status(500).json({ error: 'Failed to load configuration' });
     }
-}); 
+});

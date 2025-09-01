@@ -18,65 +18,100 @@ class ApiClient {
      * @returns {Promise} Response data
      */
     async request(url, options = {}) {
-        try {
-            // Prepare headers
-            let requestHeaders = { ...this.headers };
-            
-            // If body is FormData, don't set Content-Type (let browser set it with boundary)
-            if (options.body instanceof FormData) {
-                requestHeaders = {}; // Remove all headers for FormData
-            }
-            
-            const response = await fetch(`${this.baseUrl}${url}`, {
-                ...options,
-                headers: {
-                    ...requestHeaders,
-                    ...options.headers
-                },
-                credentials: 'include' // Include cookies for session
-            });
-
-            // Handle unauthorized responses
-            if (response.status === 401) {
-                console.log('🚑 API Client: 401 Unauthorized response for:', url);
+        const maxRetries = 3;
+        let lastError = null;
+        
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            try {
+                // Prepare headers
+                let requestHeaders = { ...this.headers };
                 
-                // Don't redirect on auth endpoints
-                if (!url.includes('/api/auth/')) {
-                    console.log('🧹 API Client: Clearing stored auth data due to 401 error');
-                    
-                    // Clear potentially stale authentication data
-                    if (window.authManager) {
-                        window.authManager.clearStoredAuth();
-                    } else {
-                        // Fallback if authManager not available
-                        localStorage.removeItem('crm_user');
-                        localStorage.removeItem('crm_token');
-                    }
-                    
-                    // Reset auth state
-                    if (window.authManager) {
-                        window.authManager.user = null;
-                        window.authManager.isAuthenticated = false;
-                    }
-                    
-                    console.log('📍 API Client: Redirecting to login page');
-                    // Redirect to login if not authenticated
-                    window.location.href = '/login';
-                    return;
+                // If body is FormData, don't set Content-Type (let browser set it with boundary)
+                if (options.body instanceof FormData) {
+                    requestHeaders = {}; // Remove all headers for FormData
                 }
+                
+                // Add timeout to prevent hanging requests
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+                
+                const response = await fetch(`${this.baseUrl}${url}`, {
+                    ...options,
+                    headers: {
+                        ...requestHeaders,
+                        ...options.headers
+                    },
+                    credentials: 'include', // Include cookies for session
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                // Handle unauthorized responses
+                if (response.status === 401) {
+                    console.log('🚑 API Client: 401 Unauthorized response for:', url);
+                    
+                    // Don't redirect on auth endpoints
+                    if (!url.includes('/api/auth/')) {
+                        console.log('🧹 API Client: Clearing stored auth data due to 401 error');
+                        
+                        // Clear potentially stale authentication data
+                        if (window.authManager) {
+                            window.authManager.clearStoredAuth();
+                        } else {
+                            // Fallback if authManager not available
+                            localStorage.removeItem('crm_user');
+                            localStorage.removeItem('crm_token');
+                        }
+                        
+                        // Reset auth state
+                        if (window.authManager) {
+                            window.authManager.user = null;
+                            window.authManager.isAuthenticated = false;
+                        }
+                        
+                        console.log('📍 API Client: Redirecting to login page');
+                        // Redirect to login if not authenticated
+                        window.location.href = '/login';
+                        return;
+                    }
+                }
+
+                // Handle server errors with retry logic
+                if (response.status >= 500 && attempt < maxRetries) {
+                    console.log(`🔄 API Client: Server error ${response.status}, retrying attempt ${attempt}/${maxRetries}`);
+                    await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
+                    continue;
+                }
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    const errorMessage = data.error || data.message || `Request failed: ${response.status}`;
+                    throw new Error(errorMessage);
+                }
+
+                return data;
+            } catch (error) {
+                lastError = error;
+                
+                // Don't retry on client errors (4xx) or network errors
+                if (error.name === 'AbortError') {
+                    throw new Error('Request timeout - please try again');
+                }
+                
+                if (attempt < maxRetries && !error.message.includes('401') && !error.message.includes('403')) {
+                    console.log(`🔄 API Client: Request failed, retrying attempt ${attempt}/${maxRetries}:`, error.message);
+                    await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+                    continue;
+                }
+                
+                break;
             }
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || `Request failed: ${response.status}`);
-            }
-
-            return data;
-        } catch (error) {
-            console.error('API request failed:', error);
-            throw error;
         }
+        
+        console.error('API request failed after all retries:', lastError);
+        throw lastError;
     }
 
     /**
@@ -146,76 +181,17 @@ class ApiClient {
     async getRecords(collection, params = {}) {
         console.log(`API: Getting records from ${collection} with params:`, params);
         
-        // Check if NocoDB is available, otherwise fallback to PocketBase
-        if (window.nocodbClient && window.nocodbClient.apiKey) {
-            console.log(`API: Using NocoDB for getting ${collection} records`);
-            try {
-                const result = await window.nocodbClient.getRecords(collection, params);
-                console.log(`API: Successfully got ${collection} records from NocoDB:`, result);
-                return result;
-            } catch (nocodbError) {
-                console.error(`API: NocoDB getRecords failed for ${collection}, falling back to PocketBase:`, nocodbError);
-                // Fall back to PocketBase
-            }
-        }
-        
-        // For admin users accessing companies, use admin endpoint  
-        if (collection === 'companies' && this.isAdminUser()) {
-            console.log(`API: Using admin endpoint for companies list`);
-            return this.get(`/api/admin/companies`, params);
-        }
-        
-        // For admin users accessing clients or quotes with company filter, try admin token
-        if ((collection === 'clients' || collection === 'quotes') && this.isAdminUser() && params.filter && params.filter.includes('company=')) {
-            console.log(`API: Admin user accessing ${collection} with company filter, using admin-level access`);
-            
-            // Extract company ID from filter
-            const companyMatch = params.filter.match(/company="([^"]+)"/);
-            if (companyMatch) {
-                const companyId = companyMatch[1];
-                
-                if (collection === 'clients') {
-                    return this.getCompanyClients(companyId, {
-                        ...params,
-                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
-                    });
-                } else if (collection === 'quotes') {
-                    return this.getCompanyQuotes(companyId, {
-                        ...params,
-                        filter: params.filter.replace(/&&?\s*company="[^"]+"/, '').replace(/company="[^"]+"(\s*&&)?/, '').trim() || undefined
-                    });
-                }
-            }
-        }
-        
+        // Always use server endpoints - they handle NocoDB/PocketBase routing automatically
+        console.log(`API: Using server collection endpoint for ${collection}`);
         return this.get(`/api/collections/${collection}`, params);
     }
 
     async getRecord(collection, id, params = {}) {
         console.log(`API: Getting record ${collection}/${id} with params:`, params);
+        
         try {
-            // For admin users accessing companies or clients, use admin endpoint
-            if (collection === 'companies' && this.isAdminUser()) {
-                console.log(`API: Using admin endpoint for company ${id}`);
-                const result = await this.get(`/api/admin/companies/${id}`, params);
-                console.log(`API: Successfully got admin company ${id}:`, result);
-                return result;
-            }
-            
-            if (collection === 'clients' && this.isAdminUser()) {
-                console.log(`API: Using admin endpoint for client ${id}`);
-                const result = await this.get(`/api/admin/clients/${id}`, params);
-                console.log(`API: Successfully got admin client ${id}:`, result);
-                return result;
-            }
-            
-            if (collection === 'quotes' && this.isAdminUser()) {
-                console.log(`API: Using admin endpoint for quote ${id}`);
-                const result = await this.get(`/api/admin/quotes/${id}`, params);
-                console.log(`API: Successfully got admin quote ${id}:`, result);
-                return result;
-            }
-            
+            // Always use server endpoints - they handle NocoDB/PocketBase routing automatically
+            console.log(`API: Using server collection endpoint for ${collection}/${id}`);
             const result = await this.get(`/api/collections/${collection}/${id}`, params);
             console.log(`API: Successfully got record ${collection}/${id}:`, result);
             return result;
@@ -228,48 +204,17 @@ class ApiClient {
     async createRecord(collection, data) {
         console.log(`API: Creating record in ${collection} with data:`, data);
         
-        // Check if NocoDB is available, otherwise fallback to PocketBase
-        if (window.nocodbClient && window.nocodbClient.apiKey) {
-            console.log(`API: Using NocoDB for creating ${collection}`);
-            try {
-                const result = await window.nocodbClient.createRecord(collection, data);
-                console.log(`API: Successfully created ${collection} in NocoDB:`, result);
-                return result;
-            } catch (nocodbError) {
-                console.error(`API: NocoDB create failed for ${collection}, falling back to PocketBase:`, nocodbError);
-                // Fall back to PocketBase
-            }
-        }
-        
-        console.log(`API: Using PocketBase for creating ${collection}`);
+        // Always use server endpoints - they handle NocoDB/PocketBase routing automatically
+        console.log(`API: Using server collection endpoint for creating ${collection}`);
         return this.post(`/api/collections/${collection}`, data);
     }
 
     async updateRecord(collection, id, data) {
         console.log(`API: Updating record ${collection}/${id} with data:`, data);
         
-        // Check if NocoDB is available, otherwise fallback to PocketBase
-        if (window.nocodbClient && window.nocodbClient.apiKey) {
-            console.log(`API: Using NocoDB for updating ${collection}/${id}`);
-            try {
-                const result = await window.nocodbClient.updateRecord(collection, id, data);
-                console.log(`API: Successfully updated ${collection}/${id} in NocoDB:`, result);
-                return result;
-            } catch (nocodbError) {
-                console.error(`API: NocoDB update failed for ${collection}/${id}, falling back to PocketBase:`, nocodbError);
-                // Fall back to PocketBase
-            }
-        }
-        
         try {
-            // For admin users updating clients, use admin endpoint
-            if (collection === 'clients' && this.isAdminUser()) {
-                console.log(`API: Using admin endpoint for updating client ${id}`);
-                const result = await this.patch(`/api/admin/clients/${id}`, data);
-                console.log(`API: Successfully updated admin client ${id}:`, result);
-                return result;
-            }
-            
+            // Always use server endpoints - they handle NocoDB/PocketBase routing automatically
+            console.log(`API: Using server collection endpoint for updating ${collection}/${id}`);
             const result = await this.patch(`/api/collections/${collection}/${id}`, data);
             console.log(`API: Successfully updated record ${collection}/${id}:`, result);
             return result;
@@ -301,7 +246,7 @@ class ApiClient {
     // Check if current user is admin
     isAdminUser() {
         const user = window.authManager?.getUser();
-        const adminRoles = ['admin', 'superadmin', 'csm'];
+        const adminRoles = ['admin', 'superadmin', 'csm', 'owner'];
         return user && adminRoles.includes(user.user_type);
     }
 

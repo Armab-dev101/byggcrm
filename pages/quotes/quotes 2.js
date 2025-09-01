@@ -39,55 +39,18 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Loading quotes from NocoDB...');
-                
-                try {
-                    // Fetch quotes from NocoDB (exclude archived quotes)
-                    const response = await window.nocodbClient.getRecords('quotes', {
-                        where: 'archived != true',
-                        sort: '-created_at'
-                    });
-                    
-                    // Transform NocoDB data to match expected format
-                    this.quotes = (response.list || []).map(quote => ({
-                        id: quote.Id,
-                        title: quote.title,
-                        quote_number: quote.quote_number,
-                        status: quote.status || 'draft',
-                        total_inc_vat: quote.total_inc_vat || 0,
-                        created: quote.created_at,
-                        viewed_at: quote.viewed_at,
-                        client_id: quote.client_id,
-                        // We'll fetch client data separately if needed
-                        expand: {
-                            client: null // Will be populated if needed
-                        }
-                    }));
-                    
-                    console.log('Loaded quotes from NocoDB (excluding archived):', this.quotes);
-                    console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
-                    
-                } catch (nocodbError) {
-                    console.error('❌ NocoDB fetch failed, falling back to PocketBase:', nocodbError);
-                    throw new Error('NocoDB not accessible - check configuration');
-                }
-                
-            } else {
-                console.log('🔧 Loading quotes from PocketBase (fallback)...');
-                
-                // Fallback to PocketBase
-                const response = await window.apiClient.getRecords('quotes', {
-                    filter: 'archived != true',
-                    sort: '-created',
-                    expand: 'client'
-                });
-                
-                this.quotes = response.items || [];
-                console.log('Loaded quotes from PocketBase (excluding archived):', this.quotes);
-                console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
-            }
+            console.log('🔧 Loading quotes using API client...');
+            
+            // Use centralized API client which handles NocoDB/PocketBase fallback
+            const response = await window.apiClient.getRecords('quotes', {
+                filter: 'archived != true',
+                sort: '-created',
+                expand: 'client'
+            });
+            
+            this.quotes = response.items || [];
+            console.log('Loaded quotes (excluding archived):', this.quotes);
+            console.log('Quote IDs:', this.quotes.map(q => ({ id: q.id, title: q.title })));
             
             this.applyFilters();
             this.renderQuotes();

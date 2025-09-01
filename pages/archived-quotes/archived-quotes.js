@@ -57,7 +57,27 @@ class ArchivedQuotesPage {
                 expand: 'client'
             });
             
-            this.quotes = response.items || [];
+            console.log('🔍 Archived Quotes: API Response:', response);
+            console.log('🔍 Archived Quotes: Response items:', response.items);
+            console.log('🔍 Archived Quotes: Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.quotes = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.quotes = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.quotes = response;
+            } else {
+                // Fallback
+                this.quotes = [];
+            }
+            
+            console.log('🔍 Archived Quotes: Final quotes array:', this.quotes);
+            console.log('🔍 Archived Quotes: Number of quotes:', this.quotes.length);
             console.log('Loaded archived quotes:', this.quotes);
             this.applyFilters();
             this.renderQuotes();

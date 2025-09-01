@@ -51,12 +51,19 @@ class MenuComponent {
     // ========================================
 
     /**
-     * Check if current user is admin/csm
+     * Check if current user is admin/csm/owner
      */
     isAdminUser() {
         const user = window.authManager?.getUser();
-        const adminRoles = ['admin', 'superadmin', 'csm'];
-        return user && adminRoles.includes(user.user_type);
+        const adminRoles = ['admin', 'superadmin', 'csm', 'owner'];
+        const isAdmin = user && adminRoles.includes(user.user_type);
+        console.log('🔍 Menu: isAdminUser check:', {
+            user: user,
+            userType: user?.user_type,
+            adminRoles: adminRoles,
+            isAdmin: isAdmin
+        });
+        return isAdmin;
     }
 
     /**
@@ -64,17 +71,32 @@ class MenuComponent {
      */
     async loadCompanies() {
         if (!this.isAdminUser() || this.companiesLoaded) {
+            console.log('🏢 Skipping companies load - not admin or already loaded');
             return;
         }
 
         try {
             console.log('🏢 Loading companies for admin user...');
-            const response = await window.apiClient.getRecords('companies', {
-                sort: 'name',
-                perPage: 100
-            });
             
-            this.companies = response.items || [];
+            // Use admin endpoint to get all companies
+            const response = await window.apiClient.get('/api/admin/companies');
+            console.log('🏢 Companies API response:', response);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response && response.items) {
+                this.companies = response.items;
+                console.log('🏢 Using response.items format');
+            } else if (response && response.list) {
+                this.companies = response.list;
+                console.log('🏢 Using response.list format');
+            } else if (Array.isArray(response)) {
+                this.companies = response;
+                console.log('🏢 Using direct array format');
+            } else {
+                this.companies = [];
+                console.log('🏢 No companies found in response');
+            }
+            
             this.companiesLoaded = true;
             console.log('🏢 Loaded', this.companies.length, 'companies');
             
@@ -323,9 +345,13 @@ class MenuComponent {
         
         // Initialize company selector for admin users
         if (this.isAdminUser()) {
+            console.log('🏢 Initializing company selector for admin user...');
             await this.loadCompanies();
             this.initializeCompanySelector();
             this.updateCompanySelectorUI();
+            console.log('✅ Company selector initialized');
+        } else {
+            console.log('🏢 User is not admin, skipping company selector');
         }
     }
 
@@ -425,7 +451,10 @@ class MenuComponent {
      */
     populateCompanyOptions() {
         const optionsContainer = document.getElementById('company-options');
-        if (!optionsContainer) return;
+        if (!optionsContainer) {
+            console.warn('Company options container not found');
+            return;
+        }
 
         // Clear existing options (except "Alle Selskap")
         const allOption = optionsContainer.querySelector('.company-option-all');
@@ -433,6 +462,8 @@ class MenuComponent {
         if (allOption) {
             optionsContainer.appendChild(allOption);
         }
+
+        console.log(`🏢 Populating ${this.companies.length} companies in dropdown`);
 
         // Add company options
         this.companies.forEach(company => {
@@ -444,6 +475,8 @@ class MenuComponent {
             `;
             optionsContainer.appendChild(option);
         });
+
+        console.log(`✅ Added ${this.companies.length} company options to dropdown`);
     }
 
     /**

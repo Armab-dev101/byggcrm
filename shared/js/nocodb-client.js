@@ -102,16 +102,22 @@ async function initializeNocoDBClient() {
         const response = await fetch('/api/config');
         const config = await response.json();
         
-        if (config.nocodb?.url && config.nocodb?.apiKey && config.nocodb?.projectId) {
-            window.nocodbClient = new NocoDBClient(
-                config.nocodb.url,
-                config.nocodb.apiKey,
-                config.nocodb.projectId
-            );
-            console.log('✅ NocoDB client initialized successfully');
-        } else {
-            console.log('⚠️ NocoDB not configured - using PocketBase only');
-        }
+        // DISABLED: Frontend NocoDB client to force all requests through server endpoints
+        // The server-side NocoDB integration is working correctly
+        console.log('🔧 Frontend NocoDB client disabled - using server endpoints only');
+        window.nocodbClient = null;
+        
+        // Original code (commented out):
+        // if (config.nocodb?.url && config.nocodb?.apiKey && config.nocodb?.projectId) {
+        //     window.nocodbClient = new NocoDBClient(
+        //         config.nocodb.url,
+        //         config.nocodb.apiKey,
+        //         config.nocodb.projectId
+        //     );
+        //     console.log('✅ NocoDB client initialized successfully');
+        // } else {
+        //     console.log('⚠️ NocoDB not configured - using PocketBase only');
+        // }
     } catch (error) {
         console.error('❌ Failed to initialize NocoDB client:', error);
     }

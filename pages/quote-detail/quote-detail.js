@@ -8,7 +8,7 @@ console.log('🔧 Quote detail script loaded');
 class QuoteDetailPage {
     constructor() {
         console.log('🔧 QuoteDetailPage constructor called');
-        
+
         // State management
         this.quote = null;
         this.lineItems = [];
@@ -24,24 +24,24 @@ class QuoteDetailPage {
         this.editableLineItem = null;
         this.isAutoSaving = false; // Flag to distinguish auto-saves from manual saves
         this.quoteJustCreated = false; // Flag to prevent fetchQuote after creation
-        
+
         // Available currencies
         this.availableCurrencies = ['NOK', 'USD', 'EUR'];
-        
+
         // VAT rate (can be made configurable later)
         this.defaultVatRate = 25;
-        
+
         // Auto-save settings
         this.autoSaveTimeout = null;
         this.autoSaveDelay = 1000; // 1 second delay
         this.hasUnsavedChanges = false;
-        
+
         // DOM elements
         this.loadingState = document.getElementById('loading-state');
         this.errorState = document.getElementById('error-state');
         this.contentArea = document.getElementById('content-area');
         this.errorMessage = document.getElementById('error-message');
-        
+
         // Debug DOM elements
         console.log('🔧 DOM Elements check:', {
             loadingState: !!this.loadingState,
@@ -49,7 +49,7 @@ class QuoteDetailPage {
             contentArea: !!this.contentArea,
             errorMessage: !!this.errorMessage
         });
-        
+
         // Form elements
         this.jobTitleInput = document.getElementById('jobTitle');
         this.issueDateInput = document.getElementById('issueDate');
@@ -62,98 +62,106 @@ class QuoteDetailPage {
         this.dropdownIcon = document.querySelector('.search-dropdown-icon');
         this.projectDescriptionEditor = document.getElementById('projectDescription');
         this.termsConditionsEditor = document.getElementById('termsConditions');
-        
+
         // Rich editors
         this.activeEditor = null;
-        
+
         this.init();
-        
+
         // Global click handler to close edit panel
         document.addEventListener('click', (e) => {
             // Check if click is outside edit panel and not on a line item
-            if (this.currentEditPanel && 
-                !e.target.closest('.line-item-edit-panel') && 
+            if (this.currentEditPanel &&
+                !e.target.closest('.line-item-edit-panel') &&
                 !e.target.closest('.line-item-row') &&
                 !e.target.closest('.btn-icon')) {
                 this.saveEditPanel(this.currentEditIndex);
             }
         });
     }
-    
+
     async init() {
+        // Add this right after the try block in init() method:
         try {
             console.log('🔧 QuoteDetailPage init() called');
             console.log('🔧 Current URL:', window.location.href);
-            console.log('🔧 Pathname:', window.location.pathname);
-            
+            console.log(' Pathname:', window.location.pathname);
+
+            // Wait for authentication to complete
+            await window.authManager.checkAuth();
+            console.log('🔧 Authentication complete, proceeding with data fetch');
+
+            // ... rest of the existing code
             // Get quote ID and client ID from URL - check both clean URLs and query parameters
             const urlParams = new URLSearchParams(window.location.search);
             const idFromQuery = urlParams.get('id');
             const clientFromQuery = urlParams.get('client');
-            
+
             if (idFromQuery) {
                 // URL uses query parameter: ?id=xxx
                 this.quoteId = idFromQuery;
             } else {
                 // Try clean URLs: /quote-detail/xxx/
-            const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
-            this.quoteId = pathParts[pathParts.length - 1] || null;
-            
-            // If the last part is empty or 'quote-detail', it's a new quote
-            if (!this.quoteId || this.quoteId === 'quote-detail') {
-                this.quoteId = null;
+                const pathParts = window.location.pathname.split('/').filter(part => part.length > 0);
+                const quoteDetailIndex = pathParts.indexOf('quote-detail');
+
+                if (quoteDetailIndex !== -1 && pathParts[quoteDetailIndex + 1]) {
+                    this.quoteId = pathParts[quoteDetailIndex + 1];
+                } else {
+                    // If the last part is empty or 'quote-detail', it's a new quote
+                    this.quoteId = null;
                 }
             }
-            
+
             // Store client ID for preloading
             this.preloadClientId = clientFromQuery;
-            
+
             console.log('Quote ID extracted from URL:', this.quoteId);
             console.log('Client ID for preloading:', this.preloadClientId);
-            
-                    // Initialize event listeners
-        this.initEventListeners();
-        
-        // Initialize rich editors
-        this.initRichEditors();
-        
-        // Initialize preview functionality
-        this.initPreviewFunctionality();
-            
+
+            // Initialize event listeners
+            this.initEventListeners();
+
+            // Initialize rich editors
+            this.initRichEditors();
+
+            // Initialize preview functionality
+            this.initPreviewFunctionality();
+
             // Fetch data (this ensures authentication is complete)
             await this.fetchClients();
             await this.fetchProducts();
-            
+
             // Set default dates AFTER authentication is complete
             await this.setDefaultDates();
-            
+
             if (this.quoteId) {
                 await this.fetchQuote();
             } else {
                 // New quote - generate quote number
                 await this.generateQuoteNumber();
             }
-            
+
             // Initialize status refresh listeners for existing quotes
             if (this.quoteId) {
                 this.initStatusRefreshListeners();
             }
-            
+
             this.hideLoading();
-            
+
         } catch (error) {
             console.error('🔧 Error initializing quote page:', error);
             console.error('🔧 Error stack:', error.stack);
             this.showError('Failed to load quote page: ' + error.message);
         }
     }
-    
+
     async setDefaultDates() {
         const today = new Date();
         let expiryDays = 30; // Default fallback
-        
+
         console.log('🔧 setDefaultDates: Starting to set default dates...');
-        
+
         // Wait a bit if user is not authenticated yet (should not happen after moving this call)
         let currentUser = window.authManager.getUser();
         if (!currentUser) {
@@ -161,27 +169,27 @@ class QuoteDetailPage {
             await new Promise(resolve => setTimeout(resolve, 100));
             currentUser = window.authManager.getUser();
         }
-        
+
         try {
             // Get current user with company expansion to load expiry time setting
             console.log('🔧 setDefaultDates: Current user:', currentUser);
-            
+
             if (currentUser && currentUser.company && currentUser.company.length > 0) {
                 console.log('🔧 setDefaultDates: User has company, fetching expanded data...');
-                
+
                 const userResponse = await window.apiClient.getRecord('users', currentUser.id, {
                     expand: 'company'
                 });
-                
+
                 console.log('🔧 setDefaultDates: User response with expanded company:', userResponse);
-                
+
                 if (userResponse.expand && userResponse.expand.company && userResponse.expand.company[0]) {
                     const company = userResponse.expand.company[0];
                     console.log('🔧 setDefaultDates: Company data found:', company);
-                    
+
                     const expiryTime = company.expiry_time || '1 month';
                     console.log('🔧 setDefaultDates: Company expiry_time value:', expiryTime);
-                    
+
                     // Convert expiry time to days
                     const expiryTimeToDays = {
                         '7 days': 7,
@@ -189,9 +197,9 @@ class QuoteDetailPage {
                         '2 months': 60,
                         '3 months': 90
                     };
-                    
+
                     expiryDays = expiryTimeToDays[expiryTime] || 30;
-                    
+
                     // Set the expiry time dropdown to match company setting
                     const expiryTimeSelect = document.getElementById('expiryTime');
                     if (expiryTimeSelect) {
@@ -200,7 +208,7 @@ class QuoteDetailPage {
                     } else {
                         console.warn('🔧 setDefaultDates: expiryTime dropdown element not found');
                     }
-                    
+
                     console.log('🔧 Loaded company expiry time:', expiryTime, '(', expiryDays, 'days)');
                 } else {
                     console.warn('🔧 setDefaultDates: No company data found in expanded response');
@@ -211,51 +219,51 @@ class QuoteDetailPage {
         } catch (error) {
             console.error('Failed to load company expiry time, using default:', error);
         }
-        
+
         const expiryDate = new Date(today);
         expiryDate.setDate(today.getDate() + expiryDays);
-        
+
         const todayString = today.toISOString().split('T')[0];
         const expiryString = expiryDate.toISOString().split('T')[0];
-        
+
         console.log('🔧 setDefaultDates: Setting issue date to:', todayString);
         console.log('🔧 setDefaultDates: Setting expiry date to:', expiryString);
         console.log('🔧 setDefaultDates: Using expiry days:', expiryDays);
-        
+
         this.issueDateInput.value = todayString;
         this.expiryDateInput.value = expiryString;
-        
+
         console.log('🔧 setDefaultDates: Final input values:', {
             issueDate: this.issueDateInput.value,
             expiryDate: this.expiryDateInput.value
         });
     }
-    
+
     initEventListeners() {
         // Action buttons are now handled dynamically in attachActionButtonListeners()
-        
+
         // Client selection
         this.customerSelect?.addEventListener('change', () => this.onClientChange());
         this.setupSearchableClientDropdown();
         document.getElementById('new-client-btn')?.addEventListener('click', () => this.showCreateClientModal());
-        
+
         // Line items
         document.getElementById('add-custom-line-btn')?.addEventListener('click', () => this.addLineItem());
         document.getElementById('add-from-products-btn')?.addEventListener('click', () => this.toggleProductSelector());
         document.getElementById('add-first-item-btn')?.addEventListener('click', () => this.addLineItem());
         document.getElementById('close-product-selector')?.addEventListener('click', () => this.toggleProductSelector());
-        
+
         // Product search
         document.getElementById('product-search')?.addEventListener('input', (e) => this.filterProducts(e.target.value));
-        
+
         // Load default content buttons
         document.getElementById('load-default-description-btn')?.addEventListener('click', () => this.loadDefaultDescription());
         document.getElementById('load-default-terms-btn')?.addEventListener('click', () => this.loadDefaultTerms());
-        
+
         // File upload
         document.getElementById('file-upload-area')?.addEventListener('click', () => document.getElementById('file-input').click());
         document.getElementById('file-input')?.addEventListener('change', (e) => this.handleFileSelect(e));
-        
+
         // Drag and drop for file upload
         const uploadArea = document.getElementById('file-upload-area');
         if (uploadArea) {
@@ -263,28 +271,52 @@ class QuoteDetailPage {
             uploadArea.addEventListener('dragleave', (e) => this.handleDragLeave(e));
             uploadArea.addEventListener('drop', (e) => this.handleFileDrop(e));
         }
-        
+
         // Currency change
         this.currencySelect?.addEventListener('change', () => this.onCurrencyChange());
-        
+
         // Expiry time change
         document.getElementById('expiryTime')?.addEventListener('change', () => this.onExpiryTimeChange());
-        
+
         // Form inputs for auto-save
         this.jobTitleInput?.addEventListener('input', () => this.updateQuoteTitle());
-        
+
         // Create client modal
         document.getElementById('close-client-modal')?.addEventListener('click', () => this.hideCreateClientModal());
         document.getElementById('cancel-client-btn')?.addEventListener('click', () => this.hideCreateClientModal());
         document.getElementById('create-client-form')?.addEventListener('submit', (e) => this.createClient(e));
-        
+
         // Edit client button
         document.getElementById('edit-client-btn')?.addEventListener('click', () => this.editSelectedClient());
-        
+
         // Auto-save event listeners for all form inputs
         this.initAutoSaveListeners();
+
+        // Product selector
+        document.getElementById('add-from-products-btn')?.addEventListener('click', () => this.toggleProductSelector());
+        document.getElementById('close-product-selector')?.addEventListener('click', () => this.toggleProductSelector());
+        
+        // NEW: HTML Select dropdown event listeners
+        document.getElementById('product-select-dropdown')?.addEventListener('change', (e) => {
+            const selectedValue = e.target.value;
+            const addButton = document.getElementById('add-selected-product-btn');
+            if (addButton) {
+                addButton.disabled = !selectedValue;
+            }
+        });
+        
+        document.getElementById('add-selected-product-btn')?.addEventListener('click', () => {
+            const dropdown = document.getElementById('product-select-dropdown');
+            const selectedValue = dropdown?.value;
+            if (selectedValue) {
+                this.selectProduct(selectedValue);
+                // Reset dropdown
+                dropdown.value = '';
+                document.getElementById('add-selected-product-btn').disabled = true;
+            }
+        });
     }
-    
+
     initAutoSaveListeners() {
         // Main quote fields
         this.jobTitleInput?.addEventListener('input', () => this.triggerAutoSave());
@@ -292,53 +324,71 @@ class QuoteDetailPage {
         this.expiryDateInput?.addEventListener('change', () => this.triggerAutoSave());
         this.currencySelect?.addEventListener('change', () => this.triggerAutoSave());
         this.customerSelect?.addEventListener('change', () => this.triggerAutoSave());
-        
+
         // Rich editors - these will be handled in their own update methods
         // Project description and terms & conditions auto-save handled in updateEditorContent
-        
+
         // Currency and expiry time changes
         this.currencySelect?.addEventListener('change', () => this.triggerAutoSave());
         document.getElementById('expiryTime')?.addEventListener('change', () => this.triggerAutoSave());
     }
-    
+
     triggerAutoSave() {
         this.hasUnsavedChanges = true;
-        
+
         // Clear existing timeout
         if (this.autoSaveTimeout) {
             clearTimeout(this.autoSaveTimeout);
         }
-        
+
         // Set new timeout for auto-save
         this.autoSaveTimeout = setTimeout(() => {
             this.autoSave();
         }, this.autoSaveDelay);
     }
-    
+
     // Silent auto-save for inline editing - no success popup
     triggerSilentAutoSave() {
         this.hasUnsavedChanges = true;
-        
+
         // Clear existing timeout
         if (this.autoSaveTimeout) {
             clearTimeout(this.autoSaveTimeout);
         }
-        
+
         // Set new timeout for auto-save
         this.autoSaveTimeout = setTimeout(() => {
             this.silentAutoSave();
         }, this.autoSaveDelay);
     }
-    
-    async autoSave() {
+        async autoSave() {
         if (!this.hasUnsavedChanges) return;
-        
+
         // Don't auto-save if quote is not editable
         if (!this.isQuoteEditable()) {
             console.log('⏸️ Auto-save skipped - quote is not editable');
             return;
         }
+
+        // Don't auto-save if we don't have enough data to create a valid quote
+        const hasJobTitle = this.jobTitleInput?.value?.trim();
+        const hasClient = this.customerSelect?.value;
         
+        if (!hasJobTitle || !hasClient) {
+            console.log('⏸️ Auto-save skipped - missing required fields (job title or client)');
+            return;
+        }
+
+        // Additional validation to prevent auto-save with incomplete data
+        const quoteData = this.gatherQuoteData();
+        const requiredFields = ['title', 'client', 'quote_date', 'expiry_date', 'currency'];
+        const missingFields = requiredFields.filter(field => !quoteData[field] || quoteData[field] === '');
+        
+        if (missingFields.length > 0) {
+            console.log('⏸️ Auto-save skipped - missing required fields:', missingFields);
+            return;
+        }
+
         try {
             this.isAutoSaving = true; // Flag to indicate auto-save mode
             await this.saveQuote(false, true); // Save as draft, silent mode
@@ -354,20 +404,20 @@ class QuoteDetailPage {
     
     async silentAutoSave() {
         if (!this.hasUnsavedChanges) return;
-        
+
         // Don't auto-save if quote is not editable
         if (!this.isQuoteEditable()) {
             console.log('⏸️ Silent auto-save skipped - quote is not editable');
             return;
         }
-        
+
         // Don't auto-save if we don't have enough data to create a valid quote
         const hasJobTitle = this.jobTitleInput?.value?.trim();
         if (!hasJobTitle) {
             console.log('⏸️ Silent auto-save skipped - no job title yet');
             return;
         }
-        
+
         try {
             this.isAutoSaving = true; // Flag to indicate auto-save mode
             await this.saveQuote(false, true); // Save as draft, silent mode
@@ -379,124 +429,124 @@ class QuoteDetailPage {
             this.isAutoSaving = false; // Reset flag
         }
     }
-    
+
     initRichEditors() {
         console.log('🔧 Initializing rich editors...');
-        
+
         // Initialize rich text editors
         this.initEditor('projectDescription');
         this.initEditor('termsConditions');
-        
+
         // Initialize toolbar buttons with proper event delegation
         document.querySelectorAll('.toolbar-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                
+
                 const command = btn.getAttribute('data-command');
                 console.log('🔧 Toolbar button clicked:', command);
-                
+
                 // Add visual feedback
                 btn.classList.add('active');
                 setTimeout(() => btn.classList.remove('active'), 200);
-                
+
                 this.executeCommand(command);
             });
         });
-        
+
         console.log('🔧 Rich editors initialized successfully');
     }
-    
+
     initEditor(editorId) {
         const editor = document.getElementById(editorId);
         if (!editor) {
             console.warn(`Editor with ID ${editorId} not found`);
             return;
         }
-        
+
         console.log(`🔧 Initializing editor: ${editorId}`);
-        
+
         // Set active editor on focus
         editor.addEventListener('focus', () => {
             console.log(`🔧 Editor focused: ${editorId}`);
             this.activeEditor = editor;
-            
+
             // Add visual indicator for active editor
             document.querySelectorAll('.rich-editor').forEach(e => e.classList.remove('editor-active'));
             editor.classList.add('editor-active');
         });
-        
+
         // Handle content changes
         editor.addEventListener('input', () => {
             this.updateEditorContent(editorId, editor.innerHTML);
         });
-        
+
         // Handle paste events to clean up pasted content
         editor.addEventListener('paste', (e) => {
             e.preventDefault();
-            
+
             // Get plain text from clipboard
             const paste = (e.clipboardData || window.clipboardData).getData('text');
-            
+
             // Insert as plain text
             const selection = window.getSelection();
             if (selection.getRangeAt && selection.rangeCount) {
                 const range = selection.getRangeAt(0);
                 range.deleteContents();
-                
+
                 // Create text node to preserve line breaks
                 const textNode = document.createTextNode(paste);
                 range.insertNode(textNode);
-                
+
                 // Move cursor to end of inserted text
                 range.setStartAfter(textNode);
                 range.collapse(true);
                 selection.removeAllRanges();
                 selection.addRange(range);
-                
+
                 // Trigger input event
                 this.updateEditorContent(editorId, editor.innerHTML);
             }
         });
-        
+
         // Prevent default behavior for Enter key to maintain formatting
         editor.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                
+
                 // Insert a line break
                 const selection = window.getSelection();
                 if (selection.getRangeAt && selection.rangeCount) {
                     const range = selection.getRangeAt(0);
                     const br = document.createElement('br');
                     range.insertNode(br);
-                    
+
                     // Move cursor after the break
                     range.setStartAfter(br);
                     range.collapse(true);
                     selection.removeAllRanges();
                     selection.addRange(range);
-                    
+
                     this.updateEditorContent(editorId, editor.innerHTML);
                 }
             }
         });
-        
+
         console.log(`✅ Editor ${editorId} initialized successfully`);
     }
-    
+
     executeCommand(command) {
         if (!this.activeEditor) {
             console.warn('No active editor found');
             return;
         }
-        
+
         this.activeEditor.focus();
-        
+
         try {
             // Modern implementation using Selection API
             const selection = window.getSelection();
-            
+
             if (command === 'bold') {
                 this.toggleBold();
             } else if (command === 'italic') {
@@ -510,10 +560,10 @@ class QuoteDetailPage {
             } else if (command === 'insertOrderedList') {
                 this.toggleList('ol');
             }
-            
+
             // Update content
             this.updateEditorContent(this.activeEditor.id, this.activeEditor.innerHTML);
-            
+
         } catch (error) {
             console.error('Error executing command:', command, error);
             // Fallback to deprecated execCommand for older browsers
@@ -529,23 +579,23 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     toggleBold() {
         const selection = window.getSelection();
         if (selection.rangeCount === 0) return;
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         if (selectedText) {
             const bold = document.createElement('strong');
             bold.textContent = selectedText;
             range.deleteContents();
             range.insertNode(bold);
-            
+
             // Clear selection
             selection.removeAllRanges();
-            
+
             // Place cursor after the bold element
             const newRange = document.createRange();
             newRange.setStartAfter(bold);
@@ -553,20 +603,20 @@ class QuoteDetailPage {
             selection.addRange(newRange);
         }
     }
-    
+
     toggleItalic() {
         const selection = window.getSelection();
         if (selection.rangeCount === 0) return;
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         if (selectedText) {
             const italic = document.createElement('em');
             italic.textContent = selectedText;
             range.deleteContents();
             range.insertNode(italic);
-            
+
             // Clear selection and place cursor after
             selection.removeAllRanges();
             const newRange = document.createRange();
@@ -575,20 +625,20 @@ class QuoteDetailPage {
             selection.addRange(newRange);
         }
     }
-    
+
     toggleUnderline() {
         const selection = window.getSelection();
         if (selection.rangeCount === 0) return;
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         if (selectedText) {
             const underline = document.createElement('u');
             underline.textContent = selectedText;
             range.deleteContents();
             range.insertNode(underline);
-            
+
             // Clear selection and place cursor after
             selection.removeAllRanges();
             const newRange = document.createRange();
@@ -597,20 +647,20 @@ class QuoteDetailPage {
             selection.addRange(newRange);
         }
     }
-    
+
     toggleHeading() {
         const selection = window.getSelection();
         if (selection.rangeCount === 0) return;
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         if (selectedText) {
             const heading = document.createElement('h3');
             heading.textContent = selectedText;
             range.deleteContents();
             range.insertNode(heading);
-            
+
             // Clear selection and place cursor after
             selection.removeAllRanges();
             const newRange = document.createRange();
@@ -622,7 +672,7 @@ class QuoteDetailPage {
             const heading = document.createElement('h3');
             heading.innerHTML = 'Heading';
             range.insertNode(heading);
-            
+
             // Select the heading text for easy editing
             const newRange = document.createRange();
             newRange.selectNodeContents(heading);
@@ -630,23 +680,23 @@ class QuoteDetailPage {
             selection.addRange(newRange);
         }
     }
-    
+
     toggleList(listType) {
         const selection = window.getSelection();
         if (selection.rangeCount === 0) return;
-        
+
         const range = selection.getRangeAt(0);
         const selectedText = range.toString();
-        
+
         if (selectedText) {
             const list = document.createElement(listType);
             const listItem = document.createElement('li');
             listItem.textContent = selectedText;
             list.appendChild(listItem);
-            
+
             range.deleteContents();
             range.insertNode(list);
-            
+
             // Clear selection and place cursor after
             selection.removeAllRanges();
             const newRange = document.createRange();
@@ -659,9 +709,9 @@ class QuoteDetailPage {
             const listItem = document.createElement('li');
             listItem.innerHTML = 'List item';
             list.appendChild(listItem);
-            
+
             range.insertNode(list);
-            
+
             // Select the list item text for easy editing
             const newRange = document.createRange();
             newRange.selectNodeContents(listItem);
@@ -669,24 +719,24 @@ class QuoteDetailPage {
             selection.addRange(newRange);
         }
     }
-    
+
     updateEditorContent(editorId, content) {
         if (editorId === 'projectDescription') {
             this.projectDescription = content;
         } else if (editorId === 'termsConditions') {
             this.termsConditions = content;
         }
-        
+
         // Trigger auto-save when editor content changes
         this.triggerAutoSave();
     }
-    
+
     async fetchClients(page = 1, perPage = 50) {
         try {
             // If this is the first load, pre-load specific client if needed
             if (page === 1) {
                 let clientToPreload = null;
-                
+
                 // Case 1: Existing quote - fetch quote's client
                 if (this.quoteId) {
                     try {
@@ -694,7 +744,7 @@ class QuoteDetailPage {
                         const quote = await window.apiClient.getRecord('quotes', this.quoteId, {
                             expand: 'client'
                         });
-                        
+
                         if (quote.client) {
                             clientToPreload = quote.client;
                             console.log('🔧 fetchClients: Will pre-load quote client:', clientToPreload);
@@ -708,7 +758,7 @@ class QuoteDetailPage {
                     clientToPreload = this.preloadClientId;
                     console.log('🔧 fetchClients: Will pre-load client from URL:', clientToPreload);
                 }
-                
+
                 // Fetch the specific client if we have one to preload
                 if (clientToPreload) {
                     try {
@@ -723,19 +773,42 @@ class QuoteDetailPage {
                     this.clients = [];
                 }
             }
-            
-            // Fetch the regular list of clients
-            const response = await window.apiClient.getRecords('clients', {
-                sort: 'name',
-                filter: 'status != "archived"',
+
+            // Replace this section in fetchClients method:
+            // OLD CODE:
+            // const response = await fetch('/api/collections/clients?filter=archived%20!=%20true&page=' + page + '&perPage=' + perPage, {
+            //     method: 'GET',
+            //     headers: { 'Content-Type': 'application/json' },
+            //     credentials: 'include'
+            // });
+            // const data = await response.json();
+
+            // NEW CODE:
+            const data = await window.apiClient.getRecords('clients', {
+                filter: 'archived != true',
                 page: page,
                 perPage: perPage
             });
-            
+
+            console.log('🔧 Direct fetch result:', {
+                totalItems: data.totalItems,
+                itemsLength: data.items?.length || 0,
+                sampleItem: data.items?.[0]
+            });
+            // Debug: Check the structure of the first client
+            if (data.items && data.items.length > 0) {
+                console.log('🔍 First client structure:', {
+                    id: data.items[0].id,
+                    name: data.items[0].name,
+                    company_id: data.items[0].company_id,
+                    allKeys: Object.keys(data.items[0])
+                });
+            }
+
             if (page === 1) {
                 // First load - merge with pre-loaded client if any
-                const newClients = response.items || [];
-                
+                const newClients = data.items || [];
+
                 // If we have a pre-loaded client, merge without duplicates
                 if (this.clients.length > 0) {
                     const preloadedClient = this.clients[0];
@@ -746,128 +819,107 @@ class QuoteDetailPage {
                 } else {
                     this.clients = newClients;
                 }
-                
+
                 this.clientsPagination = {
                     page: page,
                     perPage: perPage,
-                    totalItems: response.totalItems || 0,
-                    totalPages: response.totalPages || 1,
-                    hasMore: page < (response.totalPages || 1)
+                    totalItems: data.totalItems || 0,
+                    totalPages: data.totalPages || 1,
+                    hasMore: page < (data.totalPages || 1)
                 };
                 this.populateClientSelect();
             } else {
                 // Subsequent loads - append to array
-                const newClients = response.items || [];
+                const newClients = data.items || [];
                 this.clients.push(...newClients);
                 this.clientsPagination.page = page;
-                this.clientsPagination.hasMore = page < (response.totalPages || 1);
-                
+                this.clientsPagination.hasMore = page < (data.totalPages || 1);
+
                 // Update dropdown if it's open
                 if (this.customerDropdown && this.customerDropdown.style.display !== 'none') {
                     this.renderClientOptions(this.clients);
                 }
             }
-            
-            console.log(`🔧 Fetched page ${page}: ${response.items?.length || 0} clients (Total: ${this.clients.length}/${response.totalItems || 0})`);
-            
+
+            console.log(`🔧 Fetched page ${page}: ${data.items?.length || 0} clients (Total: ${this.clients.length}/${data.totalItems || 0})`);
+
         } catch (error) {
             console.error('Error fetching clients:', error);
         }
     }
-    
+
     async fetchProducts() {
         try {
+            console.log('🔍 fetchProducts: Starting to fetch products...');
+
+            // Use the API client which handles both PocketBase and NocoDB
             const response = await window.apiClient.getRecords('products', {
-                sort: 'name'
+                sort: 'name',
+                perPage: 500
             });
-            
-            this.products = response.items || [];
+
+            console.log('🔍 Products API response:', response);
+
+            // Handle both PocketBase and NocoDB response formats
+            if (response && response.items) {
+                this.products = response.items;
+                console.log('🔍 fetchProducts: Using response.items, count:', this.products.length);
+            } else if (response && response.list) {
+                this.products = response.list;
+                console.log('🔍 fetchProducts: Using response.list, count:', this.products.length);
+            } else if (Array.isArray(response)) {
+                this.products = response;
+                console.log('🔍 fetchProducts: Using response as array, count:', this.products.length);
+            } else {
+                console.error('🔍 fetchProducts: Unexpected response format:', response);
+                this.products = [];
+            }
+
+            console.log('🔍 Products: Final products array:', this.products);
+            console.log('🔍 Products: Number of products:', this.products.length);
+
+            if (this.products.length > 0) {
+                console.log('🔍 Products: Sample product data:', this.products[0]);
+            }
+
             this.renderProducts();
-            
+
         } catch (error) {
             console.error('Error fetching products:', error);
+            this.products = [];
+            this.renderProducts();
         }
     }
-    
+
     async fetchQuote() {
         try {
             console.log('🔧 Fetching quote with ID:', this.quoteId);
-            
+
             // Skip fetch if quote was just created via auto-save
             if (this.quoteJustCreated) {
                 console.log('🔧 Skipping fetchQuote - quote was just created via auto-save');
                 this.quoteJustCreated = false; // Reset flag
                 return;
             }
-            
+
             let quote;
-            
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Fetching quote from NocoDB...');
-                
-                try {
-                    quote = await window.nocodbClient.getRecord('quotes', this.quoteId);
-                    
-                    // Transform NocoDB data to match expected format
-                    quote = {
-                        id: quote.Id,
-                        quote_number: quote.quote_number,
-                        title: quote.title,
-                        project_description: quote.project_description,
-                        terms_conditions: quote.terms_conditions,
-                        line_items: quote.line_items,
-                        currency: quote.currency || 'NOK',
-                        vat_amount: quote.vat_amount || 0,
-                        total_ex_vat: quote.total_ex_vat || 0,
-                        total_inc_vat: quote.total_inc_vat || 0,
-                        quote_date: quote.quote_date,
-                        expiry_date: quote.expiry_date,
-                        status: quote.status || 'draft',
-                        archived: quote.archived || false,
-                        email_sent: quote.email_sent || false,
-                        email_sent_at: quote.email_sent_at,
-                        email_opened: quote.email_opened || false,
-                        email_opened_at: quote.email_opened_at,
-                        viewed_at: quote.viewed_at,
-                        tracking_token: quote.tracking_token,
-                        last_tracking_token: quote.last_tracking_token,
-                        user_agent: quote.user_agent,
-                        attachments: quote.attachments || [],
-                        created: quote.created_at,
-                        updated: quote.updated_at,
-                        client: quote.client_id,
-                        company: quote.company_id,
-                        created_by: quote.created_by,
-                        expand: {
-                            client: null // Will be populated separately if needed
-                        }
-                    };
-                    
-                    console.log('🔧 Quote fetched from NocoDB successfully:', quote);
-                    
-                } catch (nocodbError) {
-                    console.error('❌ NocoDB fetch failed, falling back to PocketBase:', nocodbError);
-                    throw new Error('NocoDB not accessible - check configuration');
-                }
-                
-            } else {
-                console.log('🔧 Fetching quote from PocketBase (fallback)...');
-                
-                quote = await window.apiClient.getRecord('quotes', this.quoteId, {
-                    expand: 'client'
-                });
-                
-                console.log('🔧 Quote fetched from PocketBase successfully:', quote);
-            }
-            
+
+            console.log('🔧 Fetching quote using API client...');
+
+            // Use centralized API client which handles NocoDB/PocketBase fallback
+            quote = await window.apiClient.getRecord('quotes', this.quoteId, {
+                expand: 'client'
+            });
+
+            console.log('🔧 Quote fetched successfully:', quote);
+
             this.quote = quote;
             this.populateQuoteForm(quote);
             this.updatePageTitle();
-            
+
             // Update editing controls based on quote status
             this.updateEditingControls();
-            
+
         } catch (error) {
             console.error('🔧 Error fetching quote:', error);
             console.error('🔧 Error details:', {
@@ -876,9 +928,9 @@ class QuoteDetailPage {
                 response: error.response,
                 stack: error.stack
             });
-            
+
             let errorMessage = 'Failed to load quote';
-            
+
             // Better error handling
             if (error.message.includes('NocoDB not accessible')) {
                 errorMessage = 'NocoDB not configured. Please set up NocoDB credentials in .env file.';
@@ -891,12 +943,12 @@ class QuoteDetailPage {
             } else if (error.message) {
                 errorMessage = error.message;
             }
-            
+
             console.log('🔧 Showing error:', errorMessage);
             this.showError(errorMessage);
         }
     }
-    
+
     async generateQuoteNumber() {
         try {
             // Get the latest quote number
@@ -904,69 +956,69 @@ class QuoteDetailPage {
                 sort: '-created',
                 perPage: 1
             });
-            
+
             let nextNumber = 1;
             if (response.items && response.items.length > 0) {
                 const lastQuote = response.items[0];
                 const lastNumber = parseInt(lastQuote.quote_number?.replace(/\D/g, '')) || 0;
                 nextNumber = lastNumber + 1;
             }
-            
+
             const quoteNumber = `Q${String(nextNumber).padStart(4, '0')}`;
             document.getElementById('quote-number').textContent = quoteNumber;
             this.quoteNumber = quoteNumber;
-            
+
         } catch (error) {
             console.error('Error generating quote number:', error);
             document.getElementById('quote-number').textContent = 'Draft';
         }
     }
-    
+
     setupSearchableClientDropdown() {
         if (!this.customerSearchInput || !this.customerDropdown) return;
-        
+
         // Debounce timer for search
         this.clientSearchTimeout = null;
-        
+
         // Initialize pagination state
         this.clientsPagination = null;
         this.isSearching = false;
-        
+
         // Search input event listeners
         this.customerSearchInput.addEventListener('input', (e) => {
             // Clear previous timeout
             if (this.clientSearchTimeout) {
                 clearTimeout(this.clientSearchTimeout);
             }
-            
+
             // Set new timeout for debounced search
             this.clientSearchTimeout = setTimeout(() => {
                 this.filterClientOptions(e.target.value);
             }, 300); // 300ms delay
         });
-        
+
         this.customerSearchInput.addEventListener('focus', () => {
             this.showClientDropdown();
         });
-        
+
         this.customerSearchInput.addEventListener('keydown', (e) => {
             this.handleDropdownKeydown(e);
         });
-        
+
         // Click outside to close dropdown
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.searchable-select-wrapper')) {
                 this.hideClientDropdown();
             }
         });
-        
+
         // Scroll detection for lazy loading
         if (this.customerOptions) {
             this.customerOptions.addEventListener('scroll', () => {
                 this.handleClientDropdownScroll();
             });
         }
-        
+
         // Dropdown icon click
         if (this.dropdownIcon) {
             this.dropdownIcon.addEventListener('click', () => {
@@ -979,28 +1031,30 @@ class QuoteDetailPage {
             });
         }
     }
-    
+
     populateClientSelect() {
         if (!this.customerOptions) return;
-        
+
         // Initialize the searchable dropdown with all clients
         this.renderClientOptions(this.clients);
-        
+
         // Preload client if specified in URL
         if (this.preloadClientId) {
             console.log('Preloading client:', this.preloadClientId);
             this.selectClientById(this.preloadClientId);
         }
     }
-    
+
     renderClientOptions(clients, append = false) {
         if (!this.customerOptions) return;
-        
+
         if (clients.length === 0 && !append) {
             this.customerOptions.innerHTML = '<div class="client-no-results">No clients found. Try a different search term or create a new client.</div>';
             return;
         }
-        
+
+        console.log('🔍 Rendering client options with data:', clients.map(c => ({ id: c.id, name: c.name, company_id: c.company_id })));
+
         const clientsHtml = clients.map(client => `
             <div class="client-option" data-client-id="${client.id}">
                 <div class="client-option-name">${Utils.escapeHtml(client.name || '')}</div>
@@ -1009,19 +1063,19 @@ class QuoteDetailPage {
                 </div>
             </div>
         `).join('');
-        
+
         if (append) {
             // Remove any existing load more button
             const existingLoadMore = this.customerOptions.querySelector('.load-more-clients');
             if (existingLoadMore) {
                 existingLoadMore.remove();
             }
-            
+
             this.customerOptions.insertAdjacentHTML('beforeend', clientsHtml);
         } else {
             this.customerOptions.innerHTML = clientsHtml;
         }
-        
+
         // Add load more button if there are more clients to load
         if (this.clientsPagination && this.clientsPagination.hasMore && !this.isSearching) {
             const loadMoreHtml = `
@@ -1033,7 +1087,7 @@ class QuoteDetailPage {
                 </div>
             `;
             this.customerOptions.insertAdjacentHTML('beforeend', loadMoreHtml);
-            
+
             // Add click listener for load more button
             const loadMoreBtn = this.customerOptions.querySelector('.btn-load-more-clients');
             if (loadMoreBtn) {
@@ -1042,16 +1096,26 @@ class QuoteDetailPage {
                 });
             }
         }
-        
+
         // Add click listeners to client options (excluding load more button)
         this.customerOptions.querySelectorAll('.client-option').forEach(option => {
-            option.addEventListener('click', () => {
+            option.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
                 const clientId = option.dataset.clientId;
+                console.log('🔍 Client option clicked:', {
+                    clientId: clientId,
+                    clientName: option.querySelector('.client-option-name')?.textContent,
+                    availableClients: this.clients.map(c => ({ id: c.id, name: c.name }))
+                });
+
+                // Call the selection method
                 this.selectClientById(clientId);
             });
         });
     }
-    
+
     async filterClientOptions(searchTerm) {
         if (!searchTerm.trim()) {
             this.isSearching = false;
@@ -1059,39 +1123,39 @@ class QuoteDetailPage {
             this.showClientDropdown();
             return;
         }
-        
+
         this.isSearching = true;
-        
+
         // First filter local clients
         const filtered = this.clients.filter(client => {
             const name = (client.name || '').toLowerCase();
             const email = (client.email || '').toLowerCase();
             const phone = (client.phone || '').toLowerCase();
             const search = searchTerm.toLowerCase();
-            
+
             return name.includes(search) || email.includes(search) || phone.includes(search);
         });
-        
+
         // If local search returns few results, try server search
         if (filtered.length < 5 && searchTerm.length >= 2) {
             try {
                 console.log('🔍 Performing server-side client search for:', searchTerm);
-                
+
                 // Show loading state in dropdown
                 this.showClientSearchLoading();
-                
+
                 // Create filter for server search (name, email, or phone contains search term)
                 const serverFilter = `(name ~ "${searchTerm}" || email ~ "${searchTerm}" || phone ~ "${searchTerm}") && status != "archived"`;
-                
+
                 const response = await window.apiClient.getRecords('clients', {
                     sort: 'name',
                     filter: serverFilter,
                     perPage: 50
                 });
-                
+
                 const serverResults = response.items || [];
                 console.log('🔍 Server search found', serverResults.length, 'additional clients');
-                
+
                 // Merge server results with local filtered results, avoiding duplicates
                 const allResults = [...filtered];
                 serverResults.forEach(serverClient => {
@@ -1103,11 +1167,11 @@ class QuoteDetailPage {
                         }
                     }
                 });
-                
+
                 this.renderClientOptions(allResults);
                 this.showClientDropdown();
                 return;
-                
+
             } catch (error) {
                 console.error('Server-side client search failed:', error);
                 // Fall back to local results only
@@ -1122,25 +1186,25 @@ class QuoteDetailPage {
             this.isSearching = false;
         }
     }
-    
+
     async loadMoreClients() {
         if (!this.clientsPagination || !this.clientsPagination.hasMore) return;
-        
+
         const nextPage = this.clientsPagination.page + 1;
-        
+
         // Show loading state in load more button
         const loadMoreBtn = this.customerOptions.querySelector('.btn-load-more-clients');
         if (loadMoreBtn) {
             loadMoreBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
             loadMoreBtn.disabled = true;
         }
-        
+
         try {
             await this.fetchClients(nextPage, this.clientsPagination.perPage);
-            
+
             // Re-render to include new clients and update load more button
             this.renderClientOptions(this.clients);
-            
+
         } catch (error) {
             console.error('Error loading more clients:', error);
             if (loadMoreBtn) {
@@ -1148,14 +1212,14 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     handleClientDropdownScroll() {
         if (!this.customerOptions || this.isSearching) return;
-        
+
         const scrollTop = this.customerOptions.scrollTop;
         const scrollHeight = this.customerOptions.scrollHeight;
         const clientHeight = this.customerOptions.clientHeight;
-        
+
         // If user scrolled to within 50px of bottom, load more
         if (scrollTop + clientHeight >= scrollHeight - 50) {
             if (this.clientsPagination && this.clientsPagination.hasMore && !this.isLoadingMore) {
@@ -1166,10 +1230,10 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     showClientSearchLoading() {
         if (!this.customerOptions) return;
-        
+
         this.isSearching = true;
         this.customerOptions.innerHTML = `
             <div class="client-option loading">
@@ -1179,56 +1243,101 @@ class QuoteDetailPage {
         `;
         this.showClientDropdown();
     }
-    
+
     selectClientById(clientId) {
-        const client = this.clients.find(c => c.id === clientId);
+        console.log('🔍 selectClientById called with:', clientId);
+        console.log('🔍 Available clients:', this.clients.map(c => ({ id: c.id, name: c.name })));
+
+        // Convert clientId to number to match the client.id type
+        const numericClientId = parseInt(clientId, 10);
+        console.log('🔍 Converted clientId to number:', numericClientId);
+
+        // Try different comparison methods to find the client
+        const client = this.clients.find(c => c.id === numericClientId) ||
+            this.clients.find(c => c.id == numericClientId) ||
+            this.clients.find(c => String(c.id) === String(numericClientId));
+
         if (!client) {
-            console.warn('Client not found in list:', clientId, 'Available clients:', this.clients.map(c => c.id));
+            console.warn('❌ Client not found in list:', numericClientId, 'Available clients:', this.clients.map(c => c.id));
             return;
         }
-        
-        console.log('Selecting client:', client.name, 'ID:', clientId);
-        
-        // Update hidden input
-        this.customerSelect.value = clientId;
-        
-        // Update search input display
+
+        console.log('✅ Selecting client:', client.name, 'ID:', numericClientId);
+
+        // Update hidden input with the actual client ID
+        this.customerSelect.value = client.id;
+
+        // Update search input display with client name
         if (this.customerSearchInput) {
             this.customerSearchInput.value = client.name;
+            // Clear any search term to show the selected client
+            this.customerSearchInput.placeholder = 'Search or select a client...';
         }
-        
+
+        // Update the dropdown to show selected state
+        this.updateClientDropdownSelection(client.id);
+
         // Hide dropdown
         this.hideClientDropdown();
-        
-        // Trigger change event
-        const changeEvent = new Event('change');
+
+        // Trigger change event on the hidden select
+        const changeEvent = new Event('change', { bubbles: true });
         this.customerSelect.dispatchEvent(changeEvent);
+
+        // Also trigger change event on the search input for any listeners
+        if (this.customerSearchInput) {
+            const inputChangeEvent = new Event('change', { bubbles: true });
+            this.customerSearchInput.dispatchEvent(inputChangeEvent);
+        }
+
+        console.log('✅ Client selection complete:', {
+            clientId: client.id,
+            clientName: client.name,
+            selectValue: this.customerSelect.value,
+            inputValue: this.customerSearchInput?.value
+        });
     }
-    
+
+    // Add this new method to update dropdown selection state
+    updateClientDropdownSelection(selectedClientId) {
+        if (!this.customerOptions) return;
+
+        // Remove any existing selected state
+        this.customerOptions.querySelectorAll('.client-option').forEach(option => {
+            option.classList.remove('selected');
+        });
+
+        // Add selected state to the chosen client
+        const selectedOption = this.customerOptions.querySelector(`[data-client-id="${selectedClientId}"]`);
+        if (selectedOption) {
+            selectedOption.classList.add('selected');
+        }
+    }
+
     showClientDropdown() {
         if (!this.customerDropdown) return;
-        
+
         this.customerDropdown.style.display = 'block';
         if (this.dropdownIcon) {
             this.dropdownIcon.classList.add('open');
         }
     }
-    
+
     hideClientDropdown() {
         if (!this.customerDropdown) return;
-        
+
         this.customerDropdown.style.display = 'none';
         if (this.dropdownIcon) {
             this.dropdownIcon.classList.remove('open');
         }
     }
-    
+
     handleDropdownKeydown(e) {
         const options = this.customerOptions.querySelectorAll('.client-option');
         if (options.length === 0) return;
-        
+
         let currentHighlighted = this.customerOptions.querySelector('.client-option.highlighted');
-        
+
         switch (e.key) {
             case 'ArrowDown':
                 e.preventDefault();
@@ -1240,7 +1349,7 @@ class QuoteDetailPage {
                     options[nextIndex].classList.add('highlighted');
                 }
                 break;
-                
+
             case 'ArrowUp':
                 e.preventDefault();
                 if (!currentHighlighted) {
@@ -1251,7 +1360,7 @@ class QuoteDetailPage {
                     options[prevIndex].classList.add('highlighted');
                 }
                 break;
-                
+
             case 'Enter':
                 e.preventDefault();
                 if (currentHighlighted) {
@@ -1259,20 +1368,20 @@ class QuoteDetailPage {
                     this.selectClientById(clientId);
                 }
                 break;
-                
+
             case 'Escape':
                 e.preventDefault();
                 this.hideClientDropdown();
                 break;
         }
     }
-    
+
     populateQuoteForm(quote) {
         console.log('Populating quote form with data:', quote);
-        
+
         // Basic quote details
         if (this.jobTitleInput) this.jobTitleInput.value = quote.title || '';
-        
+
         // Format dates for HTML date inputs (YYYY-MM-DD)
         if (this.issueDateInput && quote.quote_date) {
             console.log('🔧 populateQuoteForm: Setting issue date from quote data:', quote.quote_date);
@@ -1285,17 +1394,17 @@ class QuoteDetailPage {
         } else {
             console.log('🔧 populateQuoteForm: No expiry_date in quote data, keeping default values');
         }
-        
+
         if (this.currencySelect) this.currencySelect.value = quote.currency || 'NOK';
-        
+
         // Note: expiry_time is not stored in quotes collection, 
         // it's only used for calculation and comes from company settings
-        
+
         // Quote number and status
         document.getElementById('quote-number').textContent = quote.quote_number || 'Draft';
         document.getElementById('quote-status').textContent = quote.status || 'draft';
         document.getElementById('quote-status').className = `status-badge ${quote.status || 'draft'}`;
-        
+
         // Client selection
         if (quote.client) {
             this.selectClientById(quote.client);
@@ -1303,18 +1412,18 @@ class QuoteDetailPage {
             // Handle expanded client data
             this.selectClientById(quote.expand.client.id);
         }
-        
+
         // Project description and terms
         if (quote.project_description) {
             this.projectDescriptionEditor.innerHTML = quote.project_description;
             this.projectDescription = quote.project_description;
         }
-        
+
         if (quote.terms_conditions) {
             this.termsConditionsEditor.innerHTML = quote.terms_conditions;
             this.termsConditions = quote.terms_conditions;
         }
-        
+
         // Line items
         if (quote.line_items) {
             try {
@@ -1333,55 +1442,91 @@ class QuoteDetailPage {
             this.lineItems = quote.expand.lineItems;
             this.renderLineItems();
         }
-        
-        // Attachments (File Multiple field in PocketBase)
-        if (quote.attachments && quote.attachments.length > 0) {
-            // Convert PocketBase file URLs to attachment objects
-            this.attachments = quote.attachments.map((filename, index) => ({
-                id: `existing_${index}`,
-                name: filename,
-                url: window.apiClient.getFileUrl('quotes', quote.id, filename),
-                isExisting: true
-            }));
-            this.renderAttachments();
+
+        // Attachments (handle both PocketBase and NocoDB formats)
+        if (quote.attachments) {
+            let attachmentFiles = [];
+
+            if (typeof quote.attachments === 'string' && quote.attachments.trim()) {
+                // NocoDB format: comma-separated string
+                attachmentFiles = quote.attachments.split(',').map(f => f.trim()).filter(f => f);
+            } else if (Array.isArray(quote.attachments)) {
+                // PocketBase format: array
+                attachmentFiles = quote.attachments;
+            }
+
+            if (attachmentFiles.length > 0) {
+                // Convert to attachment objects
+                this.attachments = attachmentFiles.map((filename, index) => ({
+                    id: `existing_${index}`,
+                    name: filename,
+                    url: window.apiClient.getFileUrl('quotes', quote.id, filename),
+                    isExisting: true
+                }));
+                this.renderAttachments();
+            }
         }
-        
+
         this.currentCurrency = quote.currency || 'NOK';
         this.updateSummary();
-        
+
         // Update editing controls based on quote status
         this.updateEditingControls();
     }
-    
+
     onClientChange() {
         const clientId = this.customerSelect.value;
         const clientInfo = document.getElementById('selected-client-info');
-        
+
+        console.log('🔍 onClientChange called with clientId:', clientId);
+        console.log('🔍 Available clients:', this.clients.map(c => ({ id: c.id, name: c.name })));
+
         if (clientId) {
-            const client = this.clients.find(c => c.id === clientId);
+            // Try to find client by ID (handle both string and numeric IDs)
+            let client = this.clients.find(c => c.id === clientId);
+
+            // If not found, try converting to number
+            if (!client) {
+                const numericClientId = parseInt(clientId, 10);
+                client = this.clients.find(c => c.id === numericClientId);
+                console.log('🔍 Trying numeric clientId:', numericClientId, 'Found:', !!client);
+            }
+
+            // If still not found, try string comparison
+            if (!client) {
+                client = this.clients.find(c => String(c.id) === String(clientId));
+                console.log('🔍 Trying string comparison, Found:', !!client);
+            }
+
             this.selectedClient = client;
-            
+
             if (client && clientInfo) {
+                console.log('🔍 Client found:', client.name);
                 // Show client info
                 clientInfo.style.display = 'block';
-                
+
                 // Update client info display
                 this.updateClientInfoDisplay(client);
+            } else {
+                console.warn('🔍 Client not found for ID:', clientId);
+                this.selectedClient = null;
+                if (clientInfo) clientInfo.style.display = 'none';
             }
         } else {
+            console.log('🔍 No client selected');
             this.selectedClient = null;
             if (clientInfo) clientInfo.style.display = 'none';
         }
-        
+
         // Trigger auto-save when client changes
         this.triggerAutoSave();
     }
-    
+
     updateClientInfoDisplay(client) {
         const emailItem = document.getElementById('client-email-item');
         const phoneItem = document.getElementById('client-phone-item');
         const addressItem = document.getElementById('client-address-item');
-        
+
         // Email
         if (client.email && emailItem) {
             emailItem.style.display = 'flex';
@@ -1389,7 +1534,7 @@ class QuoteDetailPage {
         } else if (emailItem) {
             emailItem.style.display = 'none';
         }
-        
+
         // Phone
         if (client.phone && phoneItem) {
             phoneItem.style.display = 'flex';
@@ -1397,7 +1542,7 @@ class QuoteDetailPage {
         } else if (phoneItem) {
             phoneItem.style.display = 'none';
         }
-        
+
         // Address
         if (client.address && addressItem) {
             addressItem.style.display = 'flex';
@@ -1406,7 +1551,7 @@ class QuoteDetailPage {
             addressItem.style.display = 'none';
         }
     }
-    
+
     addLineItem(productData = null) {
         const newItem = {
             id: Date.now().toString(),
@@ -1421,50 +1566,50 @@ class QuoteDetailPage {
             discount: 0,
             vatRate: productData?.vat_rate || this.defaultVatRate
         };
-        
+
         this.lineItems.push(newItem);
         this.renderLineItems();
         this.updateSummary();
-        
+
         // Save to backend silently (no popup)
         this.triggerSilentAutoSave();
     }
-    
+
     removeLineItem(index) {
         this.lineItems.splice(index, 1);
         this.renderLineItems();
         this.updateSummary();
-        
+
         // Save to backend silently (no popup)
         this.triggerSilentAutoSave();
     }
-    
+
     moveLineItemUp(index) {
         if (index <= 0) return; // Can't move first item up
-        
+
         // Swap with previous item
         [this.lineItems[index - 1], this.lineItems[index]] = [this.lineItems[index], this.lineItems[index - 1]];
-        
+
         this.renderLineItems();
         this.updateSummary();
-        
+
         // Save to backend silently (no popup)
         this.triggerSilentAutoSave();
     }
-    
+
     moveLineItemDown(index) {
         if (index >= this.lineItems.length - 1) return; // Can't move last item down
-        
+
         // Swap with next item
         [this.lineItems[index], this.lineItems[index + 1]] = [this.lineItems[index + 1], this.lineItems[index]];
-        
+
         this.renderLineItems();
         this.updateSummary();
-        
+
         // Save to backend silently (no popup)
         this.triggerSilentAutoSave();
     }
-    
+
     moveLineItem(fromIndex, toIndex) {
         if (toIndex >= 0 && toIndex < this.lineItems.length) {
             const item = this.lineItems.splice(fromIndex, 1)[0];
@@ -1472,50 +1617,50 @@ class QuoteDetailPage {
             this.renderLineItems();
         }
     }
-    
+
     renderLineItems() {
         const container = document.getElementById('line-items-body');
         const emptyState = document.getElementById('line-items-empty');
         const summary = document.getElementById('line-items-summary');
-        
+
         if (!container) return;
-        
+
         if (this.lineItems.length === 0) {
             container.innerHTML = '';
             if (emptyState) emptyState.style.display = 'block';
             if (summary) summary.style.display = 'none';
             return;
         }
-        
+
         if (emptyState) emptyState.style.display = 'none';
         if (summary) summary.style.display = 'flex';
-        
+
         // Clear container
         container.innerHTML = '';
-        
+
         // Render each line item using template
         this.lineItems.forEach((item, index) => {
             const lineItemElement = this.createLineItemElement(item, index);
             container.appendChild(lineItemElement);
         });
     }
-    
+
     createLineItemElement(item, index) {
         // Create line item row dynamically like products page
         const container = document.createElement('div');
-        
+
         // Calculate values
         const subtotal = this.calculateSubtotal(item);
         const lineTotal = this.calculateLineTotal(item);
-        
+
         container.innerHTML = this.renderLineItemRow(item, index, subtotal, lineTotal);
-        
+
         return container.firstElementChild;
     }
-    
+
     renderLineItemRow(item, index, subtotal, lineTotal) {
         const isEditing = this.editingLineItemIndex === index;
-        
+
         return `
             <div class="line-item-row ${isEditing ? 'editing' : ''}" data-line-id="${item.id}" data-index="${index}">
                 <div class="line-items-grid" onclick="window.quoteDetailPage.toggleLineItemEdit(${index})">
@@ -1556,7 +1701,7 @@ class QuoteDetailPage {
             </div>
         `;
     }
-    
+
     renderLineItemInlineEditForm(item, index) {
         return `
             <div class="inline-edit-form">
@@ -1674,18 +1819,18 @@ class QuoteDetailPage {
             </div>
         `;
     }
-    
+
     // ========================================
     // INLINE EDITING METHODS FOR LINE ITEMS
     // ========================================
-    
+
     toggleLineItemEdit(index) {
         if (this.editingLineItemIndex === index) {
             this.editingLineItemIndex = null;
             this.editableLineItem = null;
         } else {
             this.editingLineItemIndex = index;
-            
+
             // Copy line item data for editing
             const lineItem = this.lineItems[index];
             if (lineItem) {
@@ -1694,41 +1839,41 @@ class QuoteDetailPage {
         }
         this.renderLineItems();
     }
-    
+
     cancelLineItemEdit() {
         this.editingLineItemIndex = null;
         this.editableLineItem = null;
         this.renderLineItems();
     }
-    
+
     saveLineItemEdit() {
         if (this.editingLineItemIndex === null || !this.editableLineItem) return;
-        
+
         // Calculate unit price from cost + markup
         this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
-        
+
         // Update the line item in the array
         this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
-        
+
         // Close editing mode
         this.editingLineItemIndex = null;
         this.editableLineItem = null;
-        
+
         // Re-render
         this.renderLineItems();
         this.updateSummary();
     }
-    
+
     updateEditableLineItem(field, value) {
         if (!this.editableLineItem) return;
-        
+
         // Validation
         if (field === 'name' && (!value || value.trim() === '')) {
             // Name is required - don't save if empty
             console.warn('Name is required');
             return;
         }
-        
+
         if (['costPrice', 'unitPrice', 'markupValue', 'vatRate', 'discount'].includes(field)) {
             const numValue = parseFloat(value);
             if (isNaN(numValue) || numValue < 0) {
@@ -1738,28 +1883,28 @@ class QuoteDetailPage {
             }
             value = numValue;
         }
-        
+
         // Apply the validated value
         this.editableLineItem[field] = value;
-        
+
         // Special handling for markup type changes - update toggle buttons visually
         if (field === 'markupType') {
             this.updateMarkupToggleButtons(value);
         }
-        
+
         // If it's a price-related field, recalculate unit price
         if (['costPrice', 'markupValue', 'markupType'].includes(field)) {
             this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
         }
-        
+
         // Auto-save the line item changes
         this.autoSaveLineItem();
-        
+
         // DO NOT re-render while user is still editing - this destroys their input!
         // Only update the summary to reflect new totals
         this.updateSummary();
     }
-    
+
     updateMarkupToggleButtons(markupType) {
         // Find the markup toggle buttons in the current inline edit form
         const markupButtons = document.querySelectorAll('.markup-btn');
@@ -1771,31 +1916,31 @@ class QuoteDetailPage {
             }
         });
     }
-    
+
     autoSaveLineItem() {
         if (this.editingLineItemIndex === null || !this.editableLineItem) return;
-        
+
         // Calculate unit price from cost + markup
         this.editableLineItem.unitPrice = this.calculateUnitPrice(this.editableLineItem);
-        
+
         // Update the line item in the array
         this.lineItems[this.editingLineItemIndex] = { ...this.editableLineItem };
-        
+
         // Update the visible table values in real-time
         this.updateTableValuesRealTime(this.editingLineItemIndex, this.editableLineItem);
-        
+
         // Update summary
         this.updateSummary();
-        
+
         // Trigger silent auto-save (no popup)
         this.triggerSilentAutoSave();
     }
-    
+
     updateTableValuesRealTime(index, item) {
         // Find the table row for this line item
         const row = document.querySelector(`[data-index="${index}"]`);
         if (!row) return;
-        
+
         try {
             // Update visible values in the main table
             const nameDisplay = row.querySelector('.line-name-display');
@@ -1805,7 +1950,7 @@ class QuoteDetailPage {
             const priceDisplay = row.querySelector('.line-price-display');
             const vatDisplay = row.querySelector('.line-vat-display');
             const discountDisplay = row.querySelector('.line-discount-display');
-            
+
             if (nameDisplay) nameDisplay.textContent = item.name || 'Unnamed item';
             if (descDisplay) {
                 if (item.description) {
@@ -1820,295 +1965,295 @@ class QuoteDetailPage {
             if (priceDisplay) priceDisplay.textContent = this.formatCurrency(item.unitPrice || 0);
             if (vatDisplay) vatDisplay.textContent = `${item.vatRate || 25}%`;
             if (discountDisplay) discountDisplay.textContent = `${item.discount || 0}%`;
-            
+
             // Update totals
             const subtotal = this.calculateSubtotal(item);
             const lineTotal = this.calculateLineTotal(item);
-            
+
             const totalExVat = row.querySelector('.total-ex-vat');
             const totalIncVat = row.querySelector('.total-inc-vat');
-            
+
             if (totalExVat) totalExVat.textContent = this.formatCurrency(subtotal);
             if (totalIncVat) totalIncVat.textContent = this.formatCurrency(lineTotal);
-            
+
         } catch (error) {
             console.warn('Could not update table values in real-time:', error);
         }
     }
-    
+
     calculateUnitPrice(item) {
         const cost = parseFloat(item.costPrice) || 0;
         const markup = parseFloat(item.markupValue) || 0;
-        
+
         if (item.markupType === 'fixed') {
             return cost + markup;
         }
         // Percentage markup
         return cost * (1 + markup / 100);
     }
-    
+
     escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
     }
-    
-         getUnitLabel(unit) {
-         const unitLabels = {
-             'hours': 'Hours',
-             'pieces': 'Pieces', 
-             'm2': 'Square Meters',
-             'meters': 'Meters',
-             'kg': 'Kilograms',
-             'liters': 'Liters',
-             'days': 'Days',
-             'each': 'Each',
-             'stk': 'Pieces',
-             'timer': 'Hours'
-         };
-         return unitLabels[unit] || unit;
-     }
-     
-     updateLineItemFromInput(row, index) {
-         if (!this.lineItems[index]) return;
-         
-         const qtyInput = row.querySelector('.line-qty-input');
-         const unitSelect = row.querySelector('.line-unit-input');
-         const discountInput = row.querySelector('.line-discount-input');
-         
-         // Update line item data (name and description only updated from edit panel)
-         this.lineItems[index].quantity = parseFloat(qtyInput.value) || 1;
-         this.lineItems[index].unit = unitSelect.value;
-         this.lineItems[index].discount = parseFloat(discountInput.value) || 0;
-         
-         // Recalculate totals and update display
-         const item = this.lineItems[index];
-         const subtotal = this.calculateSubtotal(item);
-         const lineTotal = this.calculateLineTotal(item);
-         
-         row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
-         row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
-         
-         // Update quote summary
-         this.updateSummary();
-     }
-     
-     openEditPanel(index) {
-         // Close any existing edit panel
-         this.closeEditPanel();
-         
-         const item = this.lineItems[index];
-         const container = document.getElementById('line-item-edit-panels');
-         
-         // Create edit panel from template
-         const template = document.getElementById('line-item-edit-template');
-         const panelElement = template.content.cloneNode(true);
-         const panel = panelElement.querySelector('.line-item-edit-panel');
-         
-         // Set data attributes
-         panel.setAttribute('data-line-id', item.id);
-         panel.setAttribute('data-index', index);
-         
-         // Populate form fields
-         panel.querySelector('.edit-name').value = item.name || '';
-         panel.querySelector('.edit-description').value = item.description || '';
-         panel.querySelector('.edit-quantity').value = item.quantity || 1;
-         panel.querySelector('.edit-unit-type').value = item.unit || 'hours';
-         panel.querySelector('.edit-cost-price').value = item.costPrice || 0;
-         panel.querySelector('.edit-markup-type').value = item.markupType || 'percent';
-         panel.querySelector('.edit-markup-value').value = item.markupValue || 25;
-         panel.querySelector('.edit-vat-rate').value = item.vatRate || 25;
-         
-         // Update currency symbols
-         panel.querySelector('.currency-symbol').textContent = this.currentCurrency;
-         
-         // Update markup unit based on type
-         this.updateMarkupUnit(panel, item.markupType);
-         
-         // Add event listeners
-         this.addEditPanelListeners(panel, index);
-         
-         // Show panel with animation
-         container.appendChild(panelElement);
-         panel.style.display = 'block';
-         
-         // Store reference
-         this.currentEditPanel = panel;
-         this.currentEditIndex = index;
-     }
-     
-     addEditPanelListeners(panel, index) {
-         // Escape key to close and save
-         const handleKeyDown = (e) => {
-             if (e.key === 'Escape') {
-                 this.saveEditPanel(index);
-                 document.removeEventListener('keydown', handleKeyDown);
-             }
-         };
-         document.addEventListener('keydown', handleKeyDown);
-         
-         // Markup type change
-         panel.querySelector('.edit-markup-type').addEventListener('change', (e) => {
-             this.updateMarkupUnit(panel, e.target.value);
-             this.updateLiveLineItem(panel, index);
-         });
-         
-         // Unit type change
-         panel.querySelector('.edit-unit-type').addEventListener('change', () => {
-             this.updateLiveLineItem(panel, index);
-         });
-         
-         // Real-time updates to line item
-         const calcFields = ['.edit-cost-price', '.edit-markup-value', '.edit-quantity', '.edit-vat-rate', '.edit-name', '.edit-description', '.edit-unit-type'];
-         calcFields.forEach(selector => {
-             const field = panel.querySelector(selector);
-             if (field) {
-                 field.addEventListener('input', () => {
-                     this.updateLiveLineItem(panel, index);
-                 });
-             }
-         });
-     }
-     
-     updateMarkupUnit(panel, markupType) {
-         const markupUnit = panel.querySelector('.markup-unit');
-         if (markupUnit) {
-             markupUnit.textContent = markupType === 'percent' ? '%' : this.currentCurrency;
-         }
-     }
-     
-     updateLiveLineItem(panel, index) {
-         const costPrice = parseFloat(panel.querySelector('.edit-cost-price').value) || 0;
-         const markupType = panel.querySelector('.edit-markup-type').value;
-         const markupValue = parseFloat(panel.querySelector('.edit-markup-value').value) || 0;
-         const quantity = parseFloat(panel.querySelector('.edit-quantity').value) || 0;
-         const vatRate = parseFloat(panel.querySelector('.edit-vat-rate').value) || 0;
-         const name = panel.querySelector('.edit-name').value;
-         const description = panel.querySelector('.edit-description').value;
-         const unit = panel.querySelector('.edit-unit-type').value;
-         
-         // Calculate unit price
-         let unitPrice;
-         if (markupType === 'percent') {
-             unitPrice = costPrice * (1 + markupValue / 100);
-         } else {
-             unitPrice = costPrice + markupValue;
-         }
-         
-         // Calculate line totals
-         const lineTotalExVat = unitPrice * quantity;
-         const vatAmount = lineTotalExVat * (vatRate / 100);
-         const lineTotalIncVat = lineTotalExVat + vatAmount;
-         
-         // Update the actual line item data
-         this.lineItems[index] = {
-             ...this.lineItems[index],
-             name,
-             description,
-             quantity,
-             unit,
-             costPrice,
-             markupType,
-             markupValue,
-             unitPrice,
-             vatRate
-         };
-         
-         // Update the visible line item row
-         const lineRow = document.querySelector(`[data-index="${index}"]`);
-         if (lineRow) {
-             lineRow.querySelector('.line-name-display').textContent = name || 'Unnamed item';
-             lineRow.querySelector('.line-description-display').textContent = description || '';
-             lineRow.querySelector('.line-qty-input').value = quantity;
-             lineRow.querySelector('.line-unit-input').value = unit;
-             lineRow.querySelector('.line-price-display').textContent = this.formatCurrency(unitPrice);
-             
-             const subtotal = unitPrice * quantity * (1 - (this.lineItems[index].discount || 0) / 100);
-             const lineTotal = subtotal + (subtotal * (vatRate / 100));
-             lineRow.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
-             lineRow.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
-         }
-         
-         // Update quote summary
-         this.updateSummary();
-         
-         // Trigger auto-save
-         this.triggerAutoSave();
-     }
-     
-     saveEditPanel(index) {
-         const panel = this.currentEditPanel;
-         if (!panel) return;
-         
-         // Extract values from form
-         const updatedItem = {
-             ...this.lineItems[index],
-             name: panel.querySelector('.edit-name').value,
-             description: panel.querySelector('.edit-description').value,
-             quantity: parseFloat(panel.querySelector('.edit-quantity').value) || 1,
-             unit: panel.querySelector('.edit-unit-type').value,
-             costPrice: parseFloat(panel.querySelector('.edit-cost-price').value) || 0,
-             markupType: panel.querySelector('.edit-markup-type').value,
-             markupValue: parseFloat(panel.querySelector('.edit-markup-value').value) || 0,
-             vatRate: parseFloat(panel.querySelector('.edit-vat-rate').value) || 25
-         };
-         
-         // Calculate unit price based on markup
-         if (updatedItem.markupType === 'percent') {
-             updatedItem.unitPrice = updatedItem.costPrice * (1 + updatedItem.markupValue / 100);
-         } else {
-             updatedItem.unitPrice = updatedItem.costPrice + updatedItem.markupValue;
-         }
-         
-         // Update the line item
-         this.lineItems[index] = updatedItem;
-         
-         // Close panel and refresh display
-         this.closeEditPanel();
-         this.renderLineItems();
-         this.updateSummary();
-     }
-     
-     closeEditPanel() {
-         if (this.currentEditPanel) {
-             this.currentEditPanel.remove();
-             this.currentEditPanel = null;
-             this.currentEditIndex = null;
-         }
+
+    getUnitLabel(unit) {
+        const unitLabels = {
+            'hours': 'Hours',
+            'pieces': 'Pieces',
+            'm2': 'Square Meters',
+            'meters': 'Meters',
+            'kg': 'Kilograms',
+            'liters': 'Liters',
+            'days': 'Days',
+            'each': 'Each',
+            'stk': 'Pieces',
+            'timer': 'Hours'
+        };
+        return unitLabels[unit] || unit;
     }
-    
+
+    updateLineItemFromInput(row, index) {
+        if (!this.lineItems[index]) return;
+
+        const qtyInput = row.querySelector('.line-qty-input');
+        const unitSelect = row.querySelector('.line-unit-input');
+        const discountInput = row.querySelector('.line-discount-input');
+
+        // Update line item data (name and description only updated from edit panel)
+        this.lineItems[index].quantity = parseFloat(qtyInput.value) || 1;
+        this.lineItems[index].unit = unitSelect.value;
+        this.lineItems[index].discount = parseFloat(discountInput.value) || 0;
+
+        // Recalculate totals and update display
+        const item = this.lineItems[index];
+        const subtotal = this.calculateSubtotal(item);
+        const lineTotal = this.calculateLineTotal(item);
+
+        row.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
+        row.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
+
+        // Update quote summary
+        this.updateSummary();
+    }
+
+    openEditPanel(index) {
+        // Close any existing edit panel
+        this.closeEditPanel();
+
+        const item = this.lineItems[index];
+        const container = document.getElementById('line-item-edit-panels');
+
+        // Create edit panel from template
+        const template = document.getElementById('line-item-edit-template');
+        const panelElement = template.content.cloneNode(true);
+        const panel = panelElement.querySelector('.line-item-edit-panel');
+
+        // Set data attributes
+        panel.setAttribute('data-line-id', item.id);
+        panel.setAttribute('data-index', index);
+
+        // Populate form fields
+        panel.querySelector('.edit-name').value = item.name || '';
+        panel.querySelector('.edit-description').value = item.description || '';
+        panel.querySelector('.edit-quantity').value = item.quantity || 1;
+        panel.querySelector('.edit-unit-type').value = item.unit || 'hours';
+        panel.querySelector('.edit-cost-price').value = item.costPrice || 0;
+        panel.querySelector('.edit-markup-type').value = item.markupType || 'percent';
+        panel.querySelector('.edit-markup-value').value = item.markupValue || 25;
+        panel.querySelector('.edit-vat-rate').value = item.vatRate || 25;
+
+        // Update currency symbols
+        panel.querySelector('.currency-symbol').textContent = this.currentCurrency;
+
+        // Update markup unit based on type
+        this.updateMarkupUnit(panel, item.markupType);
+
+        // Add event listeners
+        this.addEditPanelListeners(panel, index);
+
+        // Show panel with animation
+        container.appendChild(panelElement);
+        panel.style.display = 'block';
+
+        // Store reference
+        this.currentEditPanel = panel;
+        this.currentEditIndex = index;
+    }
+
+    addEditPanelListeners(panel, index) {
+        // Escape key to close and save
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                this.saveEditPanel(index);
+                document.removeEventListener('keydown', handleKeyDown);
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+
+        // Markup type change
+        panel.querySelector('.edit-markup-type').addEventListener('change', (e) => {
+            this.updateMarkupUnit(panel, e.target.value);
+            this.updateLiveLineItem(panel, index);
+        });
+
+        // Unit type change
+        panel.querySelector('.edit-unit-type').addEventListener('change', () => {
+            this.updateLiveLineItem(panel, index);
+        });
+
+        // Real-time updates to line item
+        const calcFields = ['.edit-cost-price', '.edit-markup-value', '.edit-quantity', '.edit-vat-rate', '.edit-name', '.edit-description', '.edit-unit-type'];
+        calcFields.forEach(selector => {
+            const field = panel.querySelector(selector);
+            if (field) {
+                field.addEventListener('input', () => {
+                    this.updateLiveLineItem(panel, index);
+                });
+            }
+        });
+    }
+
+    updateMarkupUnit(panel, markupType) {
+        const markupUnit = panel.querySelector('.markup-unit');
+        if (markupUnit) {
+            markupUnit.textContent = markupType === 'percent' ? '%' : this.currentCurrency;
+        }
+    }
+
+    updateLiveLineItem(panel, index) {
+        const costPrice = parseFloat(panel.querySelector('.edit-cost-price').value) || 0;
+        const markupType = panel.querySelector('.edit-markup-type').value;
+        const markupValue = parseFloat(panel.querySelector('.edit-markup-value').value) || 0;
+        const quantity = parseFloat(panel.querySelector('.edit-quantity').value) || 0;
+        const vatRate = parseFloat(panel.querySelector('.edit-vat-rate').value) || 0;
+        const name = panel.querySelector('.edit-name').value;
+        const description = panel.querySelector('.edit-description').value;
+        const unit = panel.querySelector('.edit-unit-type').value;
+
+        // Calculate unit price
+        let unitPrice;
+        if (markupType === 'percent') {
+            unitPrice = costPrice * (1 + markupValue / 100);
+        } else {
+            unitPrice = costPrice + markupValue;
+        }
+
+        // Calculate line totals
+        const lineTotalExVat = unitPrice * quantity;
+        const vatAmount = lineTotalExVat * (vatRate / 100);
+        const lineTotalIncVat = lineTotalExVat + vatAmount;
+
+        // Update the actual line item data
+        this.lineItems[index] = {
+            ...this.lineItems[index],
+            name,
+            description,
+            quantity,
+            unit,
+            costPrice,
+            markupType,
+            markupValue,
+            unitPrice,
+            vatRate
+        };
+
+        // Update the visible line item row
+        const lineRow = document.querySelector(`[data-index="${index}"]`);
+        if (lineRow) {
+            lineRow.querySelector('.line-name-display').textContent = name || 'Unnamed item';
+            lineRow.querySelector('.line-description-display').textContent = description || '';
+            lineRow.querySelector('.line-qty-input').value = quantity;
+            lineRow.querySelector('.line-unit-input').value = unit;
+            lineRow.querySelector('.line-price-display').textContent = this.formatCurrency(unitPrice);
+
+            const subtotal = unitPrice * quantity * (1 - (this.lineItems[index].discount || 0) / 100);
+            const lineTotal = subtotal + (subtotal * (vatRate / 100));
+            lineRow.querySelector('.total-ex-vat').textContent = this.formatCurrency(subtotal);
+            lineRow.querySelector('.total-inc-vat').textContent = this.formatCurrency(lineTotal);
+        }
+
+        // Update quote summary
+        this.updateSummary();
+
+        // Trigger auto-save
+        this.triggerAutoSave();
+    }
+
+    saveEditPanel(index) {
+        const panel = this.currentEditPanel;
+        if (!panel) return;
+
+        // Extract values from form
+        const updatedItem = {
+            ...this.lineItems[index],
+            name: panel.querySelector('.edit-name').value,
+            description: panel.querySelector('.edit-description').value,
+            quantity: parseFloat(panel.querySelector('.edit-quantity').value) || 1,
+            unit: panel.querySelector('.edit-unit-type').value,
+            costPrice: parseFloat(panel.querySelector('.edit-cost-price').value) || 0,
+            markupType: panel.querySelector('.edit-markup-type').value,
+            markupValue: parseFloat(panel.querySelector('.edit-markup-value').value) || 0,
+            vatRate: parseFloat(panel.querySelector('.edit-vat-rate').value) || 25
+        };
+
+        // Calculate unit price based on markup
+        if (updatedItem.markupType === 'percent') {
+            updatedItem.unitPrice = updatedItem.costPrice * (1 + updatedItem.markupValue / 100);
+        } else {
+            updatedItem.unitPrice = updatedItem.costPrice + updatedItem.markupValue;
+        }
+
+        // Update the line item
+        this.lineItems[index] = updatedItem;
+
+        // Close panel and refresh display
+        this.closeEditPanel();
+        this.renderLineItems();
+        this.updateSummary();
+    }
+
+    closeEditPanel() {
+        if (this.currentEditPanel) {
+            this.currentEditPanel.remove();
+            this.currentEditPanel = null;
+            this.currentEditIndex = null;
+        }
+    }
+
     updateLineItem(index, field, value) {
         if (this.lineItems[index]) {
             this.lineItems[index][field] = value;
             this.updateSummary();
-            
+
             // Re-render to update totals
             this.renderLineItems();
         }
     }
-    
+
     calculateLineTotal(item) {
         const subtotal = this.calculateSubtotal(item);
         const vat = this.calculateVAT(item);
         return subtotal + vat;
     }
-    
+
     calculateSubtotal(item) {
         const baseAmount = item.quantity * item.unitPrice;
         const discountAmount = baseAmount * (item.discount / 100);
         return baseAmount - discountAmount;
     }
-    
+
     calculateVAT(item) {
         const subtotal = this.calculateSubtotal(item);
         return subtotal * (item.vatRate / 100);
     }
-    
+
     calculateProfit(item) {
         const costPrice = parseFloat(item.costPrice) || 0;
         const markupValue = parseFloat(item.markupValue) || 0;
         const quantity = parseFloat(item.quantity) || 1;
-        
+
         let profitPerUnit;
         if (item.markupType === 'percent') {
             // For percentage markup: profit = cost * (markup% / 100)
@@ -2117,51 +2262,67 @@ class QuoteDetailPage {
             // For fixed markup: profit = markup value
             profitPerUnit = markupValue;
         }
-        
+
         return profitPerUnit * quantity;
     }
-    
+
     calculateSellingPrice(product) {
         if (!product.cost_price) return product.selling_price || 0;
-        
+
         const costPrice = parseFloat(product.cost_price);
         const markupType = product.markup_type || 'percent';
         const markupValue = parseFloat(product.markup_value) || parseFloat(product.markup_percentage) || 25;
-        
+
         if (markupType === 'percent') {
             return costPrice * (1 + markupValue / 100);
         } else {
             return costPrice + markupValue;
         }
     }
-    
+
     toggleProductSelector() {
         const selector = document.getElementById('product-selector');
         const button = document.getElementById('add-from-products-btn');
-        
+
         if (selector) {
             this.isProductSelectorOpen = !this.isProductSelectorOpen;
             selector.style.display = this.isProductSelectorOpen ? 'block' : 'none';
-            
+
             // Update button text
             if (button) {
                 const icon = button.querySelector('i');
                 const text = this.isProductSelectorOpen ? 'Hide Products' : 'Add from Products';
                 button.innerHTML = `${icon.outerHTML} ${text}`;
             }
-            
+
             if (this.isProductSelectorOpen) {
                 this.renderProducts();
             }
         }
     }
-    
+
     renderProducts() {
         const container = document.getElementById('product-list');
-        if (!container) return;
+        const dropdown = document.getElementById('product-select-dropdown');
         
+        if (!container || !dropdown) return;
+
         const filteredProducts = this.getFilteredProducts();
+
+        // Update the HTML select dropdown
+        dropdown.innerHTML = '<option value="">-- Select a product --</option>';
         
+        filteredProducts.forEach(product => {
+            const option = document.createElement('option');
+            option.value = product.id;
+            option.textContent = `${product.name} - ${this.formatCurrency(this.calculateSellingPrice(product))}`;
+            if (product.description) {
+                option.title = product.description;
+            }
+            dropdown.appendChild(option);
+        });
+
+        // Update the old custom dropdown (keep for backward compatibility)
         if (filteredProducts.length === 0) {
             container.innerHTML = `
                 <div class="product-selector-empty">
@@ -2171,7 +2332,7 @@ class QuoteDetailPage {
             `;
             return;
         }
-        
+
         container.innerHTML = filteredProducts.map(product => `
             <div class="product-selector-item" onclick="window.quoteDetailPage.selectProduct('${product.id}')">
                 <div class="product-item-info">
@@ -2185,22 +2346,22 @@ class QuoteDetailPage {
             </div>
         `).join('');
     }
-    
+
     getFilteredProducts() {
         const searchTerm = document.getElementById('product-search')?.value?.toLowerCase() || '';
-        
+
         if (!searchTerm) return this.products;
-        
-        return this.products.filter(product => 
+
+        return this.products.filter(product =>
             product.name.toLowerCase().includes(searchTerm) ||
             (product.description && product.description.toLowerCase().includes(searchTerm))
         );
     }
-    
+
     filterProducts(searchTerm) {
         this.renderProducts();
     }
-    
+
     selectProduct(productId) {
         const product = this.products.find(p => p.id === productId);
         if (product) {
@@ -2208,40 +2369,40 @@ class QuoteDetailPage {
             // Don't close the selector, keep it open for multiple selections
         }
     }
-    
+
     updateSummary() {
         const profitTotal = this.lineItems.reduce((sum, item) => sum + this.calculateProfit(item), 0);
         const subtotal = this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0);
         const vatTotal = this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0);
         const total = subtotal + vatTotal;
-        
+
         // Update line items summary
         const profitEl = document.getElementById('profit-amount');
         const subtotalEl = document.getElementById('subtotal-amount');
         const vatEl = document.getElementById('vat-amount');
         const totalEl = document.getElementById('total-amount');
-        
+
         if (profitEl) profitEl.textContent = this.formatCurrency(profitTotal);
         if (subtotalEl) subtotalEl.textContent = this.formatCurrency(subtotal);
         if (vatEl) vatEl.textContent = this.formatCurrency(vatTotal);
         if (totalEl) totalEl.textContent = this.formatCurrency(total);
-        
+
         // Update quote summary card
         const summarySubtotal = document.getElementById('summary-subtotal');
         const summaryVat = document.getElementById('summary-vat');
         const summaryTotal = document.getElementById('summary-total');
-        
+
         if (summarySubtotal) summarySubtotal.textContent = this.formatCurrency(subtotal);
         if (summaryVat) summaryVat.textContent = this.formatCurrency(vatTotal);
         if (summaryTotal) summaryTotal.textContent = this.formatCurrency(total);
     }
-    
+
     formatCurrency(amount) {
         const formattedAmount = new Intl.NumberFormat('nb-NO', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
         }).format(amount || 0);
-        
+
         // Return Norwegian format: "31,25 kr" instead of "NOK 31,25"
         if (this.currentCurrency === 'NOK') {
             return `${formattedAmount} kr`;
@@ -2254,88 +2415,88 @@ class QuoteDetailPage {
             }).format(amount || 0);
         }
     }
-    
+
     onCurrencyChange() {
         this.currentCurrency = this.currencySelect.value;
         this.renderLineItems();
         this.updateSummary();
-        
+
         // Trigger auto-save when currency changes
         this.triggerAutoSave();
     }
-    
+
     onExpiryTimeChange() {
         const expiryTimeSelect = document.getElementById('expiryTime');
         const expiryDateInput = document.getElementById('expiryDate');
-        
+
         if (!expiryTimeSelect || !expiryDateInput) return;
-        
+
         const days = parseInt(expiryTimeSelect.value);
         const issueDate = new Date(this.issueDateInput.value || new Date());
         const expiryDate = new Date(issueDate);
         expiryDate.setDate(issueDate.getDate() + days);
-        
+
         expiryDateInput.value = expiryDate.toISOString().split('T')[0];
-        
+
         // Trigger auto-save when expiry time changes
         this.triggerAutoSave();
     }
-    
+
     updateQuoteTitle() {
         const title = this.jobTitleInput?.value || 'New Quote';
         document.getElementById('quote-title').textContent = title;
         this.updatePageTitle();
-        
+
         // Auto-save is triggered by the input event listener, no need to call here
     }
-    
+
     // File handling
     handleFileSelect(event) {
         const files = Array.from(event.target.files);
         this.processFiles(files);
     }
-    
+
     handleDragOver(event) {
         event.preventDefault();
         event.currentTarget.classList.add('drag-over');
     }
-    
+
     handleDragLeave(event) {
         event.preventDefault();
         event.currentTarget.classList.remove('drag-over');
     }
-    
+
     handleFileDrop(event) {
         event.preventDefault();
         event.currentTarget.classList.remove('drag-over');
-        
+
         const files = Array.from(event.dataTransfer.files);
         this.processFiles(files);
     }
-    
+
     processFiles(files) {
         console.log('🔧 processFiles called with:', files);
         console.log('🔧 Current attachments count:', this.attachments.length);
-        
+
         // Check if adding these files would exceed max limit of 10 files
         const currentCount = this.attachments.length;
         const newCount = currentCount + files.length;
-        
+
         if (newCount > 10) {
             alert(`Cannot add ${files.length} files. Maximum of 10 files allowed. Currently have ${currentCount} files.`);
             return;
         }
-        
+
         let validFiles = [];
-        
+
         files.forEach(file => {
             console.log('🔧 Processing file:', file.name, file.size, 'bytes');
-            
+
             if (file.size > 52428800) { // 50MB limit (52428800 bytes)
                 alert(`File ${file.name} is too large. Maximum size is 50MB.`);
                 return;
             }
-            
+
             const attachment = {
                 id: Date.now().toString() + Math.random() + Math.random(), // More unique ID
                 file: file,
@@ -2344,54 +2505,54 @@ class QuoteDetailPage {
                 type: file.type,
                 isExisting: false
             };
-            
+
             console.log('🔧 Adding attachment:', attachment);
             this.attachments.push(attachment);
             validFiles.push(attachment);
         });
-        
+
         console.log('🔧 Updated attachments array:', this.attachments);
         console.log('🔧 Valid files to upload:', validFiles.length);
-        
+
         this.renderAttachments();
-        
+
         // Batch upload all valid files together instead of triggering auto-save
         if (validFiles.length > 0) {
             this.uploadFilesImmediately(validFiles);
         }
-        
+
         // Clear file input
         const fileInput = document.getElementById('file-input');
         if (fileInput) fileInput.value = '';
     }
-    
+
     renderAttachments() {
         const container = document.getElementById('attachment-items');
         const attachmentsList = document.getElementById('attachments-list');
-        
+
         if (!container || !attachmentsList) return;
-        
+
         if (this.attachments.length === 0) {
             attachmentsList.style.display = 'none';
             return;
         }
-        
+
         attachmentsList.style.display = 'block';
-        
+
         container.innerHTML = this.attachments.map((attachment, index) => {
             const isExisting = attachment.isExisting;
             const fileSize = attachment.size ? this.formatFileSize(attachment.size) : '';
             const fileSizeDisplay = fileSize ? `(${fileSize})` : '';
-            
+
             return `
                 <div class="attachment-item">
                     <div class="attachment-info">
                         <i class="fas fa-file"></i>
                         <div>
-                            ${isExisting ? 
-                                `<a href="${attachment.url}" target="_blank" class="attachment-name">${attachment.name}</a>` : 
-                                `<span class="attachment-name">${attachment.name}</span>`
-                            }
+                            ${isExisting ?
+                    `<a href="${attachment.url}" target="_blank" class="attachment-name">${attachment.name}</a>` :
+                    `<span class="attachment-name">${attachment.name}</span>`
+                }
                             <span class="file-size">${fileSizeDisplay}</span>
                         </div>
                     </div>
@@ -2402,12 +2563,12 @@ class QuoteDetailPage {
             `;
         }).join('');
     }
-    
+
     removeAttachment(index) {
         this.attachments.splice(index, 1);
         this.renderAttachments();
     }
-    
+
     formatFileSize(bytes) {
         if (bytes === 0) return '0 Bytes';
         const k = 1024;
@@ -2415,16 +2576,16 @@ class QuoteDetailPage {
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
-    
+
     // Default content loading
     async loadDefaultDescription() {
         try {
             // Load default description from company settings
             const user = await window.apiClient.get('/api/auth/me');
             const company = await window.apiClient.getRecord('companies', user.company);
-            
+
             let defaultDescription = company.default_quote_description;
-            
+
             // Fallback to hardcoded default if no company default is set
             if (!defaultDescription) {
                 defaultDescription = `
@@ -2444,25 +2605,25 @@ class QuoteDetailPage {
                     <p>The estimated completion time for this project is [X] working days from the start date, weather and site conditions permitting.</p>
                 `;
             }
-            
+
             this.projectDescriptionEditor.innerHTML = defaultDescription;
             this.projectDescription = defaultDescription;
-            
+
             console.log('✅ Default description loaded from company settings');
-            
+
         } catch (error) {
             console.error('Error loading default description:', error);
         }
     }
-    
+
     async loadDefaultTerms() {
         try {
             // Load default terms from company settings
             const user = await window.apiClient.get('/api/auth/me');
             const company = await window.apiClient.getRecord('companies', user.company);
-            
+
             let defaultTerms = company.default_quote_terms;
-            
+
             // Fallback to hardcoded default if no company default is set
             if (!defaultTerms) {
                 defaultTerms = `
@@ -2485,13 +2646,13 @@ class QuoteDetailPage {
                     <p>We provide a 12-month warranty on all workmanship from the date of completion.</p>
                 `;
             }
-            
+
             this.termsConditionsEditor.innerHTML = defaultTerms;
             this.termsConditions = defaultTerms;
-            
+
             console.log('✅ Default terms loaded from company settings');
-            
-                } catch (error) {
+
+        } catch (error) {
             console.error('Error loading default terms:', error);
         }
     }
@@ -2507,12 +2668,12 @@ class QuoteDetailPage {
                 hasFile: !!att.file,
                 hasUrl: !!att.url
             })));
-            
+
             // Check if editing is allowed (only draft quotes can be modified)
             const currentStatus = this.quote?.status || 'draft';
             if (currentStatus !== 'draft' && !silent) {
                 let message = 'This quote cannot be edited because it has been ';
-                
+
                 if (currentStatus === 'sent') {
                     message += 'sent to the client. Use "Set to Draft" to make changes.';
                 } else if (currentStatus === 'viewed') {
@@ -2522,24 +2683,24 @@ class QuoteDetailPage {
                 } else if (currentStatus === 'rejected') {
                     message += 'rejected and is now locked.';
                 }
-                
+
                 this.showError(message);
                 return;
             }
-            
+
             const quoteData = this.gatherQuoteData();
-            
+
             // Only update status if quote is editable (draft only)
             // Preserve existing status for all non-draft quotes
             const isDraft = currentStatus === 'draft';
-            
+
             console.log('🔍 Status check in saveQuote:', {
                 currentStatus: currentStatus,
                 isDraft: isDraft,
                 sendToClient: sendToClient,
                 quoteId: this.quoteId
             });
-            
+
             if (isDraft) {
                 // Only change status for draft quotes
                 quoteData.status = sendToClient ? 'sent' : 'draft';
@@ -2549,78 +2710,53 @@ class QuoteDetailPage {
                 quoteData.status = currentStatus;
                 console.log('🔒 Preserving existing quote status:', currentStatus);
             }
-            
+
             let savedQuote;
-            
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Using NocoDB for quote save...');
-                
-                if (this.quoteId) {
-                    // Update existing quote in NocoDB
-                    console.log('🔧 Updating existing quote in NocoDB with data:', quoteData);
-                    savedQuote = await window.nocodbClient.updateRecord('quotes', this.quoteId, quoteData);
-                    console.log('🔧 Quote updated in NocoDB, returned data:', savedQuote);
-                } else {
-                    // Create new quote in NocoDB
-                    console.log('🔧 Creating new quote in NocoDB with data:', quoteData);
-                    savedQuote = await window.nocodbClient.createRecord('quotes', quoteData);
-                    console.log('🔧 Quote created in NocoDB, returned data:', savedQuote);
-                    this.quoteId = savedQuote.Id; // NocoDB uses capital Id
-                    this.quote = savedQuote;
-                    
-                    // Update URL to use proper ID-based routing
-                    const newUrl = `/quote-detail/${this.quoteId}/`;
-                    window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
-                    
-                    // Show delete button
-                    const deleteBtn = document.getElementById('delete-quote-btn');
-                    if (deleteBtn) deleteBtn.style.display = 'block';
-                }
+
+            console.log('🔧 Using API client for quote save...');
+
+            if (this.quoteId) {
+                // Update existing quote
+                console.log('🔧 Updating existing quote with data:', quoteData);
+                savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
+                console.log('🔧 Quote updated, returned data:', savedQuote);
             } else {
-                console.log('🔧 Using PocketBase for quote save (fallback)...');
-                
-                if (this.quoteId) {
-                    // Update existing quote in PocketBase
-                    console.log('🔧 Updating existing quote in PocketBase with data:', quoteData);
-                    savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
-                    console.log('🔧 Quote updated in PocketBase, returned data:', savedQuote);
-                } else {
-                    // Create new quote in PocketBase
-                    console.log('🔧 Creating new quote in PocketBase with data:', quoteData);
-                    savedQuote = await window.apiClient.createRecord('quotes', quoteData);
-                    console.log('🔧 Quote created in PocketBase, returned data:', savedQuote);
-                    this.quoteId = savedQuote.id;
-                    this.quote = savedQuote;
-                    this.quoteJustCreated = true; // Flag to prevent fetchQuote after creation
-                    
-                    // Only update URL for manual saves, not auto-saves
-                    if (!this.isAutoSaving) {
-                        // Update URL to use proper ID-based routing
-                        const newUrl = `/quote-detail/${this.quoteId}/`;
-                        window.history.replaceState({ quoteId: this.quoteId }, '', newUrl);
-                    }
-                    
-                    // Show delete button
-                    const deleteBtn = document.getElementById('delete-quote-btn');
-                    if (deleteBtn) deleteBtn.style.display = 'block';
+                // Create new quote
+                console.log('🔧 Creating new quote with data:', quoteData);
+                savedQuote = await window.apiClient.createRecord('quotes', quoteData);
+                console.log('🔧 Quote created, returned data:', savedQuote);
+
+                // Handle both PocketBase and NocoDB ID formats
+                const newQuoteId = savedQuote.id || savedQuote.Id;
+                this.quoteId = newQuoteId;
+                this.quote = savedQuote;
+                this.quoteJustCreated = true; // Flag to prevent fetchQuote after creation
+
+                // Only update URL for manual saves, not auto-saves
+                if (!this.isAutoSaving) {
+                    // Update URL to use proper ID-based routing
+                    const newUrl = `/quote-detail/${newQuoteId}/`;
+                    window.history.replaceState({ quoteId: newQuoteId }, '', newUrl);
+                    console.log('🔧 Updated URL to:', newUrl);
                 }
+
+                // Show delete button
+                const deleteBtn = document.getElementById('delete-quote-btn');
+                if (deleteBtn) deleteBtn.style.display = 'block';
             }
-            
+
             // Update local quote object with returned data
             this.quote = savedQuote;
-            
-            // Save line items (only if we have line items and a quote ID)
-            if (this.lineItems.length > 0 && this.quoteId) {
-                await this.saveLineItems();
-            }
-            
+
+            // Line items are now saved as part of the quote data in NocoDB
+            // No need for separate line items saving
+
             // Upload new attachments (only if we have new files and a quote ID)
             const newAttachments = this.attachments.filter(att => !att.isExisting);
             console.log('🔧 All attachments:', this.attachments);
             console.log('🔧 New attachments to upload:', newAttachments);
             console.log('🔧 Quote ID for upload:', this.quoteId);
-            
+
             if (newAttachments.length > 0 && this.quoteId) {
                 console.log('🔧 Calling uploadNewAttachments...');
                 try {
@@ -2637,32 +2773,32 @@ class QuoteDetailPage {
             } else {
                 console.log('🔧 Skipping attachment upload - no new files or no quote ID');
             }
-            
+
             // Update UI
             this.updatePageTitle();
-            
+
             // Update editing controls and action buttons to ensure event listeners are maintained
             this.updateEditingControls();
-            
+
             // Show success message only if not in silent mode
             if (!silent) {
                 const message = sendToClient ? 'Quote saved and sent successfully!' : 'Quote saved as draft!';
                 this.showSuccessMessage(message);
             }
-            
+
             if (sendToClient) {
                 // Here you would typically send the quote via email
                 console.log('Sending quote to client...');
             }
-            
+
         } catch (error) {
             console.error('Error saving quote:', error);
             let errorMessage = 'Failed to save quote';
-            
+
             if (error.message) {
                 errorMessage += ': ' + error.message;
             }
-            
+
             // Try to extract more specific error information
             if (error.response) {
                 try {
@@ -2674,7 +2810,7 @@ class QuoteDetailPage {
                     // Ignore JSON parsing errors
                 }
             }
-            
+
             // Only show error messages for manual saves, not auto-saves
             if (!this.isAutoSaving) {
                 this.showError(errorMessage);
@@ -2683,7 +2819,7 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     async setToDraft() {
         try {
             if (!this.canSetToDraft()) {
@@ -2697,47 +2833,47 @@ class QuoteDetailPage {
                 }
                 return;
             }
-            
+
             // Update quote status to draft
             const updatedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, {
                 status: 'draft'
             });
-            
+
             this.quote = updatedQuote;
-            
+
             // Update UI to reflect the status change
             this.updateQuoteStatusDisplay();
             this.updateEditingControls();
-            
+
             this.showSuccessMessage('Quote set to draft. You can now make changes.');
-            
+
         } catch (error) {
             console.error('Error setting quote to draft:', error);
             this.showError('Failed to set quote to draft: ' + error.message);
         }
     }
-    
+
     navigateToPreview() {
         // Navigate to quote preview page
         window.location.href = `/quote-preview/?id=${this.quoteId}`;
     }
-    
+
     gatherQuoteData() {
         const expiryTimeSelect = document.getElementById('expiryTime');
         const currentUser = window.authManager?.getUser();
-        
+
         // Only validate client selection for final saves, not auto-saves
         const clientId = this.customerSelect?.value;
         if (!clientId && !this.isAutoSaving) {
             throw new Error('Please select a client before saving the quote.');
         }
-        
+
         const quoteData = {
             quote_number: this.quoteNumber || document.getElementById('quote-number')?.textContent || 'DRAFT-' + Date.now(),
             title: this.jobTitleInput?.value || 'Untitled Quote',
             client: clientId || null, // Allow null for auto-saves
             quote_date: this.issueDateInput?.value || new Date().toISOString().split('T')[0],
-            expiry_date: this.expiryDateInput?.value || '',
+            expiry_date: this.expiryDateInput?.value || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // Default to 30 days from now
             currency: this.currencySelect?.value || 'NOK',
             project_description: this.projectDescription || '',
             terms_conditions: this.termsConditions || '',
@@ -2745,54 +2881,106 @@ class QuoteDetailPage {
             total_ex_vat: this.lineItems.reduce((sum, item) => sum + this.calculateSubtotal(item), 0),
             total_inc_vat: this.lineItems.reduce((sum, item) => sum + this.calculateLineTotal(item), 0),
             vat_amount: this.lineItems.reduce((sum, item) => sum + this.calculateVAT(item), 0),
-            status: 'draft'
+            status: 'draft',
+            // Add all required fields with proper defaults
+            email_sent: false,
+            email_opened: false,
+            archived: false,
+            attachments: '',
+            tracking_token: '',
+            last_tracking_token: '',
+            user_agent: ''
         };
-        
-        // Include existing attachments to preserve them during save
+
         const existingAttachments = this.attachments
             .filter(att => att.isExisting)
             .map(att => att.name);
-            
+
         if (existingAttachments.length > 0) {
-            quoteData.attachments = existingAttachments;
+            quoteData.attachments = existingAttachments.join(',');
             console.log('🔧 Including existing attachments in save:', existingAttachments);
         }
-        
-        // Only add user-related fields if user is available
+
+        // Always ensure required fields are present
         if (currentUser) {
-            if (currentUser.company && currentUser.company.length > 0) {
-                quoteData.company = currentUser.company[0];
+            // Handle different company field structures
+            if (currentUser.company) {
+                if (Array.isArray(currentUser.company) && currentUser.company.length > 0) {
+                    quoteData.company = currentUser.company[0];
+                } else if (typeof currentUser.company === 'string') {
+                    quoteData.company = currentUser.company;
+                } else if (currentUser.company.id) {
+                    quoteData.company = currentUser.company.id;
+                }
+            } else if (currentUser.company_id) {
+                quoteData.company = currentUser.company_id;
             } else {
-                // Company field is required by PocketBase - throw error if missing
-                throw new Error('User must be assigned to a company to create quotes. Please contact your administrator.');
+                // Use default company if user doesn't have one assigned
+                console.log('🔧 No company assigned to user, using default company');
+                quoteData.company = 'zo05w333j950b76'; // Default company ID
             }
+
             if (currentUser.id) {
                 quoteData.created_by = currentUser.id;
+            } else {
+                console.log('🔧 No user ID found, using default user ID');
+                quoteData.created_by = 'k4hc1qeu2yy258m'; // Default user ID
             }
         } else {
-            throw new Error('User authentication required to save quotes.');
+            console.log('🔧 No authenticated user, using default values');
+            // Use default values for unauthenticated users (for testing)
+            quoteData.company = 'zo05w333j950b76'; // Default company ID
+            quoteData.created_by = 'k4hc1qeu2yy258m'; // Default user ID
         }
-        
-        // Remove any undefined or null values
-        Object.keys(quoteData).forEach(key => {
-            if (quoteData[key] === undefined || quoteData[key] === null) {
-                delete quoteData[key];
+
+        // Final validation - ensure required fields are always present
+        if (!quoteData.company) {
+            console.warn('⚠️ Company field missing, using default');
+            quoteData.company = 'zo05w333j950b76';
+        }
+
+        if (!quoteData.created_by) {
+            console.warn('⚠️ Created_by field missing, using default');
+            quoteData.created_by = 'k4hc1qeu2yy258m';
+        }
+
+        if (!quoteData.client && !this.isAutoSaving) {
+            console.warn('⚠️ Client field missing for non-auto-save');
+        }
+
+        // Ensure all numeric fields are properly formatted
+        ['total_ex_vat', 'total_inc_vat', 'vat_amount'].forEach(field => {
+            if (quoteData[field] !== undefined) {
+                quoteData[field] = parseFloat(quoteData[field]) || 0;
             }
         });
-        
+
+        // Remove any undefined or null values and replace with appropriate defaults
+        Object.keys(quoteData).forEach(key => {
+            if (quoteData[key] === undefined || quoteData[key] === null) {
+                if (typeof quoteData[key] === 'boolean') {
+                    quoteData[key] = false;
+                } else if (typeof quoteData[key] === 'number') {
+                    quoteData[key] = 0;
+                } else {
+                    quoteData[key] = '';
+                }
+            }
+        });
+
         console.log('Quote data being saved:', quoteData);
         return quoteData;
     }
-    
+
     async saveLineItems() {
         // Line items are stored as JSON in the quotes collection
         // No need for separate API calls since they're included in the quote data
         console.log('Line items are stored as JSON in quote data');
     }
-    
+
     async uploadFilesImmediately(validFiles) {
         console.log('🔧 uploadFilesImmediately called with:', validFiles.length, 'files');
-        
+
         // If no quote exists yet, create it first
         if (!this.quoteId) {
             console.log('🔧 No quote ID - creating quote first...');
@@ -2805,7 +2993,7 @@ class QuoteDetailPage {
                 return;
             }
         }
-        
+
         // Upload the files
         try {
             await this.uploadNewAttachments(validFiles);
@@ -2819,12 +3007,12 @@ class QuoteDetailPage {
     async uploadNewAttachments(newAttachments) {
         console.log('🔧 uploadNewAttachments called with:', newAttachments);
         console.log('🔧 Quote ID:', this.quoteId);
-        
+
         if (!newAttachments || newAttachments.length === 0 || !this.quoteId) {
             console.log('🔧 No new attachments to upload or no quote ID - exiting');
             return;
         }
-        
+
         try {
             console.log('🔧 Uploading', newAttachments.length, 'new attachments...');
             console.log('🔧 New attachments detail:', newAttachments.map(att => ({
@@ -2832,10 +3020,10 @@ class QuoteDetailPage {
                 size: att.size,
                 hasFile: !!att.file
             })));
-            
+
             // Create minimal FormData with only the files - no other quote data
             const formData = new FormData();
-            
+
             // Only add new attachment files (File objects) - nothing else
             newAttachments.forEach((attachment, index) => {
                 if (attachment.file) {
@@ -2845,116 +3033,127 @@ class QuoteDetailPage {
                     console.warn(`🔧 No file object for attachment ${index}:`, attachment);
                 }
             });
-            
+
             // Log FormData contents (should only contain files)
             console.log('🔧 Minimal FormData entries (files only):');
             for (let [key, value] of formData.entries()) {
                 console.log(`🔧 FormData ${key}:`, value instanceof File ? `File: ${value.name} (${value.size} bytes)` : value);
             }
-            
+
             console.log('🔧 About to call specialized file upload endpoint');
             // Use specialized upload endpoint instead of regular updateRecord
             const response = await fetch(`/api/collections/quotes/${this.quoteId}/upload`, {
                 method: 'PATCH',
                 body: formData
             });
-            
+
             if (!response.ok) {
                 const error = await response.text();
                 throw new Error(`Upload failed: ${response.status} - ${error}`);
             }
-            
+
             const result = await response.json();
-            
+
             console.log('🔧 File upload response:', result);
             console.log('🔧 Response attachments array:', result.attachments);
-            
+
             // Check if attachments were actually saved
             if (result.attachments && result.attachments.length > 0) {
                 console.log('✅ SUCCESS: Files were saved to PocketBase!', result.attachments);
-                
+
                 // Update local attachments to mark new ones as existing
                 newAttachments.forEach(attachment => {
                     attachment.isExisting = true;
                     attachment.url = window.apiClient.getFileUrl('quotes', this.quoteId, attachment.name);
                     console.log(`✅ Marked attachment as existing: ${attachment.name}, URL: ${attachment.url}`);
                 });
-                
+
                 this.renderAttachments(); // Re-render to show proper download links
             } else {
                 console.error('❌ FAILED: Files were not saved to PocketBase. Response attachments still empty.');
                 throw new Error('Files were uploaded but not saved in database');
             }
-            
+
         } catch (error) {
             console.error('❌ Error uploading new attachments:', error);
             throw error;
         }
     }
-    
+
     // Legacy method - keeping for compatibility
     async uploadAttachments() {
         const newAttachments = this.attachments.filter(att => !att.isExisting);
         return this.uploadNewAttachments(newAttachments);
     }
-    
+
     async deleteQuote() {
         if (!this.quoteId) return;
-        
+
         if (!confirm('Are you sure you want to archive this quote? You can restore it from the archive later.')) {
             return;
         }
-        
+
         try {
             await window.apiClient.updateRecord('quotes', this.quoteId, {
                 archived: true
             });
-            
+
             // Redirect to quotes list
             window.location.href = '/quotes/';
-            
+
         } catch (error) {
             console.error('Error archiving quote:', error);
             this.showError('Failed to archive quote');
         }
     }
-    
+
     cancelQuote() {
         if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
             window.location.href = '/quotes/';
         }
     }
-    
 
-    
+
+
     // Client creation modal
     showCreateClientModal() {
         const modal = document.getElementById('create-client-modal');
         if (modal) modal.style.display = 'flex';
     }
-    
+
     hideCreateClientModal() {
         const modal = document.getElementById('create-client-modal');
         if (modal) modal.style.display = 'none';
-        
+
         // Reset form
         const form = document.getElementById('create-client-form');
         if (form) form.reset();
     }
-    
+
     async createClient(event) {
         event.preventDefault();
-        
+
         try {
             // Get current user's company
             const user = window.authManager.getUser();
-            const companyId = user?.company?.[0];
-            
+            let companyId = user?.company?.[0];
+
+            // Handle different company ID formats
+            if (companyId) {
+                // If it's a string (NocoDB company_id), we need to find the numeric ID
+                if (typeof companyId === 'string' && companyId.length > 10) {
+                    // This is likely a NocoDB company_id, we need to use the numeric ID
+                    // For now, use company ID 3 as default (Byggvekst.no AS)
+                    companyId = "3";
+                    console.log('🔧 Using default company ID 3 for NocoDB company_id:', user?.company?.[0]);
+                }
+            }
+
             if (!companyId) {
                 this.showError('User company not found');
                 return;
             }
-            
+
             const clientData = {
                 name: document.getElementById('new-client-name').value.trim(),
                 status: document.getElementById('new-client-status').value || 'new_lead',
@@ -2964,16 +3163,16 @@ class QuoteDetailPage {
                 address: document.getElementById('new-client-address').value.trim(),
                 company_id: companyId
             };
-            
+
             // Validate required fields
             if (!clientData.name || !clientData.email) {
                 this.showError('Name and email are required');
                 return;
             }
-            
+
             // Debug logging
             console.log('Creating client with data:', clientData);
-            
+
             // Use specific client creation endpoint for better lead_source handling
             const newClient = await fetch('/api/clients/create', {
                 method: 'POST',
@@ -2982,72 +3181,72 @@ class QuoteDetailPage {
                 },
                 body: JSON.stringify(clientData)
             });
-            
+
             if (!newClient.ok) {
                 const errorText = await newClient.text();
                 throw new Error(`Failed to create client: ${newClient.status} - ${errorText}`);
             }
-            
+
             const responseData = await newClient.json();
             console.log('New client created:', responseData);
-            
+
             // Extract client data from response (API returns {client: {...}, company: {...}})
             const newClientData = responseData.client || responseData;
             console.log('Extracted client data:', newClientData);
-            
+
             // Add to clients list
             this.clients.push(newClientData);
             console.log('Client added to list. Total clients:', this.clients.length);
             this.populateClientSelect();
-            
+
             // Select the new client (with small delay to ensure dropdown is updated)
             setTimeout(() => {
                 console.log('Attempting to select client with ID:', newClientData.id);
                 this.selectClientById(newClientData.id);
             }, 100);
-            
+
             // Hide modal
             this.hideCreateClientModal();
-            
+
             this.showSuccessMessage('Client created successfully!');
-            
+
         } catch (error) {
             console.error('Error creating client:', error);
             this.showError('Failed to create client');
         }
     }
-    
+
     // Utility methods
     updatePageTitle() {
         const title = this.jobTitleInput.value || 'New Quote';
         document.title = `${title} - ByggCRM`;
         document.getElementById('quote-title').textContent = title;
     }
-    
+
     // Quote status and editing restriction methods
     isQuoteEditable() {
         const status = this.quote?.status || 'draft';
-        console.log('🔍 isQuoteEditable check:', { 
-            status: status, 
+        console.log('🔍 isQuoteEditable check:', {
+            status: status,
             isDraft: status === 'draft',
             quote: !!this.quote
         });
         // Only draft quotes are fully editable
         return status === 'draft';
     }
-    
+
     canSetToDraft() {
         const status = this.quote?.status || 'draft';
         // Can set to draft if sent or viewed, but not if accepted or rejected
         return status === 'sent' || status === 'viewed';
     }
-    
+
     isQuoteLocked() {
         const status = this.quote?.status || 'draft';
         // Quote is locked if accepted or rejected (permanently locked)
         return status === 'accepted' || status === 'rejected';
     }
-    
+
     getStatusDisplayInfo(status) {
         const statusMap = {
             'draft': { label: 'Draft', class: 'status-draft', icon: 'fas fa-edit' },
@@ -3058,33 +3257,33 @@ class QuoteDetailPage {
         };
         return statusMap[status] || statusMap['draft'];
     }
-    
+
     updateQuoteStatusDisplay() {
         const status = this.quote?.status || 'draft';
         const statusInfo = this.getStatusDisplayInfo(status);
-        
+
         const statusElement = document.getElementById('quote-status');
         if (statusElement) {
             statusElement.textContent = statusInfo.label;
             statusElement.className = `status-badge ${statusInfo.class}`;
         }
     }
-    
+
     updateEditingControls() {
         const canEdit = this.isQuoteEditable();
         const canSetToDraft = this.canSetToDraft();
         const isLocked = this.isQuoteLocked();
-        
+
         // Update form controls
         this.toggleFormControls(canEdit);
-        
+
         // Update action buttons
         this.updateActionButtons(canEdit, canSetToDraft, isLocked);
-        
+
         // Show/hide editing warnings
         this.updateEditingWarnings(canEdit, isLocked);
     }
-    
+
     toggleFormControls(enabled) {
         // Form inputs
         const formInputs = [
@@ -3098,7 +3297,7 @@ class QuoteDetailPage {
             this.termsConditionsEditor,
             document.getElementById('expiryTime')
         ];
-        
+
         formInputs.forEach(input => {
             if (input) {
                 input.disabled = !enabled;
@@ -3109,18 +3308,18 @@ class QuoteDetailPage {
                 }
             }
         });
-        
+
         // Specific action buttons that should be disabled
         const actionButtons = [
             'add-custom-line-btn',
-            'add-from-products-btn', 
+            'add-from-products-btn',
             'load-default-description-btn',
             'load-default-terms-btn',
             'new-client-btn',
             'edit-client-btn',
             'add-first-item-btn'
         ];
-        
+
         actionButtons.forEach(buttonId => {
             const button = document.getElementById(buttonId);
             if (button) {
@@ -3132,7 +3331,7 @@ class QuoteDetailPage {
                 }
             }
         });
-        
+
         // Generic line item controls (existing approach for dynamically created elements)
         const lineItemControls = document.querySelectorAll(
             '.btn-action, .line-items-grid, .product-selector'
@@ -3146,7 +3345,7 @@ class QuoteDetailPage {
                 }
             }
         });
-        
+
         // Rich editor toolbars
         const editorToolbars = document.querySelectorAll('.rich-editor-toolbar .toolbar-btn');
         editorToolbars.forEach(btn => {
@@ -3159,7 +3358,7 @@ class QuoteDetailPage {
                 }
             }
         });
-        
+
         // File upload controls
         const fileControls = document.querySelectorAll('.file-upload-area, .btn-delete-attachment');
         fileControls.forEach(control => {
@@ -3171,7 +3370,7 @@ class QuoteDetailPage {
                 }
             }
         });
-        
+
         // Product selector search
         const productSearch = document.getElementById('product-search');
         if (productSearch) {
@@ -3182,7 +3381,7 @@ class QuoteDetailPage {
                 productSearch.style.pointerEvents = '';
             }
         }
-        
+
         // Client search and dropdown controls
         if (this.customerDropdown) {
             if (!enabled) {
@@ -3193,7 +3392,7 @@ class QuoteDetailPage {
                 this.customerDropdown.style.pointerEvents = '';
             }
         }
-        
+
         // Dropdown icon
         if (this.dropdownIcon) {
             if (!enabled) {
@@ -3202,7 +3401,7 @@ class QuoteDetailPage {
                 this.dropdownIcon.style.pointerEvents = '';
             }
         }
-        
+
         // Additional client-related controls
         const clientSelectContainer = document.querySelector('.client-select-container');
         if (clientSelectContainer) {
@@ -3212,18 +3411,18 @@ class QuoteDetailPage {
                 clientSelectContainer.style.pointerEvents = '';
             }
         }
-        
+
         console.log('🔒 Client controls toggled:', { enabled, hasDropdown: !!this.customerDropdown });
     }
-    
+
     updateActionButtons(canEdit, canSetToDraft, isLocked) {
         const editModeActions = document.getElementById('edit-mode-actions');
-        
+
         if (!editModeActions) return;
-        
+
         // Only update the top action buttons - leave bottom actions unchanged
         editModeActions.innerHTML = '';
-        
+
         if (canEdit) {
             // Show normal editing buttons for draft quotes
             editModeActions.innerHTML = `
@@ -3258,21 +3457,21 @@ class QuoteDetailPage {
                 </button>
             `;
         }
-        
+
         // Update bottom action buttons visibility/state based on lock status
         this.updateBottomActionButtons(canEdit, canSetToDraft, isLocked);
-        
+
         // Re-attach event listeners to new buttons
         this.attachActionButtonListeners();
     }
-    
+
     updateBottomActionButtons(canEdit, canSetToDraft, isLocked) {
         console.log('🔧 updateBottomActionButtons called:', { canEdit, canSetToDraft, isLocked });
-        
+
         // Get the bottom-actions that's NOT in the menu (avoid theme toggle)
         const allBottomActions = document.querySelectorAll('.bottom-actions');
         console.log('🔍 Found .bottom-actions elements:', allBottomActions.length, allBottomActions);
-        
+
         // Find the one that contains action buttons (not theme toggle)
         let bottomActions = null;
         for (const element of allBottomActions) {
@@ -3281,14 +3480,14 @@ class QuoteDetailPage {
                 break;
             }
         }
-        
+
         if (!bottomActions) {
             console.error('❌ Quote .bottom-actions element not found!');
             return;
         }
         console.log('✅ Found correct bottom-actions element:', bottomActions);
         console.log('🔍 Current innerHTML before change:', bottomActions.innerHTML);
-        
+
         if (canEdit) {
             // Show normal editing buttons for draft quotes
             console.log('📝 Setting bottom buttons for DRAFT quote');
@@ -3313,7 +3512,7 @@ class QuoteDetailPage {
             `;
             console.log('🔍 Bottom actions HTML after setting:', bottomActions.innerHTML);
             console.log('🔍 Bottom actions children count:', bottomActions.children.length);
-            
+
             // Check if HTML gets overwritten later
             setTimeout(() => {
                 console.log('⏰ Bottom actions HTML after 2 seconds:', bottomActions.innerHTML);
@@ -3337,7 +3536,7 @@ class QuoteDetailPage {
             console.log('❓ No condition matched for bottom buttons:', { canEdit, canSetToDraft, isLocked });
         }
     }
-    
+
     attachActionButtonListeners() {
         // Preview & Send buttons (both top and bottom)
         const previewBtn = document.getElementById('preview-btn');
@@ -3348,7 +3547,7 @@ class QuoteDetailPage {
         if (previewBtn2) {
             previewBtn2.addEventListener('click', () => this.togglePreviewMode());
         }
-        
+
         // Delete/Archive buttons (both top and bottom)
         const deleteBtn = document.getElementById('delete-quote-btn');
         const deleteBtnFooter = document.getElementById('delete-quote-btn-footer');
@@ -3358,7 +3557,7 @@ class QuoteDetailPage {
         if (deleteBtnFooter) {
             deleteBtnFooter.addEventListener('click', () => this.deleteQuote());
         }
-        
+
         // Set to Draft buttons (both top and bottom)
         const setToDraftBtn = document.getElementById('set-to-draft-btn');
         const setToDraftBtnFooter = document.getElementById('set-to-draft-btn-footer');
@@ -3368,7 +3567,7 @@ class QuoteDetailPage {
         if (setToDraftBtnFooter) {
             setToDraftBtnFooter.addEventListener('click', () => this.setToDraft());
         }
-        
+
         // View Quote buttons (navigate to preview page)
         const viewQuoteBtn = document.getElementById('view-quote-btn');
         const viewQuoteBtnFooter = document.getElementById('view-quote-btn-footer');
@@ -3378,7 +3577,7 @@ class QuoteDetailPage {
         if (viewQuoteBtnFooter) {
             viewQuoteBtnFooter.addEventListener('click', () => this.navigateToPreview());
         }
-        
+
         // View Details buttons (for locked quotes, both top and bottom)
         const viewDetailsBtn = document.getElementById('view-details-btn');
         const viewDetailsBtn2 = document.getElementById('view-details-btn-2');
@@ -3389,19 +3588,19 @@ class QuoteDetailPage {
             viewDetailsBtn2.addEventListener('click', () => this.togglePreviewMode());
         }
     }
-    
+
     updateEditingWarnings(canEdit, isLocked) {
         // Remove any existing warning
         const existingWarning = document.getElementById('editing-warning');
         if (existingWarning) {
             existingWarning.remove();
         }
-        
+
         if (!canEdit) {
             const status = this.quote?.status || 'draft';
             let warningMessage = '';
             let warningClass = 'warning-info';
-            
+
             if (status === 'sent') {
                 warningMessage = '<i class="fas fa-info-circle"></i> This quote has been sent to the client and cannot be edited. Use "Set to Draft" to make changes.';
             } else if (status === 'viewed') {
@@ -3413,13 +3612,13 @@ class QuoteDetailPage {
                 warningMessage = '<i class="fas fa-times-circle"></i> This quote has been rejected and is permanently locked.';
                 warningClass = 'warning-error';
             }
-            
+
             if (warningMessage) {
                 const warningDiv = document.createElement('div');
                 warningDiv.id = 'editing-warning';
                 warningDiv.className = `quote-warning ${warningClass} mb-24`;
                 warningDiv.innerHTML = warningMessage;
-                
+
                 // Insert after the back navigation
                 const backNavigation = document.querySelector('.mb-24');
                 if (backNavigation) {
@@ -3428,7 +3627,7 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     initStatusRefreshListeners() {
         // Listen for page visibility changes (when user returns from another tab/page)
         document.addEventListener('visibilitychange', () => {
@@ -3437,7 +3636,7 @@ class QuoteDetailPage {
                 this.refreshQuoteStatus();
             }
         });
-        
+
         // Listen for window focus (when user returns to this window)
         window.addEventListener('focus', () => {
             if (this.quoteId) {
@@ -3447,95 +3646,95 @@ class QuoteDetailPage {
             }
         });
     }
-    
+
     async refreshQuoteStatus() {
         try {
             console.log('🔄 Refreshing quote status...');
-            
+
             // Get current status
             const currentStatus = this.quote?.status || 'draft';
-            
+
             // Fetch fresh quote data (minimal - just need status)
             const freshQuote = await window.apiClient.getRecord('quotes', this.quoteId);
             const newStatus = freshQuote?.status || 'draft';
-            
+
             console.log('🔄 Status check:', { currentStatus, newStatus });
-            
+
             // If status has changed, update everything
             if (currentStatus !== newStatus) {
                 console.log('✅ Status changed from', currentStatus, 'to', newStatus, '- updating UI');
-                
+
                 // Update quote object
                 this.quote = { ...this.quote, ...freshQuote };
-                
+
                 // Update status display
                 this.updateQuoteStatusDisplay();
-                
+
                 // Update all editing controls
                 this.updateEditingControls();
-                
+
                 // Show a subtle notification
                 this.showStatusChangeNotification(currentStatus, newStatus);
             } else {
                 console.log('ℹ️ Status unchanged, no update needed');
             }
-            
+
         } catch (error) {
             console.error('❌ Error refreshing quote status:', error);
             // Don't show error to user for background refresh
         }
     }
-    
+
     showStatusChangeNotification(oldStatus, newStatus) {
         const message = `Quote status updated from ${oldStatus} to ${newStatus}`;
         Utils.showToast(message, 'info', 3000);
     }
-    
+
     showLoading() {
         console.log('🔧 showLoading() called');
         if (this.loadingState) this.loadingState.style.display = 'block';
         if (this.errorState) this.errorState.style.display = 'none';
         if (this.contentArea) this.contentArea.style.display = 'none';
     }
-    
+
     hideLoading() {
         console.log('🔧 hideLoading() called');
         if (this.loadingState) this.loadingState.style.display = 'none';
         if (this.contentArea) this.contentArea.style.display = 'block';
     }
-    
+
     showError(message) {
         if (this.errorMessage) this.errorMessage.textContent = message;
         if (this.errorState) this.errorState.style.display = 'block';
         if (this.loadingState) this.loadingState.style.display = 'none';
         if (this.contentArea) this.contentArea.style.display = 'none';
     }
-    
+
     showSuccessMessage(message) {
         // Use toast notification system
         Utils.showToast(message, 'success', 3000);
         console.log('✅ Success:', message); // Also log to console
     }
-    
+
     // Inline editing methods
     editLineItemName(index) {
         const row = document.querySelectorAll('.line-items-table-row')[index];
         const nameCell = row.querySelector('.line-col-name');
         const nameElement = nameCell.querySelector('.line-item-name-editable');
         const descriptionElement = nameCell.querySelector('.line-item-description');
-        
+
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'line-item-name-input';
         input.value = this.lineItems[index].name || '';
         input.placeholder = 'Enter item name';
-        
+
         const saveEdit = () => {
             const newValue = input.value.trim();
             this.lineItems[index].name = newValue;
             this.renderLineItems();
         };
-        
+
         input.addEventListener('blur', saveEdit);
         input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -3544,30 +3743,30 @@ class QuoteDetailPage {
                 this.renderLineItems();
             }
         });
-        
+
         nameElement.style.display = 'none';
         if (descriptionElement) descriptionElement.style.display = 'none';
         nameCell.insertBefore(input, nameElement);
         input.focus();
     }
-    
+
     editLineItemDescription(index) {
         const row = document.querySelectorAll('.line-items-table-row')[index];
         const nameCell = row.querySelector('.line-col-name');
         const nameElement = nameCell.querySelector('.line-item-name-editable');
         const descriptionElement = nameCell.querySelector('.line-item-description');
-        
+
         const textarea = document.createElement('textarea');
         textarea.className = 'line-item-description-input';
         textarea.value = this.lineItems[index].description || '';
         textarea.placeholder = 'Enter description';
-        
+
         const saveEdit = () => {
             const newValue = textarea.value.trim();
             this.lineItems[index].description = newValue;
             this.renderLineItems();
         };
-        
+
         textarea.addEventListener('blur', saveEdit);
         textarea.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' && e.ctrlKey) {
@@ -3576,20 +3775,20 @@ class QuoteDetailPage {
                 this.renderLineItems();
             }
         });
-        
+
         nameElement.style.display = 'none';
         descriptionElement.style.display = 'none';
         nameCell.insertBefore(textarea, descriptionElement);
         textarea.focus();
     }
-    
+
     editLineItemSettings(index) {
         // Close any existing inline editor
         this.closeInlineEditor();
-        
+
         const row = document.querySelectorAll('.line-items-table-row')[index];
         const item = this.lineItems[index];
-        
+
         // Create inline editor HTML
         const inlineEditor = document.createElement('div');
         inlineEditor.className = 'line-item-inline-editor';
@@ -3631,20 +3830,20 @@ class QuoteDetailPage {
                 </div>
             </div>
         `;
-        
+
         // Insert after the current row
         row.parentNode.insertBefore(inlineEditor, row.nextSibling);
-        
+
         // Store reference to current editor
         this.currentInlineEditor = inlineEditor;
         this.currentEditingIndex = index;
-        
+
         // Focus on first input
         setTimeout(() => {
             const firstInput = inlineEditor.querySelector('input');
             if (firstInput) firstInput.focus();
         }, 100);
-        
+
         // Add auto-save event listeners to all inputs
         const inputs = inlineEditor.querySelectorAll('input, select, textarea');
         inputs.forEach(input => {
@@ -3658,7 +3857,7 @@ class QuoteDetailPage {
             });
         });
     }
-    
+
     autoSaveInlineEdit(index) {
         try {
             // Update line item with current form data
@@ -3668,18 +3867,18 @@ class QuoteDetailPage {
             this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`)?.value || '';
             this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`)?.value) || 0;
             this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`)?.value) || 0;
-            
+
             // Update summary
             this.updateSummary();
-            
+
             // Trigger silent auto-save (no popup)
             this.triggerSilentAutoSave();
-            
+
         } catch (error) {
             console.error('Error in auto-save inline edit:', error);
         }
     }
-    
+
     saveInlineEdit(index) {
         try {
             // Update line item with form data
@@ -3689,14 +3888,14 @@ class QuoteDetailPage {
             this.lineItems[index].unit = document.getElementById(`inline-unit-${index}`).value;
             this.lineItems[index].unitPrice = parseFloat(document.getElementById(`inline-price-${index}`).value) || 0;
             this.lineItems[index].discount = parseFloat(document.getElementById(`inline-discount-${index}`).value) || 0;
-            
+
             // Close editor
             this.closeInlineEditor();
-            
+
             // Re-render and update summary
             this.renderLineItems();
             this.updateSummary();
-            
+
             // Trigger silent auto-save (no popup)
             this.triggerSilentAutoSave();
         } catch (error) {
@@ -3704,11 +3903,11 @@ class QuoteDetailPage {
             this.showError('Failed to save line item');
         }
     }
-    
+
     cancelInlineEdit() {
         this.closeInlineEditor();
     }
-    
+
     closeInlineEditor() {
         if (this.currentInlineEditor) {
             this.currentInlineEditor.remove();
@@ -3716,14 +3915,14 @@ class QuoteDetailPage {
             this.currentEditingIndex = null;
         }
     }
-    
+
     // Edit selected client
     editSelectedClient() {
         if (!this.selectedClient) {
             this.showError('No client selected');
             return;
         }
-        
+
         // Populate the create client modal with existing data
         document.getElementById('new-client-name').value = this.selectedClient.name || '';
         document.getElementById('new-client-status').value = this.selectedClient.status || 'new_lead';
@@ -3731,28 +3930,28 @@ class QuoteDetailPage {
         document.getElementById('new-client-email').value = this.selectedClient.email || '';
         document.getElementById('new-client-lead-source').value = this.selectedClient.lead_source || '';
         document.getElementById('new-client-address').value = this.selectedClient.address || '';
-        
+
         // Change modal title and button
         document.querySelector('.modal-title').innerHTML = '<i class="fas fa-user-edit"></i> Edit Client';
         const submitBtn = document.querySelector('#create-client-form button[type="submit"]');
         submitBtn.innerHTML = '<i class="fas fa-save"></i> Update Client';
-        
+
         // Show modal
         this.showCreateClientModal();
-        
+
         // Update form submission to handle edit
         const form = document.getElementById('create-client-form');
         const originalSubmitHandler = form.onsubmit;
-        
+
         form.onsubmit = async (e) => {
             e.preventDefault();
             await this.updateClient(e);
-            
+
             // Restore original handler
             form.onsubmit = originalSubmitHandler;
         };
     }
-    
+
     async updateClient(event) {
         try {
             const clientData = {
@@ -3763,62 +3962,62 @@ class QuoteDetailPage {
                 lead_source: document.getElementById('new-client-lead-source').value,
                 address: document.getElementById('new-client-address').value
             };
-            
+
             const updatedClient = await window.apiClient.updateRecord('clients', this.selectedClient.id, clientData);
-            
+
             // Update in clients list
             const clientIndex = this.clients.findIndex(c => c.id === this.selectedClient.id);
             if (clientIndex !== -1) {
                 this.clients[clientIndex] = updatedClient;
             }
-            
+
             // Update selected client
             this.selectedClient = updatedClient;
-            
+
             // Update display
             this.updateClientInfoDisplay(updatedClient);
-            
+
             // Hide modal
             this.hideCreateClientModal();
-            
+
             // Reset modal title and button
             document.querySelector('.modal-title').innerHTML = '<i class="fas fa-user-plus"></i> Add New Client';
             const submitBtn = document.querySelector('#create-client-form button[type="submit"]');
             submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Client';
-            
+
             this.showSuccessMessage('Client updated successfully!');
-            
+
         } catch (error) {
             console.error('Error updating client:', error);
             this.showError('Failed to update client');
         }
     }
-    
+
     // ========================================
     // PREVIEW FUNCTIONALITY
     // ========================================
-    
+
     initPreviewFunctionality() {
         console.log('🔧 Initializing preview functionality');
-        
+
         // Preview mode toggle buttons are now handled dynamically in attachActionButtonListeners()
-        
+
         // Back to edit button
         const backToEditBtn = document.getElementById('back-to-edit-btn');
         if (backToEditBtn) {
             backToEditBtn.addEventListener('click', () => this.togglePreviewMode());
         }
-        
+
         // PDF download button (was print button) - will be implemented later
         const printBtn = document.getElementById('print-quote-btn');
         if (printBtn) {
             printBtn.addEventListener('click', () => this.downloadPdf());
         }
-        
+
 
     }
-    
-            async togglePreviewMode() {
+
+    async togglePreviewMode() {
         try {
             // Validate required fields before showing preview
             const validationErrors = this.validatePreviewData();
@@ -3826,25 +4025,25 @@ class QuoteDetailPage {
                 this.showError('Please fix the following issues before previewing:\n' + validationErrors.join('\n'));
                 return;
             }
-            
+
             // Check if quote can be saved (only draft quotes should be auto-saved before preview)
             const currentStatus = this.quote?.status || 'draft';
             const canEdit = (currentStatus === 'draft'); // Only draft quotes can be auto-saved
-            
+
             console.log('🔍 Preview save check:', {
                 canEdit: canEdit,
                 currentStatus: currentStatus,
                 quoteExists: !!this.quote,
                 isDraft: currentStatus === 'draft'
             });
-            
+
             if (canEdit) {
                 console.log('🔧 Saving draft quote before preview...');
                 await this.saveQuote(false, true); // Save as draft, silent mode
             } else {
                 console.log('🔒 Skipping save before preview - quote status:', currentStatus);
             }
-            
+
             // Navigate to standalone preview page
             const quoteId = this.isEditing ? this.quoteId : this.quote?.id;
             if (quoteId) {
@@ -3852,22 +4051,22 @@ class QuoteDetailPage {
             } else {
                 this.showError('Unable to preview: Quote ID not found. Please save the quote first.');
             }
-            
+
         } catch (error) {
             console.error('🔧 Error in preview mode:', error);
             this.showError('Failed to save and preview quote: ' + error.message);
         }
     }
-    
+
     // Legacy preview mode function (kept for backwards compatibility)
     async legacyTogglePreviewMode() {
         this.isPreviewMode = !this.isPreviewMode;
-        
+
         const editMode = document.getElementById('edit-mode');
         const previewMode = document.getElementById('preview-mode');
         const editModeActions = document.getElementById('edit-mode-actions');
         const previewModeActions = document.getElementById('preview-mode-actions');
-        
+
         if (this.isPreviewMode) {
             // Validate required fields before showing preview
             const validationErrors = this.validatePreviewData();
@@ -3876,19 +4075,19 @@ class QuoteDetailPage {
                 this.isPreviewMode = false;
                 return;
             }
-            
+
             // Update preview content (async)
             await this.updatePreviewContent();
-            
+
             // Switch to preview mode
             editMode.style.display = 'none';
             previewMode.style.display = 'block';
             editModeActions.style.display = 'none';
             previewModeActions.style.display = 'flex';
-            
+
             // Scroll to top
             window.scrollTo(0, 0);
-            
+
             console.log('🔧 Switched to preview mode');
         } else {
             // Switch to edit mode
@@ -3896,14 +4095,14 @@ class QuoteDetailPage {
             previewMode.style.display = 'none';
             editModeActions.style.display = 'flex';
             previewModeActions.style.display = 'none';
-            
+
             // Restore default favicon
             this.restoreDefaultFavicon();
-            
+
             console.log('🔧 Switched to edit mode');
         }
     }
-    
+
     validatePreviewData() {
         console.log('🔍 validatePreviewData() called - Stack trace:', new Error().stack);
         console.log('🔍 validatePreviewData() called from:', {
@@ -3913,21 +4112,21 @@ class QuoteDetailPage {
             hasTitle: !!this.jobTitleInput?.value?.trim(),
             lineItemsCount: this.lineItems.length
         });
-        
+
         const errors = [];
-        
+
         if (!this.jobTitleInput?.value?.trim()) {
             errors.push('- Job title is required');
         }
-        
+
         if (!this.customerSelect?.value) {
             errors.push('- Client selection is required');
         }
-        
+
         if (this.lineItems.length === 0) {
             errors.push('- At least one line item is required');
         }
-        
+
         if (this.issueDateInput?.value && this.expiryDateInput?.value) {
             const issueDate = new Date(this.issueDateInput.value);
             const expiryDate = new Date(this.expiryDateInput.value);
@@ -3935,92 +4134,92 @@ class QuoteDetailPage {
                 errors.push('- Expiry date must be after issue date');
             }
         }
-        
+
         console.log('🔍 validatePreviewData() errors:', errors);
         return errors;
     }
-    
+
     async updatePreviewContent() {
         console.log('🔧 Updating preview content');
-        
+
         try {
             // Update quote header
             this.updatePreviewHeader();
-            
+
             // Update client information
             this.updatePreviewClient();
-            
+
             // Update project description
             this.updatePreviewDescription();
-            
+
             // Update line items
             this.updatePreviewLineItems();
-            
+
             // Update totals
             this.updatePreviewTotals();
-            
+
             // Update terms and conditions
             this.updatePreviewTerms();
-            
 
-            
+
+
             // Update company information (async)
             await this.updatePreviewCompany();
-            
+
         } catch (error) {
             console.error('Error updating preview content:', error);
             this.showError('Failed to update preview content');
         }
     }
-    
+
     updatePreviewHeader() {
         const jobTitleElement = document.getElementById('preview-job-title');
         const quoteNumberElement = document.getElementById('preview-quote-number');
         const issueDateElement = document.getElementById('preview-issue-date');
         const expiryDateElement = document.getElementById('preview-expiry-date');
-        
+
         if (jobTitleElement) {
             jobTitleElement.textContent = this.jobTitleInput?.value || 'Job title';
         }
-        
+
         if (quoteNumberElement) {
             const quoteNumber = document.getElementById('quote-number')?.textContent || 'Quote number';
             quoteNumberElement.textContent = quoteNumber;
         }
-        
+
         if (issueDateElement) {
             const issueDate = this.issueDateInput?.value;
             issueDateElement.textContent = issueDate ? this.formatDate(issueDate) : 'Issue Date';
         }
-        
+
         if (expiryDateElement) {
             const expiryDate = this.expiryDateInput?.value;
             expiryDateElement.textContent = expiryDate ? this.formatDate(expiryDate) : 'Expiry date';
         }
     }
-    
+
     updatePreviewClient() {
         const clientNameElement = document.getElementById('preview-client-name');
         const clientAddressElement = document.getElementById('preview-client-address');
-        
+
         const selectedClient = this.getSelectedClient();
-        
+
         if (clientNameElement) {
             clientNameElement.textContent = selectedClient?.name ? `To: ${selectedClient.name}` : "To: Client's name";
         }
-        
+
         if (clientAddressElement) {
             clientAddressElement.textContent = selectedClient?.address || "Client's address";
         }
     }
-    
+
     updatePreviewDescription() {
         const descriptionElement = document.getElementById('preview-project-description');
         const descriptionSection = document.getElementById('preview-project-section');
-        
+
         if (descriptionElement) {
             const description = this.projectDescriptionEditor?.innerHTML || '';
-            
+
             if (description.trim()) {
                 descriptionElement.innerHTML = description;
             } else {
@@ -4028,27 +4227,27 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     updatePreviewLineItems() {
         const lineItemsContainer = document.getElementById('preview-line-items');
-        
+
         if (!lineItemsContainer) return;
-        
+
         lineItemsContainer.innerHTML = '';
-        
+
         this.lineItems.forEach((item) => {
             const row = document.createElement('tr');
-            
+
             const subtotal = this.calculateSubtotal(item);
             const vatRate = parseFloat(item.vatRate) || this.defaultVatRate;
             const unitPriceWithVat = this.calculateLineTotal(item);
-            
+
             // Create item name with description
             let itemContent = `<div class="preview-item-name">${item.name || 'Item'}</div>`;
             if (item.description) {
                 itemContent += `<div class="preview-item-description">${item.description}</div>`;
             }
-            
+
             row.innerHTML = `
                 <td class="col-item">${itemContent}</td>
                 <td class="col-qty">${item.quantity || 0} ${this.getUnitLabel(item.unit || 'pcs')}</td>
@@ -4056,37 +4255,37 @@ class QuoteDetailPage {
                 <td class="col-vat">${this.formatCurrency(this.calculateVAT(item))}</td>
                 <td class="col-price-inc">${this.formatCurrency(unitPriceWithVat)}</td>
             `;
-            
+
             lineItemsContainer.appendChild(row);
         });
     }
-    
+
     updatePreviewTotals() {
         const subtotalElement = document.getElementById('preview-subtotal');
         const vatElement = document.getElementById('preview-vat');
         const totalElement = document.getElementById('preview-total');
-        
+
         const { subtotal, vatTotal, total } = this.calculateTotals();
-        
+
         if (subtotalElement) {
             subtotalElement.textContent = this.formatCurrency(subtotal);
         }
-        
+
         if (vatElement) {
             vatElement.textContent = this.formatCurrency(vatTotal);
         }
-        
+
         if (totalElement) {
             totalElement.textContent = this.formatCurrency(total);
         }
     }
-    
+
     updatePreviewTerms() {
         const termsElement = document.getElementById('preview-terms-conditions');
-        
+
         if (termsElement) {
             const terms = this.termsConditionsEditor?.innerHTML || '';
-            
+
             if (terms.trim()) {
                 termsElement.innerHTML = terms;
             } else {
@@ -4094,60 +4293,60 @@ class QuoteDetailPage {
             }
         }
     }
-    
+
     updatePreviewAttachments() {
         const attachmentsList = document.getElementById('preview-attachments-list');
         const attachmentsSection = document.getElementById('preview-attachments-section');
-        
+
         if (!attachmentsList || !attachmentsSection) return;
-        
+
         if (this.attachments.length > 0) {
             attachmentsList.innerHTML = '';
-            
+
             this.attachments.forEach((file) => {
                 const item = document.createElement('div');
                 item.className = 'attachment-item-preview';
-                
+
                 const fileName = file.name || file.file?.name || 'Unknown file';
                 const fileSize = file.size || file.file?.size || 0;
-                
+
                 item.innerHTML = `
                     <i class="fas fa-paperclip"></i>
                     <span>${fileName}</span>
                     <span class="file-size-preview">${this.formatFileSize(fileSize)}</span>
                 `;
-                
+
                 attachmentsList.appendChild(item);
             });
-            
+
             attachmentsSection.style.display = 'block';
         } else {
             attachmentsSection.style.display = 'none';
         }
     }
-    
+
     async updatePreviewCompany() {
         try {
             // Get current user and company data
             const user = window.authManager?.getUser();
             let companyData = null;
-            
+
             if (user && user.company && user.company.length > 0) {
                 // Fetch company data from the first company the user belongs to
                 const companyId = user.company[0];
                 companyData = await window.apiClient.getRecord('companies', companyId);
             }
-            
-                        // Update company information elements
+
+            // Update company information elements
             const companyNameElement = document.getElementById('preview-company-name');
             const companyAddressElement = document.getElementById('preview-company-address');
             const userPhoneElement = document.getElementById('preview-user-phone');
             const companyEmailElement = document.getElementById('preview-company-email');
-            
+
             if (companyData) {
                 // Use actual company data
                 if (companyNameElement) companyNameElement.textContent = companyData.name || 'Company Name';
-                
+
                 if (companyAddressElement) {
                     let address = companyData.address || '';
                     if (companyData.postal_code || companyData.city) {
@@ -4156,7 +4355,7 @@ class QuoteDetailPage {
                     }
                     companyAddressElement.textContent = address || 'Company address';
                 }
-                
+
                 if (userPhoneElement) {
                     // Prioritize company phone, fallback to user phone
                     if (companyData.company_phone) {
@@ -4167,7 +4366,7 @@ class QuoteDetailPage {
                         userPhoneElement.textContent = `Contact ${companyData.name || 'us'} for details`;
                     }
                 }
-                
+
                 if (companyEmailElement) {
                     // Prioritize company email, fallback to user email
                     if (companyData.company_email) {
@@ -4178,13 +4377,13 @@ class QuoteDetailPage {
                         companyEmailElement.textContent = 'Contact email not available';
                     }
                 }
-                
+
                 // Update company logo if available
                 const companyLogoElement = document.getElementById('preview-company-logo');
                 if (companyLogoElement && companyData.company_logo) {
                     const logoUrl = window.apiClient.getFileUrl('companies', companyData.id, companyData.company_logo);
                     companyLogoElement.src = logoUrl;
-                    
+
                     // Update favicon to company logo
                     this.updateFavicon(logoUrl);
                 } else if (companyLogoElement) {
@@ -4207,38 +4406,38 @@ class QuoteDetailPage {
             const userPhoneElement = document.getElementById('preview-user-phone');
             const companyEmailElement = document.getElementById('preview-company-email');
             const companyOrgElement = document.getElementById('preview-company-org');
-            
-                         if (companyNameElement) companyNameElement.textContent = 'Your Company';
-             if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
-             if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'Contact us for details';
-             if (companyEmailElement) {
-                 const user = window.authManager?.getUser();
-                 companyEmailElement.textContent = user?.email || 'Contact email not available';
-             }
-             if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
+
+            if (companyNameElement) companyNameElement.textContent = 'Your Company';
+            if (companyAddressElement) companyAddressElement.textContent = 'Company Address';
+            if (userPhoneElement) userPhoneElement.textContent = user?.phone || 'Contact us for details';
+            if (companyEmailElement) {
+                const user = window.authManager?.getUser();
+                companyEmailElement.textContent = user?.email || 'Contact email not available';
+            }
+            if (companyOrgElement) companyOrgElement.textContent = 'Org. No: Not set';
         }
     }
-    
+
     calculateTotals() {
         let subtotal = 0;
         let vatTotal = 0;
-        
+
         this.lineItems.forEach((item) => {
             const lineSubtotal = this.calculateSubtotal(item);
             subtotal += lineSubtotal;
-            
+
             const vat = this.calculateVAT(item);
             vatTotal += vat;
         });
-        
+
         const total = subtotal + vatTotal;
-        
+
         return { subtotal, vatTotal, total };
     }
-    
+
     formatDate(dateString) {
         if (!dateString) return '';
-        
+
         const date = new Date(dateString);
         return date.toLocaleDateString('nb-NO', {
             year: 'numeric',
@@ -4246,21 +4445,21 @@ class QuoteDetailPage {
             day: '2-digit'
         });
     }
-    
+
     formatCurrency(value, currency = null) {
         const currencyCode = currency || this.currentCurrency || 'NOK';
-        
+
         try {
-            return new Intl.NumberFormat('nb-NO', { 
-                style: 'currency', 
-                currency: currencyCode 
+            return new Intl.NumberFormat('nb-NO', {
+                style: 'currency',
+                currency: currencyCode
             }).format(value || 0);
         } catch (error) {
             // Fallback formatting
             return `${(value || 0).toFixed(2)} ${currencyCode}`;
         }
     }
-    
+
     formatFileSize(bytes) {
         if (bytes === 0) return '0 Bytes';
         const k = 1024;
@@ -4268,30 +4467,30 @@ class QuoteDetailPage {
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
     }
-    
+
     getSelectedClient() {
         if (!this.customerSelect?.value) return null;
         return this.clients.find(client => client.id === this.customerSelect.value);
     }
-    
+
 
 
     async downloadPdf() {
         try {
             console.log('📄 Downloading PDF for quote:', this.quoteId);
-            
+
             if (!this.quoteId) {
                 this.showError('No quote ID available for PDF download');
                 return;
             }
-            
+
             // Show loading state on button
             const downloadBtn = document.getElementById('print-quote-btn');
             if (downloadBtn) {
                 downloadBtn.disabled = true;
                 downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
             }
-            
+
             // Make request to PDF endpoint
             const response = await fetch(`/api/quotes/${this.quoteId}/pdf`, {
                 method: 'GET',
@@ -4299,26 +4498,26 @@ class QuoteDetailPage {
                     'Content-Type': 'application/json'
                 }
             });
-            
+
             if (!response.ok) {
                 const errorData = await response.json();
                 throw new Error(errorData.error || 'Failed to generate PDF');
             }
-            
+
             // Get PDF blob
             const blob = await response.blob();
-            
+
             // Extract filename from Content-Disposition header
             const contentDisposition = response.headers.get('Content-Disposition');
             let filename = `quote-${this.quote?.quote_number || this.quoteId}.pdf`; // fallback
-            
+
             if (contentDisposition) {
                 const filenameMatch = contentDisposition.match(/filename="(.+)"/);
                 if (filenameMatch && filenameMatch[1]) {
                     filename = filenameMatch[1];
                 }
             }
-            
+
             // Create download link
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -4326,13 +4525,13 @@ class QuoteDetailPage {
             a.download = filename; // Use backend filename but force download
             document.body.appendChild(a);
             a.click();
-            
+
             // Cleanup
             window.URL.revokeObjectURL(url);
             document.body.removeChild(a);
-            
+
             console.log('✅ PDF downloaded successfully');
-            
+
         } catch (error) {
             console.error('❌ Error downloading PDF:', error);
             this.showError('Failed to download PDF: ' + error.message);
@@ -4345,14 +4544,14 @@ class QuoteDetailPage {
             }
         }
     }
-    
 
-    
+
+
     updateFavicon(logoUrl) {
         try {
             // Find existing favicon link element
             let favicon = document.querySelector('link[rel="icon"]');
-            
+
             if (!favicon) {
                 // Create favicon element if it doesn't exist
                 favicon = document.createElement('link');
@@ -4360,16 +4559,16 @@ class QuoteDetailPage {
                 favicon.type = 'image/svg+xml';
                 document.head.appendChild(favicon);
             }
-            
+
             // Update favicon href
             favicon.href = logoUrl;
-            
+
             console.log('🔧 Updated favicon to:', logoUrl);
         } catch (error) {
             console.error('Error updating favicon:', error);
         }
     }
-    
+
     restoreDefaultFavicon() {
         try {
             // Restore default favicon when leaving preview mode

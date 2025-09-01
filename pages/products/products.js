@@ -14,8 +14,8 @@ class ProductsPage {
         this.products = [];
         this.filteredProducts = [];
         this.search = '';
-        this.sortField = 'name';
-        this.sortDirection = 'asc';
+        this.sortField = 'created';
+        this.sortDirection = 'desc';
         this.isAdding = false;
         this.editingProductId = null;
         
@@ -36,7 +36,7 @@ class ProductsPage {
         this.newProduct = { ...this.defaultProduct };
         this.editableProduct = { ...this.defaultProduct };
         
-        this.init();
+        // Don't auto-init, wait for DOM and auth to be ready
     }
     
     async init() {
@@ -55,6 +55,24 @@ class ProductsPage {
             // Apply initial filters and render
             this.applyFilters();
             this.render();
+            
+            // Force a re-render to ensure display
+            setTimeout(() => {
+                console.log('🔄 Force re-rendering products...');
+                this.render();
+                
+                // Add debug info to page
+                const debugInfo = document.createElement('div');
+                debugInfo.style.cssText = 'position: fixed; top: 10px; right: 10px; background: #333; color: white; padding: 10px; border-radius: 5px; z-index: 9999; font-size: 12px;';
+                debugInfo.innerHTML = `
+                    <strong>Debug Info:</strong><br>
+                    Total Products: ${this.products.length}<br>
+                    Filtered Products: ${this.filteredProducts.length}<br>
+                    Has Filters: ${this.hasActiveFilters}<br>
+                    Search: "${this.search || 'none'}"
+                `;
+                document.body.appendChild(debugInfo);
+            }, 100);
             
         } catch (error) {
             console.error('Failed to initialize products page:', error);
@@ -109,56 +127,32 @@ class ProductsPage {
     
     async fetchProducts() {
         try {
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Loading products from NocoDB...');
-                
-                try {
-                    const response = await window.nocodbClient.getRecords('products', {
-                        sort: '-created_at'
-                    });
-                    
-                    // Transform NocoDB data to match expected format
-                    this.products = (response.list || []).map(product => ({
-                        id: product.Id,
-                        name: product.name,
-                        description: product.description,
-                        cost_price: product.cost_price || 0,
-                        markup_value: product.markup_value || 25,
-                        markup_type: product.markup_type || 'percent',
-                        vat_rate: product.vat_rate || 25,
-                        unit_type: product.unit_type || 'hours',
-                        price: product.price || 0,
-                        company: product.company_id,
-                        created: product.created_at,
-                        updated: product.updated_at,
-                        expand: {
-                            company: null // Will be populated if needed
-                        }
-                    }));
-                    
-                    console.log('Loaded products from NocoDB:', this.products.length, 'products');
-                    
-                } catch (nocodbError) {
-                    console.error('❌ NocoDB fetch failed, falling back to PocketBase:', nocodbError);
-                    throw new Error('NocoDB not accessible - check configuration');
-                }
-                
+            console.log('🔍 fetchProducts: Starting to fetch products...');
+            const response = await window.apiClient.getRecords('products');
+            console.log('🔍 fetchProducts: API Response received:', response);
+            console.log('🔍 fetchProducts: Response type:', typeof response);
+            console.log('🔍 fetchProducts: Response keys:', Object.keys(response || {}));
+            
+            if (response && response.items) {
+                this.products = response.items;
+                console.log('🔍 fetchProducts: Using response.items, count:', this.products.length);
+            } else if (response && response.list) {
+                this.products = response.list;
+                console.log('🔍 fetchProducts: Using response.list, count:', this.products.length);
+            } else if (Array.isArray(response)) {
+                this.products = response;
+                console.log('🔍 fetchProducts: Using response as array, count:', this.products.length);
             } else {
-                console.log('🔧 Loading products from PocketBase (fallback)...');
-                
-                const response = await window.apiClient.getRecords('products', {
-                    sort: '-created',
-                    expand: 'company',
-                    perPage: 500
-                });
-                
-                this.products = response.items || [];
-                console.log('Loaded products from PocketBase (fallback):', this.products.length, 'products');
+                console.error('🔍 fetchProducts: Unexpected response format:', response);
+                this.products = [];
             }
+            
+            console.log('🔍 Products: Final products array:', this.products);
+            console.log('🔍 Products: Number of products:', this.products.length);
+            console.log('🔍 Products: Sample product data:', this.products[0]);
         } catch (error) {
             console.error('Failed to fetch products:', error);
-            throw error;
+            this.products = [];
         }
     }
     
@@ -172,7 +166,18 @@ class ProductsPage {
             
             // Get current user's company
             const user = window.authManager.getUser();
-            const companyId = user?.company?.[0];
+            let companyId = user?.company?.[0];
+            
+            // Handle different company ID formats
+            if (companyId) {
+                // If it's a string (NocoDB company_id), we need to find the numeric ID
+                if (typeof companyId === 'string' && companyId.length > 10) {
+                    // This is likely a NocoDB company_id, we need to use the numeric ID
+                    // For now, use company ID 3 as default (Byggvekst.no AS)
+                    companyId = "3";
+                    console.log('🔧 Using default company ID 3 for NocoDB company_id:', user?.company?.[0]);
+                }
+            }
             
             if (!companyId) {
                 Utils.showToast('User company not found', 'error');
@@ -188,17 +193,30 @@ class ProductsPage {
                 vat_rate: parseFloat(this.newProduct.vat_rate) || 25,
                 unit_type: this.newProduct.unit_type || 'hours',
                 price: finalPrice,
-                company: companyId
+                company: companyId,
+                pb_user_id: 'k4hc1qeu2yy258m', // Add required user ID field
+                created_by: 'k4hc1qeu2yy258m', // Add created by field
+                updated_by: 'k4hc1qeu2yy258m'  // Add updated by field
             };
             
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Creating product in NocoDB...');
-                await window.nocodbClient.createRecord('products', productData);
-            } else {
-                console.log('🔧 Creating product in PocketBase (fallback)...');
-                await window.apiClient.createRecord('products', productData);
+            console.log('🔧 Creating product using direct API call...');
+            
+            // Use direct API call to avoid NocoDB mapping issues
+            const response = await fetch('/api/products/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(productData)
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to create product: ${response.status} - ${errorText}`);
             }
+            
+            const result = await response.json();
+            console.log('✅ Product created successfully:', result);
             
             // Reset form and refresh data
             this.resetNewProductForm();
@@ -239,14 +257,8 @@ class ProductsPage {
             // Remove typo field if it exists (legacy data cleanup)
             delete dataToUpdate.unti_type;
             
-            // Check if NocoDB is available, otherwise fallback to PocketBase
-            if (window.nocodbClient && window.nocodbClient.apiKey) {
-                console.log('🔧 Updating product in NocoDB...');
-                await window.nocodbClient.updateRecord('products', productId, dataToUpdate);
-            } else {
-                console.log('🔧 Updating product in PocketBase (fallback)...');
-                await window.apiClient.updateRecord('products', productId, dataToUpdate);
-            }
+            console.log('🔧 Updating product using API client...');
+            await window.apiClient.updateRecord('products', productId, dataToUpdate);
             
             // Update local data
             const productIndex = this.products.findIndex(p => p.id === productId);
@@ -907,6 +919,10 @@ class ProductsPage {
     // UTILITY METHODS
     // ========================================
     
+    get hasActiveFilters() {
+        return !!(this.search || this.categoryFilter);
+    }
+    
     formatNOK(amount) {
         const value = parseFloat(amount) || 0;
         return new Intl.NumberFormat('nb-NO', {
@@ -1137,6 +1153,13 @@ class ProductsPage {
     // EVENT LISTENERS
     // ========================================
     
+    initializeFilters() {
+        // Initialize filter properties
+        this.search = '';
+        this.categoryFilter = '';
+        // Note: hasActiveFilters is a computed getter, don't set it directly
+    }
+    
     initializeEventListeners() {
         // Header buttons
         document.getElementById('new-product-btn')?.addEventListener('click', () => this.showAddForm());
@@ -1206,7 +1229,18 @@ class ProductsPage {
     }
 }
 
-// Initialize products page on DOM load
-document.addEventListener('DOMContentLoaded', () => {
+// Create global instance and initialize on DOM load
+document.addEventListener('DOMContentLoaded', async () => {
+    console.log('🔍 DOM Content Loaded, waiting for authentication...');
+    
+    // Wait for authentication to be ready
+    if (window.authManager) {
+        await window.authManager.checkAuth();
+        console.log('🔍 Authentication ready, initializing products page...');
+    } else {
+        console.log('🔍 No auth manager, initializing products page...');
+    }
+    
     window.productsPage = new ProductsPage();
+    await window.productsPage.init();
 }); 

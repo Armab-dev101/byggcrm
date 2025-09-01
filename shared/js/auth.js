@@ -78,6 +78,20 @@ class AuthManager {
     }
 
     /**
+     * Clear stored authentication data
+     */
+    clearStoredAuth() {
+        try {
+            localStorage.removeItem('crm_user');
+            localStorage.removeItem('crm_token');
+            sessionStorage.clear();
+            console.log('🧹 Auth.js: Cleared stored authentication data');
+        } catch (error) {
+            console.error('❌ Auth.js: Failed to clear stored auth data:', error);
+        }
+    }
+
+    /**
      * Login user
      * @param {string} email
      * @param {string} password

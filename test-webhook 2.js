@@ -3,7 +3,7 @@
  * This shows exactly what your n8n webhook will receive
  */
 
-const webhookUrl = 'https://base-n8n.fzpulp.easypanel.host/webhook/new-user-register';
+const webhookUrl = process.env.REGISTRATION_WEBHOOK_URL || 'https://base-n8n.fzpulp.easypanel.host/webhook/new-user-register';
 
 // Sample data that will be sent to your n8n webhook
 const webhookData = {

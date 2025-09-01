@@ -267,7 +267,28 @@ class AdminDashboard {
             
             // Use admin-specific endpoint to get ALL companies
             const response = await window.apiClient.get('/api/admin/companies');
-            this.companies = response.items || [];
+            
+            console.log('🔍 Admin: Companies API Response:', response);
+            console.log('🔍 Admin: Companies Response items:', response.items);
+            console.log('🔍 Admin: Companies Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.companies = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.companies = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.companies = response;
+            } else {
+                // Fallback
+                this.companies = [];
+            }
+            
+            console.log('🔍 Admin: Final companies array:', this.companies);
+            console.log('🔍 Admin: Number of companies:', this.companies.length);
             
             // Load additional stats for each company
             await this.loadCompanyStats();
@@ -316,7 +337,28 @@ class AdminDashboard {
             console.log('👥 Loading CSMs...');
             
             const response = await window.apiClient.get('/api/admin/csms');
-            this.csms = response.items || [];
+            
+            console.log('🔍 Admin: CSMs API Response:', response);
+            console.log('🔍 Admin: CSMs Response items:', response.items);
+            console.log('🔍 Admin: CSMs Response list:', response.list);
+            
+            // Handle both PocketBase and NocoDB response formats
+            if (response.items && Array.isArray(response.items)) {
+                // PocketBase format or NocoDB format with items array
+                this.csms = response.items;
+            } else if (response.list && Array.isArray(response.list)) {
+                // NocoDB format with list array
+                this.csms = response.list;
+            } else if (Array.isArray(response)) {
+                // Direct array response
+                this.csms = response;
+            } else {
+                // Fallback
+                this.csms = [];
+            }
+            
+            console.log('🔍 Admin: Final CSMs array:', this.csms);
+            console.log('🔍 Admin: Number of CSMs:', this.csms.length);
             
             this.renderCSMs();
             

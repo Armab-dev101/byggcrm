@@ -457,7 +457,7 @@ class ClientsPage {
             }
             
             // If it's a PocketBase string ID, we need to map it to the correct NocoDB numeric ID
-            if (typeof companyId === 'string' && companyId.length > 10) {
+                if (typeof companyId === 'string' && companyId.length > 10) {
                 console.warn('🔧 User has PocketBase company ID, need to map to NocoDB ID:', companyId);
                 
                 // Try to get available companies and let user select
@@ -488,7 +488,7 @@ class ClientsPage {
                 } catch (error) {
                     console.error('Error fetching companies:', error);
                     Utils.showToast('Error fetching companies', 'error');
-                    return;
+                return;
                 }
             }
             

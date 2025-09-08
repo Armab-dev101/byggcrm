@@ -102,7 +102,7 @@ class ApiClient {
                         console.log('📍 API Client: Redirecting to login page');
                         // Prevent redirect loops - only redirect if not already on login page
                         if (window.location.pathname !== '/login') {
-                            window.location.href = '/login';
+                        window.location.href = '/login';
                         }
                         return;
                     }

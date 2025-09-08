@@ -3334,8 +3334,8 @@ app.get('/api/collections/:collection', async (req, res) => {
                         // Only combine if we have valid filter parts
                         if (combinedFilter.trim()) {
                             finalFilter = existingFilter
-                                ? `(${existingFilter})~and~(${combinedFilter})`
-                                : combinedFilter;
+                            ? `(${existingFilter})~and~(${combinedFilter})`
+                            : combinedFilter;
                         } else {
                             // If no filter parts (e.g., user has no companies), just use existing filter
                             finalFilter = existingFilter;

@@ -50,9 +50,14 @@ class QuotesPage {
         try {
             this.setLoading(true);
             
+            console.log('🔧 Quotes: Starting loadQuotes...');
+            
             // Check if there's a company parameter in URL
             const urlParams = new URLSearchParams(window.location.search);
             const companyId = urlParams.get('company');
+            
+            console.log('🔧 Quotes: Company ID from URL:', companyId);
+            console.log('🔧 Quotes: API Client available:', !!window.apiClient);
             
             let response;
             
@@ -66,48 +71,91 @@ class QuotesPage {
                 });
             } else if (companyId) {
                 // Regular user with company filter - use existing filter
+                console.log('🔧 Quotes: Using company filter:', companyId);
                 response = await window.apiClient.getRecords('quotes', {
                     filter: `archived != true && company="${companyId}"`,
                     sort: '-created',
                     expand: 'client,company'
                 });
             } else {
-                // No company filter or admin viewing all - original behavior
+                // SECURITY FIX: Always apply user-based filtering, no unrestricted access
+                console.log('🔧 Quotes: Fetching quotes with user-based filtering (security enforced)');
                 response = await window.apiClient.getRecords('quotes', {
                     filter: 'archived != true',
                     sort: '-created',
                     expand: 'client'
+                    // Company filtering is now enforced server-side for security
                 });
             }
             
             console.log('🔍 Quotes: API Response:', response);
-            console.log('🔍 Quotes: Response items:', response.items);
-            console.log('🔍 Quotes: Response list:', response.list);
+            console.log('🔍 Quotes: Response type:', typeof response);
+            console.log('🔍 Quotes: Response keys:', Object.keys(response || {}));
+            console.log('🔍 Quotes: Response items:', response?.items);
+            console.log('🔍 Quotes: Response list:', response?.list);
+            console.log('🔍 Quotes: Response items length:', response?.items?.length);
+            console.log('🔍 Quotes: Response list length:', response?.list?.length);
             
             // Handle both PocketBase and NocoDB response formats
-            if (response.items && Array.isArray(response.items)) {
+            if (response?.items && Array.isArray(response.items)) {
                 // PocketBase format or NocoDB format with items array
                 this.quotes = response.items;
-            } else if (response.list && Array.isArray(response.list)) {
+                console.log('🔍 Quotes: Using response.items array');
+            } else if (response?.list && Array.isArray(response.list)) {
                 // NocoDB format with list array
                 this.quotes = response.list;
+                console.log('🔍 Quotes: Using response.list array');
             } else if (Array.isArray(response)) {
                 // Direct array response
                 this.quotes = response;
+                console.log('🔍 Quotes: Using direct array response');
             } else {
-                // Fallback
+                // Fallback - check if it's an error response
                 this.quotes = [];
+                console.log('🔍 Quotes: No valid response format, using empty array');
+                console.warn('🔍 Quotes: Response that caused fallback:', response);
+                
+                // Show user-friendly message if we got an error or empty response
+                if (response?.error || response?.details) {
+                    Utils.showToast(`Database error: ${response.error || 'Connection failed'}. Check NocoDB configuration.`, 'error');
+                } else if (!response || (typeof response === 'object' && Object.keys(response).length === 0)) {
+                    Utils.showToast('No quotes found. This might be due to database configuration.', 'warning');
+                }
             }
             
             console.log('🔍 Quotes: Final quotes array:', this.quotes);
             console.log('🔍 Quotes: Number of quotes:', this.quotes.length);
-            console.log('Loaded quotes (excluding archived):', this.quotes);
+            console.log('🔍 Quotes: Sample quote structure:', this.quotes[0]);
+            
+            if (this.quotes.length > 0) {
+                console.log('🔍 Quotes: First quote details:', {
+                    id: this.quotes[0].id,
+                    title: this.quotes[0].title,
+                    status: this.quotes[0].status,
+                    client: this.quotes[0].client,
+                    expand: this.quotes[0].expand,
+                    hasClientExpand: !!this.quotes[0].expand?.client
+                });
+            }
+            
             this.applyFilters();
             this.renderQuotes();
             
         } catch (error) {
-            console.error('Failed to load quotes:', error);
-            Utils.showToast('Failed to load quotes', 'error');
+            console.error('🔥 Failed to load quotes:', error);
+            console.error('🔥 Error details:', error.message, error.stack);
+            
+            // Provide more specific error messages
+            let errorMessage = 'Failed to load quotes';
+            if (error.message.includes('NocoDB')) {
+                errorMessage = 'Database connection error (NocoDB). Check environment configuration.';
+            } else if (error.message.includes('fetch')) {
+                errorMessage = 'Network error while loading quotes. Check server connection.';
+            } else if (error.message.includes('401')) {
+                errorMessage = 'Authentication error. Please log in again.';
+            }
+            
+            Utils.showToast(errorMessage, 'error');
             this.quotes = [];
             this.renderQuotes();
         } finally {
@@ -126,9 +174,9 @@ class QuotesPage {
         if (this.search) {
             const searchTerm = this.search.toLowerCase();
             filtered = filtered.filter(quote => 
-                quote.title?.toLowerCase().includes(searchTerm) ||
-                quote.id?.toLowerCase().includes(searchTerm) ||
-                quote.expand?.client?.name?.toLowerCase().includes(searchTerm)
+                (quote.title || '').toLowerCase().includes(searchTerm) ||
+                String(quote.id ?? quote.Id ?? quote.ID ?? '').toLowerCase().includes(searchTerm) ||
+                (quote.expand?.client?.name || '').toLowerCase().includes(searchTerm)
             );
         }
         
@@ -301,27 +349,82 @@ class QuotesPage {
     // ========================================
     
     renderQuotes() {
+        console.log('🔍 renderQuotes called with filteredQuotes:', this.filteredQuotes.length);
+        console.log('🔍 renderQuotes: filteredQuotes sample:', this.filteredQuotes[0]);
+        
         const tableBody = document.getElementById('quotes-table-body');
         const emptyState = document.getElementById('empty-state');
         
+        console.log('🔍 DOM elements found:', { 
+            tableBody: !!tableBody, 
+            emptyState: !!emptyState,
+            tableBodyId: tableBody?.id,
+            emptyStateId: emptyState?.id
+        });
+        
         if (this.filteredQuotes.length === 0) {
-            tableBody.innerHTML = '';
-            emptyState.style.display = 'block';
+            console.log('🔍 No filtered quotes, showing empty state');
+            if (tableBody) tableBody.innerHTML = '';
+            if (emptyState) emptyState.style.display = 'block';
             return;
         }
         
-        emptyState.style.display = 'none';
+        console.log('🔍 Rendering', this.filteredQuotes.length, 'quotes');
+        if (emptyState) emptyState.style.display = 'none';
         
-        tableBody.innerHTML = this.filteredQuotes.map(quote => this.renderQuoteRow(quote)).join('');
+        if (tableBody) {
+            const html = this.filteredQuotes.map(quote => this.renderQuoteRow(quote)).join('');
+            console.log('🔍 Setting table body HTML, length:', html.length);
+            console.log('🔍 Table body HTML sample:', html.substring(0, 200) + '...');
+            tableBody.innerHTML = html;
+        } else {
+            console.error('🔥 quotes-table-body element not found!');
+        }
     }
     
     renderQuoteRow(quote) {
+        try {
+            console.log('🔍 Rendering quote row for:', quote);
         const client = quote.expand?.client || {};
         const status = quote.status || 'draft';
         const amount = parseFloat(quote.total_inc_vat) || 0;
-        
-        return `
-            <div class="quote-list-row" onclick="quotesPage.editQuote('${quote.id}')" style="cursor: pointer;">
+            const quoteId = String(quote.id ?? quote.Id ?? quote.ID);
+            
+            // Safe date formatting
+            let formattedDate = 'No date';
+            try {
+                if (Utils && Utils.formatDate && quote.created) {
+                    formattedDate = Utils.formatDate(quote.created, 'short');
+                } else if (quote.created) {
+                    // Fallback formatting
+                    const date = new Date(quote.created);
+                    formattedDate = date.toLocaleDateString('en-GB', { 
+                        day: '2-digit', 
+                        month: '2-digit', 
+                        year: 'numeric' 
+                    });
+                }
+            } catch (dateError) {
+                console.warn('Date formatting error:', dateError);
+                formattedDate = quote.created ? quote.created.split('T')[0] : 'No date';
+            }
+            
+            // Safe currency formatting
+            let formattedAmount = '0 NOK';
+            try {
+                if (Utils && Utils.formatCurrency) {
+                    formattedAmount = Utils.formatCurrency(amount);
+                } else {
+                    // Fallback formatting
+                    formattedAmount = amount ? `${amount.toLocaleString()} NOK` : '0 NOK';
+                }
+            } catch (currencyError) {
+                console.warn('Currency formatting error:', currencyError);
+                formattedAmount = amount ? `${amount} NOK` : '0 NOK';
+            }
+            
+            const html = `
+                <div class="quote-list-row" onclick="quotesPage.editQuote('${quoteId}')" style="cursor: pointer;">
                 <div>
                     <div class="quote-title">${this.escapeHtml(quote.title || 'Untitled Quote')}</div>
                 </div>
@@ -336,21 +439,27 @@ class QuotesPage {
                     ${quote.viewed_at ? '<br><small class="text-gray">Viewed</small>' : ''}
                 </div>
                 <div class="quote-amount">
-                    ${Utils.formatCurrency(amount)}
+                        ${formattedAmount}
                 </div>
                 <div class="quote-date">
-                    ${Utils.formatDate(quote.created, 'short')}
+                        ${formattedDate}
                 </div>
                 <div class="quote-actions" onclick="event.stopPropagation();">
-                    <button class="btn-action" onclick="quotesPage.duplicateQuote('${quote.id}')" title="Duplicate Quote">
+                        <button class="btn-action" onclick="quotesPage.duplicateQuote('${quoteId}')" title="Duplicate Quote">
                         <i class="fas fa-copy"></i>
                     </button>
-                    <button class="btn-action danger" onclick="quotesPage.deleteQuote('${quote.id}')" title="Delete Quote">
+                        <button class="btn-action danger" onclick="quotesPage.deleteQuote('${quoteId}')" title="Delete Quote">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
             </div>
         `;
+            console.log('🔍 Generated HTML for quote row:', html);
+            return html;
+        } catch (error) {
+            console.error('🔥 Error rendering quote row:', error, quote);
+            return `<div class="quote-list-row"><div>Error rendering quote: ${quote.title || 'Unknown'}</div></div>`;
+        }
     }
     
     updateSortHeaders() {
@@ -419,7 +528,7 @@ class QuotesPage {
         let originalQuote = null; // Declare outside try block for catch access
         
         try {
-            originalQuote = this.quotes.find(q => q.id === id);
+            originalQuote = this.quotes.find(q => String(q.id ?? q.Id ?? q.ID) === String(id));
             if (!originalQuote) {
                 Utils.showToast('Quote not found', 'error');
                 return;
@@ -439,9 +548,7 @@ class QuotesPage {
                 quote_number: newQuoteNumber,
                 // Core required data
                 title: `${originalQuote.title} (Copy)`,
-                client: originalQuote.client,
-                company: originalQuote.company,
-                created_by: originalQuote.created_by,
+                // Relations intentionally omitted to avoid NocoDB relation validation errors
                 
                 // Quote content (with fallbacks)
                 project_description: originalQuote.project_description || '',
@@ -488,8 +595,9 @@ class QuotesPage {
             Utils.showToast(`Quote duplicated successfully! Original: "${originalQuote.title}" → Copy: "${quoteCopy.title}"`, 'success');
             
             // Navigate to the new duplicated quote
-            console.log('🔗 Navigating to duplicated quote:', result.id);
-            window.location.href = `/quote-detail/?id=${result.id}`;
+            const newQuoteId = result.id || result.Id;
+            console.log('🔗 Navigating to duplicated quote:', newQuoteId);
+            window.location.href = `/quote-detail/?id=${newQuoteId}`;
             
         } catch (error) {
             console.error('❌ Failed to duplicate quote:', error);

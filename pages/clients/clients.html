@@ -117,6 +117,13 @@
                             </select>
                         </div>
                         <div class="filter-group">
+                            <label class="fs-0-85">Company</label>
+                            <select class="input" id="company-filter">
+                                <option value="">All Companies</option>
+                                <!-- Company options will be populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="filter-group">
                             <label class="fs-0-85">From</label>
                             <input type="date" class="input" id="date-from-filter">
                         </div>
@@ -278,6 +285,9 @@
                             </div>
                             <div class="client-col-source" data-sort="lead_source">
                                 Source <i class="fas fa-sort" id="sort-source"></i>
+                            </div>
+                            <div class="client-col-company" data-sort="company">
+                                Company <i class="fas fa-sort" id="sort-company"></i>
                             </div>
                             <div class="client-col-address" data-sort="address">
                                 Address <i class="fas fa-sort" id="sort-address"></i>

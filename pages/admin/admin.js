@@ -31,6 +31,14 @@ class AdminDashboard {
         console.log('🔧 Initializing Admin Dashboard...');
         
         try {
+            // Wait for API client to be ready
+            if (!window.apiClient) {
+                console.log('⏳ Waiting for API client to be ready...');
+                await this.waitForApiClient();
+            }
+            
+            console.log('✅ API client is ready:', window.apiClient);
+            
             // Check authentication and role
             await this.checkAccess();
             
@@ -50,6 +58,19 @@ class AdminDashboard {
             console.error('❌ Admin dashboard initialization error:', error);
             this.showAccessDenied();
         }
+    }
+    
+    async waitForApiClient() {
+        return new Promise((resolve) => {
+            const checkApiClient = () => {
+                if (window.apiClient) {
+                    resolve();
+                } else {
+                    setTimeout(checkApiClient, 100);
+                }
+            };
+            checkApiClient();
+        });
     }
     
     async checkAccess() {
@@ -191,10 +212,14 @@ class AdminDashboard {
         
         try {
             // Always load companies first (needed for company selector and validation)
+            console.log('🏢 Step 1: Loading companies...');
             await this.loadCompanies();
+            console.log('✅ Companies loaded:', this.companies.length);
             
             // Load CSMs for admin/superadmin users
+            console.log('👥 Step 2: Loading CSMs...');
             await this.loadCSMs();
+            console.log('✅ CSMs loaded:', this.csms.length);
             
             // Validate selected company exists and update selectedCompanyData
             if (this.selectedCompany !== 'all') {
@@ -218,11 +243,13 @@ class AdminDashboard {
             
             // Load appropriate data based on selection
             if (this.selectedCompany === 'all') {
+                console.log('🌍 Step 3: Loading global stats and activity...');
                 await Promise.all([
                     this.loadGlobalStats(),
                     this.loadRecentActivity()
                 ]);
             } else {
+                console.log('🏢 Step 3: Loading company-specific stats and activity...');
                 await Promise.all([
                     this.loadCompanySpecificStats(),
                     this.loadCompanySpecificActivity()
@@ -233,7 +260,16 @@ class AdminDashboard {
             
         } catch (error) {
             console.error('❌ Error loading dashboard data:', error);
-            throw error;
+            // Don't throw here, just log the error and continue
+            // This prevents the entire dashboard from failing
+        } finally {
+            // Always try to show admin content, even if some data failed
+            console.log('🔄 Attempting to show admin content...');
+            try {
+                this.showAdminContent();
+            } catch (showError) {
+                console.error('❌ Error showing admin content:', showError);
+            }
         }
     }
     
@@ -242,7 +278,9 @@ class AdminDashboard {
             console.log('📈 Loading global statistics...');
             
             // Use admin-specific endpoint to get ALL data
+            console.log('🔍 Calling /api/admin/stats endpoint...');
             const response = await window.apiClient.get('/api/admin/stats');
+            console.log('📊 Admin stats response:', response);
             
             this.stats = {
                 companies: response.companies || 0,
@@ -251,6 +289,7 @@ class AdminDashboard {
                 users: response.users || 0
             };
             
+            console.log('📊 Parsed stats:', this.stats);
             this.updateStatsDisplay();
             
         } catch (error) {
@@ -266,6 +305,7 @@ class AdminDashboard {
             console.log('🏢 Loading companies...');
             
             // Use admin-specific endpoint to get ALL companies
+            console.log('🔍 Calling /api/admin/companies endpoint...');
             const response = await window.apiClient.get('/api/admin/companies');
             
             console.log('🔍 Admin: Companies API Response:', response);
@@ -276,14 +316,18 @@ class AdminDashboard {
             if (response.items && Array.isArray(response.items)) {
                 // PocketBase format or NocoDB format with items array
                 this.companies = response.items;
+                console.log('✅ Using response.items format');
             } else if (response.list && Array.isArray(response.list)) {
                 // NocoDB format with list array
                 this.companies = response.list;
+                console.log('✅ Using response.list format');
             } else if (Array.isArray(response)) {
                 // Direct array response
                 this.companies = response;
+                console.log('✅ Using direct array response');
             } else {
                 // Fallback
+                console.warn('⚠️ Unexpected response format, using empty array');
                 this.companies = [];
             }
             
@@ -495,9 +539,14 @@ class AdminDashboard {
     async loadRecentActivity() {
         try {
             console.log('📱 Loading recent activity...');
+            console.log('🔍 About to call /api/admin/activity endpoint...');
             
             // Use admin-specific endpoint to get ALL activity data
             const response = await window.apiClient.get('/api/admin/activity');
+            
+            console.log('📊 Raw API Response received:', response);
+            console.log('🔍 Response type:', typeof response);
+            console.log('🔍 Response keys:', Object.keys(response || {}));
             
             // Validate API response structure
             if (!response || typeof response !== 'object') {
@@ -571,9 +620,10 @@ class AdminDashboard {
                     console.log('👥 Sample user names from actor field:', userSamples);
                 }
             } else {
-                // Original format - process individual collections
                 console.log('📦 Processing individual collections (original format)');
+                console.log('🔍 Available collections:', Object.keys(response));
                 
+                // Original format - process individual collections
                 // Add new clients - with proper error handling
                 const clients = response.clients?.items || [];
                 console.log(`👥 Processing ${clients.length} clients`);
@@ -698,7 +748,7 @@ class AdminDashboard {
                     companyId: comment.expand?.client?.company,
                     user: comment.expand?.author?.name || 'Unknown User',
                     time: comment.created,
-                    targetId: comment.client,
+                    targetId: comment.clients || comment.client_id || comment.client,
                     targetType: 'client'
                 });
             });

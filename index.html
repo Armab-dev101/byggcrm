@@ -5,40 +5,77 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ByggCRM - Construction Business Management</title>
     <link rel="icon" type="image/svg+xml" href="/assets/images/BV Icon.svg">
-    <meta http-equiv="refresh" content="0; url=/login">
     <style>
         body {
             font-family: 'Poppins', Arial, sans-serif;
             background: #0E0E0E;
             color: #FFFFFF;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
             margin: 0;
+            padding: 20px;
         }
-        .loading {
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
             text-align: center;
         }
-        .spinner {
-            border: 3px solid #A64D79;
-            border-top: 3px solid transparent;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 20px;
+        .logo {
+            margin-bottom: 40px;
         }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        .logo img {
+            width: 80px;
+            height: 80px;
+        }
+        .welcome {
+            margin-bottom: 40px;
+        }
+        .welcome h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #A64D79;
+        }
+        .welcome p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            color: #CCCCCC;
+        }
+        .actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 15px 30px;
+            background: #A64D79;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #8A3D66;
+        }
+        .btn-secondary {
+            background: #333333;
+        }
+        .btn-secondary:hover {
+            background: #444444;
         }
     </style>
 </head>
 <body>
-    <div class="loading">
-        <div class="spinner"></div>
-        <p>Redirecting to ByggCRM...</p>
+    <div class="container">
+        <div class="logo">
+            <img src="/assets/images/BV Icon.svg" alt="ByggCRM Logo">
+        </div>
+        <div class="welcome">
+            <h1>Welcome to ByggCRM</h1>
+            <p>Construction Business Management System</p>
+        </div>
+        <div class="actions">
+            <a href="/login" class="btn">Login</a>
+            <a href="/dashboard" class="btn btn-secondary">Dashboard</a>
+        </div>
     </div>
-</body>
 </html> 

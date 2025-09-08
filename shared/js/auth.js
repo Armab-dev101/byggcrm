@@ -111,10 +111,14 @@ class AuthManager {
                 localStorage.setItem('crm_user', JSON.stringify(response.user));
                 localStorage.setItem('crm_token', response.token);
             } else {
+                // For non-remember logins, clear localStorage but keep remember preference clean
                 localStorage.removeItem('crm_remember');
                 localStorage.removeItem('crm_email');
                 localStorage.removeItem('crm_user');
                 localStorage.removeItem('crm_token');
+                
+                // Store token temporarily in sessionStorage for this session only
+                sessionStorage.setItem('crm_session_token', response.token);
             }
 
             this.user = response.user;
@@ -174,10 +178,10 @@ class AuthManager {
             // Note: We keep theme_color to maintain user's visual preference across sessions
             localStorage.removeItem('crm_user');
             localStorage.removeItem('crm_token');
+            sessionStorage.removeItem('crm_session_token');
             // Keep remember preference and email for better UX
             // localStorage.removeItem('crm_remember');
             // localStorage.removeItem('crm_email');
-            sessionStorage.clear();
             
             console.log('🚪 Auth.js: Logout completed, remember preferences preserved');
             
@@ -257,6 +261,7 @@ class AuthManager {
         console.log('🧹 Auth.js: Clearing stored authentication data');
         localStorage.removeItem('crm_user');
         localStorage.removeItem('crm_token');
+        sessionStorage.removeItem('crm_session_token');
         // Preserve remember preference and email for better UX
         // localStorage.removeItem('crm_remember');
         // localStorage.removeItem('crm_email');

@@ -78,8 +78,16 @@ class MenuComponent {
         try {
             console.log('🏢 Loading companies for admin user...');
             
-            // Use admin endpoint to get all companies
-            const response = await window.apiClient.get('/api/admin/companies');
+            // Try regular collections endpoint first, fallback to admin if needed
+            let response;
+            try {
+                response = await window.apiClient.get('/api/collections/companies');
+                console.log('🏢 Using regular companies endpoint');
+            } catch (error) {
+                console.log('🔄 Regular endpoint failed, trying admin endpoint');
+                response = await window.apiClient.get('/api/admin/companies');
+                console.log('🏢 Using admin companies endpoint');
+            }
             console.log('🏢 Companies API response:', response);
             
             // Handle both PocketBase and NocoDB response formats

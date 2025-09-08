@@ -20,20 +20,49 @@ class ApiClient {
     async request(url, options = {}) {
         const maxRetries = 3;
         let lastError = null;
+        const method = options.method || 'GET';
         
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
             try {
                 // Prepare headers
                 let requestHeaders = { ...this.headers };
                 
+                // Add Authorization header if token is available and valid
+                const storedToken = localStorage.getItem('crm_token');
+                const sessionToken = sessionStorage.getItem('crm_session_token');
+                const rememberLogin = localStorage.getItem('crm_remember') === 'true';
+                
+                let tokenToUse = null;
+                
+                // Priority: session token for current session, then remembered token
+                if (sessionToken) {
+                    tokenToUse = sessionToken;
+                    console.log('🔑 API Client: Using session token');
+                } else if (storedToken && rememberLogin) {
+                    tokenToUse = storedToken;
+                    console.log('🔑 API Client: Using remembered token');
+                } else if (storedToken && !rememberLogin) {
+                    // Clear stale token if remember is not enabled
+                    localStorage.removeItem('crm_token');
+                    console.log('🧹 API Client: Cleared stale token (remember login disabled)');
+                }
+                
+                if (tokenToUse) {
+                    requestHeaders['Authorization'] = `Bearer ${tokenToUse}`;
+                }
+                
                 // If body is FormData, don't set Content-Type (let browser set it with boundary)
                 if (options.body instanceof FormData) {
                     requestHeaders = {}; // Remove all headers for FormData
+                    // But keep Authorization header for FormData requests
+                    if (tokenToUse) {
+                        requestHeaders['Authorization'] = `Bearer ${tokenToUse}`;
+                    }
                 }
                 
                 // Add timeout to prevent hanging requests
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+                const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
                 
                 const response = await fetch(`${this.baseUrl}${url}`, {
                     ...options,
@@ -71,8 +100,10 @@ class ApiClient {
                         }
                         
                         console.log('📍 API Client: Redirecting to login page');
-                        // Redirect to login if not authenticated
-                        window.location.href = '/login';
+                        // Prevent redirect loops - only redirect if not already on login page
+                        if (window.location.pathname !== '/login') {
+                            window.location.href = '/login';
+                        }
                         return;
                     }
                 }
@@ -87,8 +118,27 @@ class ApiClient {
                 const data = await response.json();
 
                 if (!response.ok) {
+                    console.error(`🚨 API Client: ${response.status} ${response.statusText} for ${method} ${url}`);
+                    console.error('🚨 Full error response:', data);
+                    
                     const errorMessage = data.error || data.message || `Request failed: ${response.status}`;
-                    throw new Error(errorMessage);
+                    
+                    // Include debug info if available
+                    if (data.debug) {
+                        console.error('🚨 Server debug info:', data.debug);
+                    }
+                    
+                    // Include field errors if available  
+                    if (data.fieldErrors) {
+                        console.error('🚨 Field errors:', data.fieldErrors);
+                    }
+                    
+                    const error = new Error(errorMessage);
+                    error.details = data.debug;
+                    error.fieldErrors = data.fieldErrors;
+                    error.status = response.status;
+                    error.fullResponse = data;
+                    throw error;
                 }
 
                 return data;

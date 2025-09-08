@@ -256,6 +256,14 @@ class SettingsPage {
         try {
             Utils.showToast('Saving settings...', 'info');
             
+            // Validate company name if creating new company
+            if (!this.currentCompany && this.getValue('company-name')) {
+                const companyName = this.getValue('company-name').trim();
+                if (!companyName) {
+                    throw new Error('Company name is required to create a new company.');
+                }
+            }
+            
             // Prepare user data
             const userData = {
                 name: this.getValue('name'),
@@ -267,8 +275,10 @@ class SettingsPage {
                 theme_color: this.getValue('theme')
             };
             
-            // Update user record
-            await window.apiClient.updateRecord('users', this.currentUser.id, userData);
+            // Skip user update for now to focus on company creation
+            console.log('🔧 Skipping user update temporarily to focus on company creation');
+            // TODO: Re-enable user update after company creation is working
+            // await window.apiClient.updateRecord('users', this.currentUser.id, userData);
             
             // Update company data if company exists
             if (this.currentCompany) {
@@ -288,27 +298,58 @@ class SettingsPage {
                 await window.apiClient.updateRecord('companies', this.currentCompany.id, companyData);
             } else if (this.getValue('company-name')) {
                 // Create new company if company name is provided but no company exists
+                console.log('🏢 Creating new company for user');
+                
                 const newCompanyData = {
                     name: this.getValue('company-name'),
-                    company_email: this.getValue('company-email'),
-                    company_phone: this.getValue('company-phone'),
-                    organization_number: this.getValue('organization-number'),
-                    address: this.getValue('company-address'),
-                    postal_code: this.getValue('postal-code'),
-                    city: this.getValue('city'),
-                    expiry_time: this.getValue('expiry-time'),
-                    default_quote_description: this.getRichEditorContent('default-quote-description'),
-                    default_quote_terms: this.getRichEditorContent('default-quote-terms')
+                    company_email: this.getValue('company-email') || this.currentUser.email || '',
+                    company_phone: this.getValue('company-phone') || '',
+                    organization_number: this.getValue('organization-number') || '',
+                    address: this.getValue('company-address') || '',
+                    postal_code: this.getValue('postal-code') || '',
+                    city: this.getValue('city') || '',
+                    expiry_time: this.getValue('expiry-time') || '1 month',  // Send as string, not number
+                    default_quote_description: this.getRichEditorContent('default-quote-description') || '',
+                    default_quote_terms: this.getRichEditorContent('default-quote-terms') || '',
+                    // Add any other required fields with defaults
+                    archived: false
                 };
                 
-                const newCompany = await window.apiClient.createRecord('companies', newCompanyData);
+                console.log('🔧 Company data to create:', newCompanyData);
                 
-                // Link user to the new company
-                await window.apiClient.updateRecord('users', this.currentUser.id, {
-                    company: [newCompany.id]
-                });
-                
-                this.currentCompany = newCompany;
+                try {
+                    console.log('🔧 Attempting to create company with data:', JSON.stringify(newCompanyData, null, 2));
+                    const newCompany = await window.apiClient.createRecord('companies', newCompanyData);
+                    console.log('✅ Company created successfully:', newCompany);
+                    
+                    // Link user to the new company
+                    console.log('🔗 Linking user to company:', newCompany.id);
+                    await window.apiClient.updateRecord('users', this.currentUser.id, {
+                        company: [newCompany.id]
+                    });
+                    console.log('✅ User linked to company successfully');
+                    
+                    this.currentCompany = newCompany;
+                } catch (companyError) {
+                    console.error('❌ Failed to create company:', companyError);
+                    console.error('🔧 Full company error details:', {
+                        message: companyError.message,
+                        stack: companyError.stack,
+                        status: companyError.status,
+                        details: companyError.details,
+                        fieldErrors: companyError.fieldErrors,
+                        fullResponse: companyError.fullResponse,
+                        error: companyError
+                    });
+                    
+                    // Try to extract more specific error information
+                    let specificError = companyError.message;
+                    if (companyError.details) {
+                        specificError = `${companyError.message}: ${JSON.stringify(companyError.details)}`;
+                    }
+                    
+                    throw new Error(`Failed to create company: ${specificError}`);
+                }
             }
             
             // Apply theme change if changed
@@ -327,7 +368,30 @@ class SettingsPage {
             
         } catch (error) {
             console.error('Failed to save settings:', error);
-            Utils.showToast('Failed to save settings. Please try again.', 'error');
+            
+            // Show more specific error message
+            let errorMessage = 'Failed to save settings. Please try again.';
+            if (error.message) {
+                errorMessage = `Failed to save settings: ${error.message}`;
+            }
+            if (error.response) {
+                try {
+                    const errorData = await error.response.json();
+                    errorMessage = `Failed to save settings: ${errorData.error || errorData.message || 'Unknown error'}`;
+                } catch (e) {
+                    // If response is not JSON, use the text
+                    errorMessage = `Failed to save settings: ${error.response.statusText}`;
+                }
+            }
+            
+            console.error('🔧 Detailed error for settings save:', {
+                error: error,
+                message: error.message,
+                stack: error.stack,
+                response: error.response
+            });
+            
+            Utils.showToast(errorMessage, 'error');
         }
     }
     

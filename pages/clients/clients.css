@@ -164,7 +164,7 @@
 
 .client-grid {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1.2fr 2fr 1fr;
+    grid-template-columns: 2fr 1.5fr 1.2fr 1.2fr 2fr 1fr;
     gap: 16px;
     align-items: center;
 }
@@ -221,6 +221,7 @@
 }
 
 .client-col-source .fs-0-9,
+.client-col-company .fs-0-9,
 .client-col-address .fs-0-9,
 .client-col-email .fs-0-9 {
     color: var(--text-gray);

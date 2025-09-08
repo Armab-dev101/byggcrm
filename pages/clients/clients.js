@@ -16,6 +16,7 @@ class ClientsPage {
         this.search = '';
         this.statusFilter = '';
         this.leadSourceFilter = '';
+        this.companyFilter = '';
         this.dateFromFilter = '';
         this.dateToFilter = '';
         this.isAdding = false;
@@ -64,6 +65,7 @@ class ClientsPage {
             // Fetch initial data
             await this.fetchClients();
             await this.fetchCompanies();
+            this.populateCompanyFilter();
             
             // Apply initial filters and render
             this.applyFilters();
@@ -105,26 +107,213 @@ class ClientsPage {
     // API METHODS
     // ========================================
     
+    async fetchClientsForced() {
+        try {
+            console.log('🔍 fetchClientsForced: Force refreshing clients with cache-busting...');
+            
+            // Try multiple endpoints to ensure we get the data
+            const timestamp = Date.now();
+            const endpoints = [
+                `/api/collections/clients?_t=${timestamp}`,
+                `/api/collections/clients?filter=archived%20!=%20true&_t=${timestamp}`,
+                `/api/admin/clients?_t=${timestamp}`
+            ];
+
+            for (const endpoint of endpoints) {
+                try {
+                    console.log('🔍 Trying endpoint:', endpoint);
+                    const response = await fetch(endpoint, {
+                        method: 'GET',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Cache-Control': 'no-cache, no-store, must-revalidate',
+                            'Pragma': 'no-cache'
+                        },
+                        credentials: 'include'
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('🔍 Force fetch successful with', endpoint, '- got', data.items?.length || 0, 'clients');
+                        this.clients = data.items || [];
+                        return; // Success - exit early
+                    } else {
+                        console.log('🔍 Endpoint failed:', endpoint, 'Status:', response.status);
+                    }
+                } catch (endpointError) {
+                    console.error('🔍 Endpoint error:', endpoint, endpointError);
+                }
+            }
+
+            // If all endpoints failed, fall back to regular fetch
+            console.log('🔍 All force fetch attempts failed, falling back to regular fetch');
+            await this.fetchClients();
+        } catch (error) {
+            console.error('🔍 Force fetch error, falling back to regular fetch:', error);
+            await this.fetchClients();
+        }
+    }
+
     async fetchClients() {
         try {
             console.log('🔍 fetchClients: Starting to fetch clients...');
-            
-            // Use direct fetch since we know it works
-            console.log('🔍 Using direct fetch for clients...');
+
+            // Check admin stats to see if there are clients in the system
+            console.log('🔍 Checking admin stats for client count...');
+            const adminResponse = await fetch('/api/admin/stats', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include'
+            });
+
+            if (adminResponse.ok) {
+                const adminData = await adminResponse.json();
+                console.log('🔍 Admin stats show:', adminData.clients, 'total clients in system');
+
+                if (adminData.clients > 0) {
+                    console.log('🔍 There are clients in the system, trying different fetch methods...');
+
+                    // Try fetching companies to get company IDs
+                    const companiesResponse = await fetch('/api/admin/companies', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include'
+                    });
+
+                    if (companiesResponse.ok) {
+                        const companiesData = await companiesResponse.json();
+                        console.log('🔍 Available companies:', companiesData.items);
+
+                        // Try fetching clients with different approaches
+                        if (companiesData.items && companiesData.items.length > 0) {
+                            const firstCompany = companiesData.items[0];
+                            console.log('🔍 Using first company for client fetch:', firstCompany.name);
+
+                            // Use company-specific client fetch
+                            const companyClientsResponse = await fetch(`/api/collections/clients?filter=archived%20!=%20true&company=${firstCompany.id}`, {
+                                method: 'GET',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include'
+                            });
+
+                            if (companyClientsResponse.ok) {
+                                const companyClientsData = await companyClientsResponse.json();
+                                console.log('🔍 Company-specific clients result:', companyClientsData);
+
+                                if (companyClientsData && companyClientsData.items && companyClientsData.items.length > 0) {
+                                    console.log('🔍 Found clients for company, using them');
+                                    this.clients = companyClientsData.items;
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    console.log('🔍 No clients found in admin stats - system has no clients yet');
+                }
+            }
+
+            // Try regular collection endpoint first (should work with updated server filtering)
+            console.log('🔍 Using regular collection endpoint for clients...');
             const response = await fetch('/api/collections/clients?filter=archived%20!=%20true', {
                 method: 'GET',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include'
             });
+
+            // If regular endpoint fails or returns no clients, try alternative approaches
+            if (!response.ok || (response.ok && (await response.clone().json()).items?.length === 0)) {
+                console.log('🔍 Regular endpoint failed or returned no clients, trying alternatives...');
+
+                // Try without archived filter
+                const altResponse = await fetch('/api/collections/clients', {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
+                });
+
+                if (altResponse.ok) {
+                    const altData = await altResponse.json();
+                    if (altData.items && altData.items.length > 0) {
+                        console.log('🔍 Found clients without archived filter');
+                        this.clients = altData.items;
+                        return;
+                    }
+                }
+
+                // If still no clients, continue with the original response handling
+                if (!response.ok) {
+                    console.log('🔍 All client fetch attempts failed');
+                    return; // Exit early, error will be handled below
+                }
+            }
             const data = await response.json();
-            
+
+            // If no clients found, try admin endpoint to check if there are any clients at all
+            if (!data.items || data.items.length === 0) {
+                console.log('🔍 No clients found in regular endpoint, checking admin endpoint...');
+                try {
+                    const adminResponse = await fetch('/api/admin/stats', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include'
+                    });
+
+                    if (adminResponse.ok) {
+                        const adminData = await adminResponse.json();
+                        console.log('🔍 Admin stats show:', adminData.clients, 'total clients in system');
+
+                        if (adminData.clients > 0) {
+                            console.log('🔍 There are clients in the system but not visible to user - likely company isolation issue');
+
+                            // Try to get companies and then fetch clients for the first company
+                            const companiesResponse = await fetch('/api/admin/companies', {
+                                method: 'GET',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include'
+                            });
+
+                            if (companiesResponse.ok) {
+                                const companiesData = await companiesResponse.json();
+                                console.log('🔍 Available companies:', companiesData.items);
+
+                                if (companiesData.items && companiesData.items.length > 0) {
+                                    const firstCompany = companiesData.items[0];
+                                    console.log('🔍 Trying to fetch clients for company:', firstCompany.name);
+
+                                    // Try company-specific client fetch without authentication filter
+                                    const companyClientsResponse = await fetch(`/api/collections/clients?filter=company%3D${firstCompany.id}`, {
+                                        method: 'GET',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        credentials: 'include'
+                                    });
+
+                                    if (companyClientsResponse.ok) {
+                                        const companyClientsData = await companyClientsResponse.json();
+                                        console.log('🔍 Company-specific clients result:', companyClientsData);
+
+                                        if (companyClientsData && companyClientsData.items && companyClientsData.items.length > 0) {
+                                            console.log('🔍 Found clients for company, using them');
+                                            this.clients = companyClientsData.items;
+                                            return;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (adminError) {
+                    console.log('🔍 Admin endpoint check failed:', adminError.message);
+                }
+            }
+
             console.log('🔍 Direct fetch result:', {
                 status: response.status,
                 totalItems: data.totalItems,
                 itemsLength: data.items?.length || 0,
                 sampleItem: data.items?.[0]
             });
-            
+
             // Use the data from direct fetch
             if (data && data.items) {
                 this.clients = data.items;
@@ -137,28 +326,101 @@ class ClientsPage {
             console.log('🔍 Clients: Final clients array:', this.clients);
             console.log('🔍 Clients: Number of clients:', this.clients.length);
             console.log('🔍 Clients: Sample client data:', this.clients[0]);
+
+            // Show debug info in page
+            const debugDiv = document.createElement('div');
+            debugDiv.style.cssText = 'position: fixed; top: 100px; right: 10px; background: #f0f0f0; color: #000; padding: 10px; border-radius: 5px; z-index: 9999; font-size: 12px; max-width: 300px; max-height: 400px; overflow-y: auto;';
+            debugDiv.innerHTML = `
+                <strong>Client Debug:</strong><br>
+                Total Clients: ${this.clients.length}<br>
+                Response Status: ${response.status}<br>
+                Has Items: ${!!data.items}<br>
+                Items Length: ${data.items?.length || 0}<br>
+                Total Items: ${data.totalItems || 'N/A'}<br>
+                <br>
+                <strong>Client Data:</strong><br>
+                ${this.clients.length > 0 ? this.clients.slice(0, 3).map(c => `- ${c.name || 'Unnamed'} (${c.id})`).join('<br>') : 'No clients found'}<br>
+                <br>
+                <strong>Troubleshooting:</strong><br>
+                Check browser console for detailed logs
+            `;
+            document.body.appendChild(debugDiv);
             
         } catch (error) {
             console.error('Failed to fetch clients:', error);
             this.clients = [];
+
+            // Show error in debug div
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = 'position: fixed; top: 200px; right: 10px; background: #ffcccc; color: #000; padding: 10px; border-radius: 5px; z-index: 9999; font-size: 12px; max-width: 300px;';
+            errorDiv.innerHTML = `
+                <strong>❌ Client Fetch Error:</strong><br>
+                ${error.message}<br>
+                <br>
+                <strong>Possible Issues:</strong><br>
+                - No companies assigned to user<br>
+                - Company isolation blocking data<br>
+                - NocoDB connection issues<br>
+                - Check browser console for details
+            `;
+            document.body.appendChild(errorDiv);
         }
     }
 
     async fetchCompanies() {
         try {
-            const response = await window.apiClient.getRecords('companies');
-            if (response && response.items) {
-                this.companies = response.items;
-            } else if (response && response.list) {
-                this.companies = response.list;
-            } else if (Array.isArray(response)) {
-                this.companies = response;
+            console.log('🔍 fetchCompanies: Starting to fetch companies...');
+            
+            // Use the collections endpoint which routes to NocoDB for companies
+            const response = await fetch('/api/collections/companies?limit=100', {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include'
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Failed to fetch companies: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('🔍 fetchCompanies: Response data:', data);
+            
+            if (data && data.items) {
+                this.companies = data.items;
+                console.log('🔍 fetchCompanies: Companies loaded:', this.companies.length);
+            } else if (data && data.list) {
+                this.companies = data.list;
+                console.log('🔍 fetchCompanies: Companies loaded from list:', this.companies.length);
+            } else if (Array.isArray(data)) {
+                this.companies = data;
+                console.log('🔍 fetchCompanies: Companies loaded from array:', this.companies.length);
             } else {
+                console.warn('🔍 fetchCompanies: Unexpected companies data format:', data);
                 this.companies = [];
             }
+            
+            console.log('🔍 fetchCompanies: Final companies array:', this.companies);
+            
         } catch (error) {
             console.error('Failed to fetch companies:', error);
             this.companies = [];
+        }
+    }
+    
+    populateCompanyFilter() {
+        const companyFilter = document.getElementById('company-filter');
+        if (!companyFilter) return;
+        
+        // Clear existing options except the first one
+        companyFilter.innerHTML = '<option value="">All Companies</option>';
+        
+        if (this.companies && this.companies.length > 0) {
+            this.companies.forEach(company => {
+                const option = document.createElement('option');
+                option.value = company.id;
+                option.textContent = company.name || company.title || `Company ${company.id}`;
+                companyFilter.appendChild(option);
+            });
         }
     }
     
@@ -174,20 +436,60 @@ class ClientsPage {
             const user = window.authManager.getUser();
             let companyId = user?.company?.[0];
             
-            // Handle different company ID formats
-            if (companyId) {
-                // If it's a string (NocoDB company_id), we need to find the numeric ID
-                if (typeof companyId === 'string' && companyId.length > 10) {
-                    // This is likely a NocoDB company_id, we need to use the numeric ID
-                    // For now, use company ID 3 as default (Byggvekst.no AS)
-                    companyId = "3";
-                    console.log('🔧 Using default company ID 3 for NocoDB company_id:', user?.company?.[0]);
-                }
+            console.log('🔧 Client creation - user company data:', {
+                user_email: user?.email,
+                user_type: user?.user_type,
+                company_array: user?.company,
+                first_company: companyId,
+                company_type: typeof companyId
+            });
+            
+            // Handle different company ID formats and missing company assignment
+            if (!companyId) {
+                // User has no company assigned - offer manual selection
+                Utils.showToast('No company assigned. Please contact admin to assign a company.', 'error');
+                
+
+
+                // For testing: show available companies for selection
+                this.showAvailableCompanies();
+                return;
             }
             
-            if (!companyId) {
-                Utils.showToast('User company not found', 'error');
-                return;
+            // If it's a PocketBase string ID, we need to map it to the correct NocoDB numeric ID
+            if (typeof companyId === 'string' && companyId.length > 10) {
+                console.warn('🔧 User has PocketBase company ID, need to map to NocoDB ID:', companyId);
+                
+                // Try to get available companies and let user select
+                try {
+                    const companiesResponse = await fetch('/api/auth/available-companies', {
+                        credentials: 'include'
+                    });
+                    
+                    if (companiesResponse.ok) {
+                        const companiesData = await companiesResponse.json();
+                        console.log('🏢 Available companies for selection:', companiesData.companies);
+                        
+                        // For now, use the first company as a fallback
+                        // TODO: Implement proper company selection UI
+                        if (companiesData.companies.length > 0) {
+                            companyId = companiesData.companies[0].id.toString();
+                            console.log('🔧 Using first available company as fallback:', companyId);
+                            
+                            Utils.showToast(`Using company: ${companiesData.companies[0].name}`, 'info');
+                        } else {
+                            Utils.showToast('No companies available', 'error');
+                            return;
+                        }
+                    } else {
+                        Utils.showToast('Failed to fetch companies', 'error');
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Error fetching companies:', error);
+                    Utils.showToast('Error fetching companies', 'error');
+                    return;
+                }
             }
             
             // Use dedicated backend endpoint (same as quote-detail) for consistent validation/mapping
@@ -205,6 +507,7 @@ class ClientsPage {
             const resp = await fetch('/api/clients/create', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify(payload)
             });
             
@@ -221,7 +524,7 @@ class ClientsPage {
             
             // Force refresh the client list without page reload
             console.log('🔄 Refreshing client list after creation...');
-            await this.fetchClients();
+            await this.fetchClientsForced();
             console.log('✅ Client list refreshed, clients count:', this.clients.length);
             
             this.applyFilters();
@@ -234,6 +537,84 @@ class ClientsPage {
             
         } catch (error) {
             console.error('Failed to save client:', error);
+            
+            // Check if it's a company selection error from server
+            if (error.message.includes('Multiple companies found')) {
+                try {
+                    const errorData = JSON.parse(error.message);
+                    if (errorData.available_companies) {
+                        console.log('🏢 Server provided available companies:', errorData.available_companies);
+                        
+                        // Show company selection options
+                        let message = 'Multiple companies available. Using first one automatically.\n';
+                        errorData.available_companies.forEach((company, index) => {
+                            message += `${index + 1}. ${company.name} (ID: ${company.id})\n`;
+                        });
+                        
+                        Utils.showToast(message, 'info');
+                        
+                        // Automatically use the first company and retry
+                        const firstCompany = errorData.available_companies[0];
+                        if (firstCompany) {
+                            console.log('🔧 Auto-selecting first company:', firstCompany.name);
+                            
+                            // Retry with the first company
+                            const retryPayload = {
+                                name: this.newClient.name.trim(),
+                                email: this.newClient.email.trim(),
+                                phone: (this.newClient.phone || '').trim(),
+                                address: (this.newClient.address || '').trim(),
+                                lead_source: this.newClient.lead_source || 'website',
+                                company_id: firstCompany.id.toString()
+                            };
+                            
+                            console.log('🔄 Retrying client creation with company:', retryPayload);
+                            
+                            try {
+                                const retryResponse = await fetch('/api/clients/create', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    credentials: 'include',
+                                    body: JSON.stringify(retryPayload)
+                                });
+                                
+                                if (retryResponse.ok) {
+                                    console.log('✅ Client creation succeeded on retry');
+                                    
+                                    // Reset form and refresh data (same as successful creation)
+                                    this.resetNewClientForm();
+                                    this.cancelAdd();
+                                    
+                                    // Force refresh the client list without page reload
+                                    console.log('🔄 Refreshing client list after retry creation...');
+                                    await this.fetchClientsForced();
+                                    console.log('✅ Client list refreshed, clients count:', this.clients.length);
+                                    
+                                    this.applyFilters();
+                                    console.log('✅ Filters applied, filtered clients count:', this.filteredClients.length);
+                                    
+                                    this.render();
+                                    console.log('✅ Render completed after retry');
+                                    
+                                    Utils.showToast(`Client created successfully for company: ${firstCompany.name}`, 'success');
+                                    
+                                    return; // Exit successfully
+                                } else {
+                                    const retryError = await retryResponse.text();
+                                    console.error('❌ Retry failed:', retryError);
+                                    Utils.showToast('Failed to create client even with company selection', 'error');
+                                }
+                            } catch (retryError) {
+                                console.error('❌ Retry request failed:', retryError);
+                                Utils.showToast('Network error during retry', 'error');
+                            }
+                        }
+                    }
+                } catch (parseError) {
+                    console.error('Error parsing company selection error:', parseError);
+                }
+            }
+            
             Utils.showToast('Failed to add client', 'error');
         }
     }
@@ -323,6 +704,11 @@ class ClientsPage {
             filtered = filtered.filter(client => client.lead_source === this.leadSourceFilter);
         }
         
+        // Company filter
+        if (this.companyFilter) {
+            filtered = filtered.filter(client => client.company == this.companyFilter);
+        }
+        
         // Date range filter
         if (this.dateFromFilter || this.dateToFilter) {
             filtered = filtered.filter(client => {
@@ -396,13 +782,15 @@ class ClientsPage {
         this.search = '';
         this.statusFilter = '';
         this.leadSourceFilter = '';
+        this.companyFilter = '';
         this.dateFromFilter = '';
         this.dateToFilter = '';
         
-        // Update form inputs
+        // Reset form inputs
         document.getElementById('search-input').value = '';
         document.getElementById('status-filter').value = '';
         document.getElementById('lead-source-filter').value = '';
+        document.getElementById('company-filter').value = '';
         document.getElementById('date-from-filter').value = '';
         document.getElementById('date-to-filter').value = '';
         
@@ -412,7 +800,7 @@ class ClientsPage {
     
     get hasActiveFilters() {
         return !!(this.search || this.statusFilter || this.leadSourceFilter || 
-                 this.dateFromFilter || this.dateToFilter);
+                 this.companyFilter || this.dateFromFilter || this.dateToFilter);
     }
     
     // ========================================
@@ -520,6 +908,21 @@ class ClientsPage {
         return labels[source] || source || '-';
     }
     
+    getCompanyName(companyId) {
+        if (!companyId) return '-';
+        
+        // If we have companies data, try to find the company name
+        if (this.companies && this.companies.length > 0) {
+            const company = this.companies.find(c => c.id == companyId);
+            if (company) {
+                return company.name || company.title || 'Unknown Company';
+            }
+        }
+        
+        // Fallback to just showing the ID if no company name found
+        return typeof companyId === 'string' && companyId.length > 10 ? 'Company ID' : companyId;
+    }
+    
     getStatusClass(status) {
         return `status-${status.replace('_', '-')}`;
     }
@@ -550,10 +953,12 @@ class ClientsPage {
     // ========================================
     
     render() {
+        console.log('🎨 Rendering dashboard with', this.clients.length, 'total clients and', this.filteredClients.length, 'filtered clients');
         this.renderClientsList();
         this.renderActiveFilters();
         this.renderResultsSummary();
         this.updateSortIcons();
+        console.log('🎨 Render completed');
     }
     
     renderClientsList() {
@@ -585,6 +990,9 @@ class ClientsPage {
                         </div>
                         <div class="client-col-source">
                             <div class="fs-0-9 text-gray">${this.getLeadSourceLabel(client.lead_source)}</div>
+                        </div>
+                        <div class="client-col-company">
+                            <div class="fs-0-9 text-gray">${this.getCompanyName(client.company) || '-'}</div>
                         </div>
                         <div class="client-col-address">
                             <div class="fs-0-9 text-gray">${client.address || '-'}</div>
@@ -653,6 +1061,18 @@ class ClientsPage {
             `);
         }
         
+        if (this.companyFilter) {
+            const companyName = this.getCompanyName(this.companyFilter);
+            badges.push(`
+                <span class="status-badge" style="background: var(--green); color: white; font-size: 0.7rem;">
+                    <i class="fas fa-building" style="margin-right: 4px;"></i>
+                    ${companyName}
+                    <i class="fas fa-times" style="margin-left: 4px; cursor: pointer;" 
+                       onclick="window.clientsPage.removeFilter('company')"></i>
+                </span>
+            `);
+        }
+        
         if (this.dateFromFilter || this.dateToFilter) {
             badges.push(`
                 <span class="status-badge" style="background: var(--text-gray); color: white; font-size: 0.7rem;">
@@ -684,8 +1104,8 @@ class ClientsPage {
     
     updateSortIcons() {
         // Update all sort icons
-        ['name', 'status', 'lead_source', 'address', 'created'].forEach(field => {
-            const iconId = field === 'lead_source' ? 'sort-source' : `sort-${field}`;
+        ['name', 'status', 'lead_source', 'company', 'address', 'created'].forEach(field => {
+            const iconId = field === 'lead_source' ? 'sort-source' : field === 'company' ? 'sort-company' : `sort-${field}`;
             const icon = document.getElementById(iconId);
             if (icon) {
                 icon.className = `fas ${this.getSortIcon(field)}`;
@@ -702,6 +1122,10 @@ class ClientsPage {
             case 'leadSource':
                 this.leadSourceFilter = '';
                 document.getElementById('lead-source-filter').value = '';
+                break;
+            case 'company':
+                this.companyFilter = '';
+                document.getElementById('company-filter').value = '';
                 break;
             case 'date':
                 this.dateFromFilter = '';
@@ -724,6 +1148,7 @@ class ClientsPage {
         this.search = '';
         this.statusFilter = '';
         this.leadSourceFilter = '';
+        this.companyFilter = '';
         this.dateFromFilter = '';
         this.dateToFilter = '';
         // Note: hasActiveFilters is a computed getter, don't set it directly
@@ -747,6 +1172,12 @@ class ClientsPage {
         
         document.getElementById('lead-source-filter').addEventListener('change', (e) => {
             this.leadSourceFilter = e.target.value;
+            this.applyFilters();
+            this.render();
+        });
+        
+        document.getElementById('company-filter').addEventListener('change', (e) => {
+            this.companyFilter = e.target.value;
             this.applyFilters();
             this.render();
         });
@@ -1823,6 +2254,31 @@ class ClientsPage {
         document.getElementById('results-clients-success').textContent = this.importState.importResults.clientsSuccess;
         document.getElementById('results-comments-success').textContent = this.importState.importResults.commentsSuccess;
         document.getElementById('results-errors').textContent = this.importState.importResults.errors;
+    }
+    
+    async showAvailableCompanies() {
+        try {
+            const response = await fetch('/api/auth/available-companies', {
+                credentials: 'include'
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                console.log('🏢 Available companies:', data.companies);
+                
+                let message = 'Available companies:\n';
+                data.companies.forEach(company => {
+                    message += `- ${company.name} (ID: ${company.id})\n`;
+                });
+                message += '\nPlease ask admin to assign you to a company or use the assign-company API.';
+                
+                Utils.showToast(message, 'info');
+            } else {
+                console.error('Failed to fetch available companies');
+            }
+        } catch (error) {
+            console.error('Error fetching companies:', error);
+        }
     }
 }
 

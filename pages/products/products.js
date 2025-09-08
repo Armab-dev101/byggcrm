@@ -152,6 +152,17 @@ class ProductsPage {
             console.log('🔍 Products: Sample product data:', this.products[0]);
         } catch (error) {
             console.error('Failed to fetch products:', error);
+            console.error('Products fetch error details:', error.message, error.stack);
+            
+            // Show user-friendly error message
+            let errorMessage = 'Failed to load products';
+            if (error.message.includes('NocoDB')) {
+                errorMessage = 'Products database (NocoDB) connection error. Products may not be migrated yet.';
+            } else if (error.message.includes('401')) {
+                errorMessage = 'Authentication error loading products. Please log in again.';
+            }
+            
+            Utils.showToast(errorMessage, 'error');
             this.products = [];
         }
     }

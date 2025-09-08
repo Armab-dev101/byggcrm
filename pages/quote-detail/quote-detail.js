@@ -41,14 +41,15 @@ class QuoteDetailPage {
         this.errorState = document.getElementById('error-state');
         this.contentArea = document.getElementById('content-area');
         this.errorMessage = document.getElementById('error-message');
-
-        // Debug DOM elements
-        console.log('🔧 DOM Elements check:', {
+        
+        // Debug DOM element availability
+        console.log('🔧 DOM Elements Check:', {
             loadingState: !!this.loadingState,
             errorState: !!this.errorState,
             contentArea: !!this.contentArea,
             errorMessage: !!this.errorMessage
         });
+
 
         // Form elements
         this.jobTitleInput = document.getElementById('jobTitle');
@@ -83,6 +84,12 @@ class QuoteDetailPage {
     async init() {
         // Add this right after the try block in init() method:
         try {
+            // Add debugging information for troubleshooting
+            console.log('🔧 Quote Detail Page Initialization Debug:');
+            console.log('- Current URL:', window.location.href);
+            console.log('- Auth Manager Available:', !!window.authManager);
+            console.log('- API Client Available:', !!window.apiClient);
+            console.log('- Quote ID from URL:', this.quoteId);
             console.log('🔧 QuoteDetailPage init() called');
             console.log('🔧 Current URL:', window.location.href);
             console.log(' Pathname:', window.location.pathname);
@@ -116,8 +123,19 @@ class QuoteDetailPage {
             // Store client ID for preloading
             this.preloadClientId = clientFromQuery;
 
-            console.log('Quote ID extracted from URL:', this.quoteId);
-            console.log('Client ID for preloading:', this.preloadClientId);
+            console.log('🔍 Quote ID extracted from URL:', this.quoteId);
+            console.log('🔍 Client ID for preloading:', this.preloadClientId);
+            console.log('🔍 Current URL:', window.location.href);
+            console.log('🔍 URL pathname:', window.location.pathname);
+            console.log('🔍 URL search:', window.location.search);
+            
+            // Better validation for quote ID
+            if (!this.quoteId) {
+                console.warn('⚠️ No Quote ID found in URL - this will create a new quote');
+                console.log('📝 Expected URL format: /quote-detail/123 or /quote-detail/?id=123');
+            } else {
+                console.log('✅ Quote ID found, will load existing quote:', this.quoteId);
+            }
 
             // Initialize event listeners
             this.initEventListeners();
@@ -129,8 +147,22 @@ class QuoteDetailPage {
             this.initPreviewFunctionality();
 
             // Fetch data (this ensures authentication is complete)
-            await this.fetchClients();
-            await this.fetchProducts();
+            // Use try-catch for individual data fetching to prevent page load failure
+            try {
+                await this.fetchClients();
+                console.log('✅ Clients fetched successfully');
+            } catch (error) {
+                console.warn('⚠️ Failed to fetch clients, continuing with empty list:', error.message);
+                this.clients = [];
+            }
+            
+            try {
+                await this.fetchProducts();
+                console.log('✅ Products fetched successfully');
+            } catch (error) {
+                console.warn('⚠️ Failed to fetch products, continuing with empty list:', error.message);
+                this.products = [];
+            }
 
             // Set default dates AFTER authentication is complete
             await this.setDefaultDates();
@@ -152,7 +184,16 @@ class QuoteDetailPage {
         } catch (error) {
             console.error('🔧 Error initializing quote page:', error);
             console.error('🔧 Error stack:', error.stack);
-            this.showError('Failed to load quote page: ' + error.message);
+            
+            // Show specific error messages for different failure scenarios
+            let errorMessage = 'Failed to load quote page: ' + error.message;
+            if (error.message.includes('Authentication') || error.message.includes('401')) {
+                errorMessage = 'Authentication required. Please log in to create quotes.';
+            } else if (error.message.includes('company') || error.message.includes('NocoDB')) {
+                errorMessage = 'Database connection issue. You might need to set up your company profile first.';
+            }
+            
+            this.showError(errorMessage);
         }
     }
 
@@ -296,25 +337,7 @@ class QuoteDetailPage {
         document.getElementById('add-from-products-btn')?.addEventListener('click', () => this.toggleProductSelector());
         document.getElementById('close-product-selector')?.addEventListener('click', () => this.toggleProductSelector());
         
-        // NEW: HTML Select dropdown event listeners
-        document.getElementById('product-select-dropdown')?.addEventListener('change', (e) => {
-            const selectedValue = e.target.value;
-            const addButton = document.getElementById('add-selected-product-btn');
-            if (addButton) {
-                addButton.disabled = !selectedValue;
-            }
-        });
-        
-        document.getElementById('add-selected-product-btn')?.addEventListener('click', () => {
-            const dropdown = document.getElementById('product-select-dropdown');
-            const selectedValue = dropdown?.value;
-            if (selectedValue) {
-                this.selectProduct(selectedValue);
-                // Reset dropdown
-                dropdown.value = '';
-                document.getElementById('add-selected-product-btn').disabled = true;
-            }
-        });
+
     }
 
     initAutoSaveListeners() {
@@ -476,9 +499,11 @@ class QuoteDetailPage {
             editor.classList.add('editor-active');
         });
 
-        // Handle content changes
+        // Handle content changes with auto-save
         editor.addEventListener('input', () => {
             this.updateEditorContent(editorId, editor.innerHTML);
+            // Auto-save after content changes
+            this.triggerSilentAutoSave();
         });
 
         // Handle paste events to clean up pasted content
@@ -2303,26 +2328,10 @@ class QuoteDetailPage {
 
     renderProducts() {
         const container = document.getElementById('product-list');
-        const dropdown = document.getElementById('product-select-dropdown');
-        
-        if (!container || !dropdown) return;
+        if (!container) return;
 
         const filteredProducts = this.getFilteredProducts();
 
-        // Update the HTML select dropdown
-        dropdown.innerHTML = '<option value="">-- Select a product --</option>';
-        
-        filteredProducts.forEach(product => {
-            const option = document.createElement('option');
-            option.value = product.id;
-            option.textContent = `${product.name} - ${this.formatCurrency(this.calculateSellingPrice(product))}`;
-            if (product.description) {
-                option.title = product.description;
-            }
-            dropdown.appendChild(option);
-        });
-
-        // Update the old custom dropdown (keep for backward compatibility)
         if (filteredProducts.length === 0) {
             container.innerHTML = `
                 <div class="product-selector-empty">
@@ -2689,6 +2698,19 @@ class QuoteDetailPage {
             }
 
             const quoteData = this.gatherQuoteData();
+            
+            // Validate required fields
+            if (!quoteData.title || quoteData.title.trim() === '') {
+                this.showError('Quote title is required');
+                return;
+            }
+            
+            console.log('🔧 Quote data gathered for save:', {
+                title: quoteData.title,
+                hasLineItems: quoteData.line_items && quoteData.line_items.length > 0,
+                status: quoteData.status,
+                currency: quoteData.currency
+            });
 
             // Only update status if quote is editable (draft only)
             // Preserve existing status for all non-draft quotes
@@ -2714,8 +2736,17 @@ class QuoteDetailPage {
             let savedQuote;
 
             console.log('🔧 Using API client for quote save...');
+            console.log('🔧 Save decision - this.quoteId:', this.quoteId, 'Type:', typeof this.quoteId);
+            console.log('🔧 Quote ID validation:', {
+                quoteId: this.quoteId,
+                isNull: this.quoteId === null,
+                isUndefined: this.quoteId === undefined,
+                isEmpty: this.quoteId === '',
+                isZero: this.quoteId === 0,
+                truthyCheck: !!this.quoteId
+            });
 
-            if (this.quoteId) {
+            if (this.quoteId && this.quoteId !== '' && this.quoteId !== 'undefined') {
                 // Update existing quote
                 console.log('🔧 Updating existing quote with data:', quoteData);
                 savedQuote = await window.apiClient.updateRecord('quotes', this.quoteId, quoteData);
@@ -2855,7 +2886,15 @@ class QuoteDetailPage {
 
     navigateToPreview() {
         // Navigate to quote preview page
-        window.location.href = `/quote-preview/?id=${this.quoteId}`;
+        const quoteId = this.quoteId || this.quote?.id || this.quote?.Id;
+        console.log('🔍 navigateToPreview - quoteId:', quoteId, 'this.quoteId:', this.quoteId, 'this.quote?.id:', this.quote?.id);
+        
+        if (!quoteId) {
+            this.showError('Unable to preview: Quote ID not found. Please save the quote first.');
+            return;
+        }
+        
+        window.location.href = `/quote-preview/?id=${quoteId}`;
     }
 
     gatherQuoteData() {
@@ -2915,9 +2954,9 @@ class QuoteDetailPage {
             } else if (currentUser.company_id) {
                 quoteData.company = currentUser.company_id;
             } else {
-                // Use default company if user doesn't have one assigned
-                console.log('🔧 No company assigned to user, using default company');
-                quoteData.company = 'zo05w333j950b76'; // Default company ID
+                // User doesn't have a company assigned - this is an error condition
+                console.error('🚨 No company assigned to user - cannot create quote');
+                throw new Error('User company not found. Please add your company information in Settings before creating quotes.');
             }
 
             if (currentUser.id) {
@@ -2927,16 +2966,13 @@ class QuoteDetailPage {
                 quoteData.created_by = 'k4hc1qeu2yy258m'; // Default user ID
             }
         } else {
-            console.log('🔧 No authenticated user, using default values');
-            // Use default values for unauthenticated users (for testing)
-            quoteData.company = 'zo05w333j950b76'; // Default company ID
-            quoteData.created_by = 'k4hc1qeu2yy258m'; // Default user ID
+            console.error('🚨 No authenticated user - cannot create quote');
+            throw new Error('User not authenticated. Please log in to create quotes.');
         }
 
         // Final validation - ensure required fields are always present
         if (!quoteData.company) {
-            console.warn('⚠️ Company field missing, using default');
-            quoteData.company = 'zo05w333j950b76';
+            throw new Error('Company information is required to create quotes. Please add your company in Settings.');
         }
 
         if (!quoteData.created_by) {
@@ -4017,6 +4053,38 @@ class QuoteDetailPage {
 
     }
 
+    validatePreviewData() {
+        const errors = [];
+        
+        // Check required fields
+        if (!this.jobTitleInput?.value?.trim()) {
+            errors.push('Job title is required');
+        }
+        
+        if (!this.issueDateInput?.value) {
+            errors.push('Issue date is required');
+        }
+        
+        if (!this.expiryDateInput?.value) {
+            errors.push('Expiry date is required');
+        }
+        
+        if (!this.selectedClient) {
+            errors.push('Client selection is required');
+        }
+        
+        if (!this.projectDescriptionEditor?.innerHTML?.trim()) {
+            errors.push('Project description is required');
+        }
+        
+        if (this.lineItems.length === 0) {
+            errors.push('At least one line item is required');
+        }
+        
+        console.log('🔍 Validation errors:', errors);
+        return errors;
+    }
+
     async togglePreviewMode() {
         try {
             // Validate required fields before showing preview
@@ -4045,134 +4113,24 @@ class QuoteDetailPage {
             }
 
             // Navigate to standalone preview page
-            const quoteId = this.isEditing ? this.quoteId : this.quote?.id;
+            const quoteId = this.quoteId || this.quote?.id || this.quote?.Id;
+            console.log('🔍 Preview navigation - quoteId:', quoteId, 'isEditing:', this.isEditing);
+            
             if (quoteId) {
-                window.location.href = `/quote-preview?id=${quoteId}`;
+                // Use the correct preview URL format
+                const previewUrl = `/quote-preview?id=${encodeURIComponent(quoteId)}`;
+                console.log('🔍 Navigating to preview URL:', previewUrl);
+                window.location.href = previewUrl;
             } else {
                 this.showError('Unable to preview: Quote ID not found. Please save the quote first.');
             }
-
         } catch (error) {
-            console.error('🔧 Error in preview mode:', error);
-            this.showError('Failed to save and preview quote: ' + error.message);
+            console.error('❌ Error in togglePreviewMode:', error);
+            this.showError('Failed to preview quote: ' + error.message);
         }
     }
 
-    // Legacy preview mode function (kept for backwards compatibility)
-    async legacyTogglePreviewMode() {
-        this.isPreviewMode = !this.isPreviewMode;
-
-        const editMode = document.getElementById('edit-mode');
-        const previewMode = document.getElementById('preview-mode');
-        const editModeActions = document.getElementById('edit-mode-actions');
-        const previewModeActions = document.getElementById('preview-mode-actions');
-
-        if (this.isPreviewMode) {
-            // Validate required fields before showing preview
-            const validationErrors = this.validatePreviewData();
-            if (validationErrors.length > 0) {
-                this.showError('Please fix the following issues before previewing:\n' + validationErrors.join('\n'));
-                this.isPreviewMode = false;
-                return;
-            }
-
-            // Update preview content (async)
-            await this.updatePreviewContent();
-
-            // Switch to preview mode
-            editMode.style.display = 'none';
-            previewMode.style.display = 'block';
-            editModeActions.style.display = 'none';
-            previewModeActions.style.display = 'flex';
-
-            // Scroll to top
-            window.scrollTo(0, 0);
-
-            console.log('🔧 Switched to preview mode');
-        } else {
-            // Switch to edit mode
-            editMode.style.display = 'block';
-            previewMode.style.display = 'none';
-            editModeActions.style.display = 'flex';
-            previewModeActions.style.display = 'none';
-
-            // Restore default favicon
-            this.restoreDefaultFavicon();
-
-            console.log('🔧 Switched to edit mode');
-        }
-    }
-
-    validatePreviewData() {
-        console.log('🔍 validatePreviewData() called - Stack trace:', new Error().stack);
-        console.log('🔍 validatePreviewData() called from:', {
-            isAutoSaving: this.isAutoSaving,
-            quoteId: this.quoteId,
-            hasClient: !!this.customerSelect?.value,
-            hasTitle: !!this.jobTitleInput?.value?.trim(),
-            lineItemsCount: this.lineItems.length
-        });
-
-        const errors = [];
-
-        if (!this.jobTitleInput?.value?.trim()) {
-            errors.push('- Job title is required');
-        }
-
-        if (!this.customerSelect?.value) {
-            errors.push('- Client selection is required');
-        }
-
-        if (this.lineItems.length === 0) {
-            errors.push('- At least one line item is required');
-        }
-
-        if (this.issueDateInput?.value && this.expiryDateInput?.value) {
-            const issueDate = new Date(this.issueDateInput.value);
-            const expiryDate = new Date(this.expiryDateInput.value);
-            if (expiryDate <= issueDate) {
-                errors.push('- Expiry date must be after issue date');
-            }
-        }
-
-        console.log('🔍 validatePreviewData() errors:', errors);
-        return errors;
-    }
-
-    async updatePreviewContent() {
-        console.log('🔧 Updating preview content');
-
-        try {
-            // Update quote header
-            this.updatePreviewHeader();
-
-            // Update client information
-            this.updatePreviewClient();
-
-            // Update project description
-            this.updatePreviewDescription();
-
-            // Update line items
-            this.updatePreviewLineItems();
-
-            // Update totals
-            this.updatePreviewTotals();
-
-            // Update terms and conditions
-            this.updatePreviewTerms();
-
-
-
-            // Update company information (async)
-            await this.updatePreviewCompany();
-
-        } catch (error) {
-            console.error('Error updating preview content:', error);
-            this.showError('Failed to update preview content');
-        }
-    }
-
-    updatePreviewHeader() {
+    updatePreviewJobInfo() {
         const jobTitleElement = document.getElementById('preview-job-title');
         const quoteNumberElement = document.getElementById('preview-quote-number');
         const issueDateElement = document.getElementById('preview-issue-date');
@@ -4585,12 +4543,46 @@ class QuoteDetailPage {
 // Initialize the page when DOM is loaded
 console.log('🔧 DOM Content Loaded - Initializing QuoteDetailPage');
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     console.log('🔧 DOM Content Loaded event fired');
     try {
+        // Wait for authentication to be ready (similar to quotes page)
+        if (window.authManager) {
+            console.log('🔧 Waiting for authentication...');
+            await window.authManager.checkAuth();
+            console.log('🔧 Authentication ready');
+        } else {
+            console.log('🔧 No auth manager found, proceeding without auth check');
+        }
+        
         window.quoteDetailPage = new QuoteDetailPage();
         console.log('🔧 QuoteDetailPage initialized successfully');
+        
+        // Call init method with timeout fallback
+        const initPromise = window.quoteDetailPage.init();
+        const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Initialization timeout after 10 seconds')), 10000)
+        );
+        
+        await Promise.race([initPromise, timeoutPromise]);
+        console.log('🔧 QuoteDetailPage init completed');
     } catch (error) {
         console.error('🔧 Error initializing QuoteDetailPage:', error);
+        
+        // Show user-friendly error message
+        const loadingState = document.getElementById('loading-state');
+        if (loadingState) {
+            loadingState.innerHTML = `
+                <div class="loading-spinner">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 2rem; color: #f59e0b; margin-bottom: 16px;"></i>
+                    <p>Failed to load quote page</p>
+                    <p style="font-size: 0.9rem; color: #666;">${error.message}</p>
+                    <button onclick="window.location.reload()" style="margin-top: 16px; padding: 8px 16px; background: #A64D79; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                        Try Again
+                    </button>
+                </div>
+            `;
+        }
     }
-}); 
+});
+

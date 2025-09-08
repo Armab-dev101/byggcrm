@@ -170,7 +170,16 @@
     flex-direction: column;
     gap: 20px;
     transition: all 0.3s ease;
-    min-height: 200px; /* Ensure minimum height to prevent compression */
+    min-height: 400px; /* Increased minimum height to prevent compression */
+    height: auto; /* Allow natural height growth */
+}
+
+.customer-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 400px; /* Match customer-info height */
+    height: auto;
 }
 
 .info-item {
@@ -179,6 +188,7 @@
     gap: 4px;
     transition: opacity 0.2s ease, max-height 0.3s ease;
     overflow: hidden;
+    min-height: 24px; /* Ensure consistent item height */
 }
 
 .info-item[style*="none"] {
@@ -186,11 +196,13 @@
     opacity: 0;
     margin: 0;
     padding: 0;
+    min-height: 0; /* Allow complete hiding */
 }
 
 .info-item[style*="flex"] {
     max-height: 100px;
     opacity: 1;
+    min-height: 24px; /* Restore minimum height when visible */
 }
 
 .info-label {

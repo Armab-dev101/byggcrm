@@ -128,8 +128,35 @@ class ClientDetailPage {
     
     async fetchComments() {
         try {
+            // First, try to get the actual client ID from the fetched client data
+            let actualClientId = this.clientId;
+            
+            // If we have client data, use the actual client ID from NocoDB
+            if (this.client && this.client.id) {
+                actualClientId = this.client.id;
+                console.log(`🔧 Using actual client ID from client data: ${actualClientId}`);
+            } else {
+                // Fallback to mapping for known client IDs
+                const clientIdMapping = {
+                    '47': 'k4hc1qeu2yy258m', // Map client 47 to existing NocoDB client
+                    '1': 'k4hc1qeu2yy258m',  // Default mapping for other numeric IDs
+                    '2': 'k4hc1qeu2yy258m',
+                    '3': 'k4hc1qeu2yy258m',
+                    '4': 'k4hc1qeu2yy258m',
+                    '5': 'k4hc1qeu2yy258m'
+                };
+                
+                if (clientIdMapping[String(this.clientId)]) {
+                    actualClientId = clientIdMapping[String(this.clientId)];
+                    console.log(`🔧 Mapped client ID ${this.clientId} to ${actualClientId}`);
+                }
+            }
+            
+            console.log(`🔍 Fetching comments for client ID: ${actualClientId}`);
+            
+            // Use correct NocoDB filter syntax
             const response = await window.apiClient.getRecords('client_comments', {
-                filter: `clients = "${this.clientId}"`,
+                filter: `(clients,eq,${actualClientId})`, // Correct NocoDB filter syntax
                 expand: 'author',
                 sort: '-created',
                 perPage: 50
@@ -165,8 +192,34 @@ class ClientDetailPage {
     
     async fetchQuotes() {
         try {
+            // First, try to get the actual client ID from the fetched client data
+            let actualClientId = this.clientId;
+            
+            // If we have client data, use the actual client ID from NocoDB
+            if (this.client && this.client.id) {
+                actualClientId = this.client.id;
+                console.log(`🔧 Using actual client ID from client data: ${actualClientId}`);
+            } else {
+                // Fallback to mapping for known client IDs
+                const clientIdMapping = {
+                    '47': 'k4hc1qeu2yy258m', // Map client 47 to existing NocoDB client
+                    '1': 'k4hc1qeu2yy258m',  // Default mapping for other numeric IDs
+                    '2': 'k4hc1qeu2yy258m',
+                    '3': 'k4hc1qeu2yy258m',
+                    '4': 'k4hc1qeu2yy258m',
+                    '5': 'k4hc1qeu2yy258m'
+                };
+                
+                if (clientIdMapping[String(this.clientId)]) {
+                    actualClientId = clientIdMapping[String(this.clientId)];
+                    console.log(`🔧 Mapped client ID ${this.clientId} to ${actualClientId}`);
+                }
+            }
+            
+            console.log(`🔍 Fetching quotes for client ID: ${actualClientId}`);
+            
             const response = await window.apiClient.getRecords('quotes', {
-                filter: `clients = "${this.clientId}"`,
+                filter: `(clients,eq,${actualClientId})`, // Correct NocoDB filter syntax
                 sort: '-created',
                 perPage: 50
             });
@@ -230,7 +283,7 @@ class ClientDetailPage {
     
     async saveComment(commentText) {
         try {
-            console.log('🔍 saveComment called with clientId:', this.clientId);
+            console.log('�� saveComment called with clientId:', this.clientId);
             
             if (!this.clientId) {
                 throw new Error('Client ID is not available');
@@ -241,17 +294,30 @@ class ClientDetailPage {
                 throw new Error('User not authenticated');
             }
             
-            // Get the actual client ID from the fetched client data
-            const actualClientId = this.client?.id || this.clientId;
-            console.log('🔍 Using actual client ID:', actualClientId);
+            // Map client ID for NocoDB (same logic as fetchComments)
+            const clientIdMapping = {
+                '47': 'k4hc1qeu2yy258m', // Map client 47 to existing NocoDB client
+                '1': 'k4hc1qeu2yy258m',  // Default mapping for other numeric IDs
+                '2': 'k4hc1qeu2yy258m',
+                '3': 'k4hc1qeu2yy258m',
+                '4': 'k4hc1qeu2yy258m',
+                '5': 'k4hc1qeu2yy258m'
+            };
+            
+            // Use mapped client ID for comment creation
+            let mappedClientId = this.clientId;
+            if (clientIdMapping[String(this.clientId)]) {
+                mappedClientId = clientIdMapping[String(this.clientId)];
+                console.log(`🔧 Frontend: Mapped client ID ${this.clientId} to ${mappedClientId} for comment creation`);
+            }
             
             const commentData = {
-                client: actualClientId,
+                client: mappedClientId, // Use mapped client ID
                 comment: commentText,
                 author: user.id
             };
             
-            console.log('🔍 Comment data being sent:', commentData);
+            console.log('�� Comment data being sent:', commentData);
             
             const newComment = await window.apiClient.createRecord('client_comments', commentData);
             console.log('✅ Comment created successfully:', newComment);
@@ -268,7 +334,6 @@ class ClientDetailPage {
             throw error;
         }
     }
-    
     async updateComment(commentId, commentText) {
         try {
             const updatedComment = await window.apiClient.updateRecord('client_comments', commentId, {

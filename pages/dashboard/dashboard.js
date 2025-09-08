@@ -34,6 +34,7 @@ class DashboardPage {
         this.currencyCache = null;
         this.currencyCachePromise = null;
         
+        this.companies = []; // Add companies array for company name resolution
         this.init();
     }
     
@@ -82,11 +83,20 @@ class DashboardPage {
             });
             
             // Fetch quotes data (will filter archived in JavaScript)
-            const quotes = await window.apiClient.getRecords('quotes', {
+            let quotes;
+            try {
+                quotes = await window.apiClient.getRecords('quotes', {
                 perPage: 500,
                 sort: '-created',
                 expand: 'client'
             });
+                console.log('✅ Quotes loaded successfully:', quotes.items?.length || 0);
+            } catch (quotesError) {
+                console.error('❌ Failed to load quotes:', quotesError);
+                // Continue with empty quotes to prevent complete failure
+                quotes = { items: [] };
+                this.showErrorMessage('Failed to load quotes data. Dashboard will show limited information.');
+            }
             
             const clientItems = clients.items || [];
             const allQuotes = quotes.items || [];
@@ -117,6 +127,17 @@ class DashboardPage {
             
         } catch (error) {
             console.error('Failed to fetch pipeline stats:', error);
+            
+            // Show user-friendly error message
+            this.showErrorMessage('Failed to load dashboard data. Please try refreshing the page.');
+            
+            // Set default values to prevent crashes
+            this.updatePipelineDisplay({
+                Leads: { count: 0, trend: 0, topSource: 'N/A' },
+                inspections: { count: 0, pending: 0, conversion: 0 },
+                quotes: { count: 0, pending: 0, conversion: 0 },
+                signed: { count: 0, revenue: 0, conversion: 0 }
+            });
         }
     }
     
@@ -476,8 +497,8 @@ class DashboardPage {
                 response = await this.fetchCompanySpecificActivity(selectedCompanyId);
             } else if (isAdmin) {
                 // Admin users without company selection - get all data
-                console.log('🔐 Dashboard: Using admin endpoint for admin user');
-                response = await window.apiClient.get('/api/admin/activity');
+                console.log('🔐 Dashboard: Using dashboard endpoint for admin user');
+                response = await window.apiClient.get('/api/dashboard/activity');
             } else {
                 // Owner users get company-filtered data using regular endpoints
                 console.log('🏢 Dashboard: Using company-filtered endpoints for owner user');
@@ -611,14 +632,18 @@ class DashboardPage {
             const comments = response.comments?.items || [];
             console.log(`💬 Dashboard: Processing ${comments.length} comments`);
             comments.forEach(comment => {
+                // Use the new client_name field from our dashboard endpoint
+                const clientName = comment.client_name || comment.expand?.client?.name || 'Unknown Client';
+                const companyName = comment.expand?.client?.expand?.company?.name || 'Unknown Company';
+                
                 this.recentActivity.push({
                     type: 'comment-added',
-                    title: `Comment added to client "${comment.expand?.client?.name}"`,
-                    company: comment.expand?.client?.expand?.company?.name || 'Unknown Company',
+                    title: `Comment added to client "${clientName}"`,
+                    company: companyName,
                     companyId: comment.expand?.client?.company,
                     user: comment.expand?.author?.name || 'Unknown User',
                     time: comment.created,
-                    targetId: comment.client,
+                    targetId: comment.clients || comment.client_id || comment.client,
                     targetType: 'client'
                 });
             });
@@ -1464,6 +1489,24 @@ class DashboardPage {
         this.errorMessage.textContent = message;
     }
     
+    showErrorMessage(message) {
+        // Show a temporary error message without hiding the main content
+        if (this.errorMessage) {
+            this.errorMessage.textContent = message;
+            this.errorMessage.style.display = 'block';
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                if (this.errorMessage) {
+                    this.errorMessage.style.display = 'none';
+                }
+            }, 5000);
+        }
+        
+        // Also log to console for debugging
+        console.error('Dashboard Error:', message);
+    }
+    
     showContent() {
         this.loadingState.style.display = 'none';
         this.errorState.style.display = 'none';
@@ -1476,6 +1519,42 @@ class DashboardPage {
 }
 
 // Initialize dashboard on page load
-document.addEventListener('DOMContentLoaded', () => {
-    window.dashboardPage = new DashboardPage();
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        console.log('🚀 Dashboard: Initializing...');
+        window.dashboardPage = new DashboardPage();
+        await window.dashboardPage.init();
+        console.log('✅ Dashboard: Initialization complete');
+    } catch (error) {
+        console.error('❌ Dashboard: Initialization failed:', error);
+        
+        // Show user-friendly error message
+        const errorDiv = document.createElement('div');
+        errorDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f44336;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            z-index: 10000;
+            max-width: 300px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        `;
+        errorDiv.innerHTML = `
+            <strong>Dashboard Error</strong><br>
+            Failed to load dashboard. Please refresh the page.<br>
+            <small>Error: ${error.message}</small>
+        `;
+        
+        document.body.appendChild(errorDiv);
+        
+        // Auto-remove after 10 seconds
+        setTimeout(() => {
+            if (errorDiv.parentNode) {
+                errorDiv.parentNode.removeChild(errorDiv);
+            }
+        }, 10000);
+    }
 }); 
